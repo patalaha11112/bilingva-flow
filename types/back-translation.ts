@@ -4,6 +4,9 @@
 export interface GlossChunk {
   text: string
   translation: string
+  /** Grammar note for the chunk, in the interface language */
+  explanation?: string | null
+  tip?: string | null
 }
 
 export interface BackTSentence {

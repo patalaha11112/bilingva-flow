@@ -11,7 +11,7 @@ import { dayHeading, getTimeZone, parseLocalDate } from '@/lib/format'
 import { cacheGet, cacheKey, cacheSet } from '@/lib/client-cache'
 import { getInterfaceLanguage, getLearningLanguage } from '@/lib/languages'
 import { speak } from '@/lib/speech'
-import { GlossSentence } from '@/components/gloss-sentence'
+import { GlossSentence, TapGlossSentence } from '@/components/gloss-sentence'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { BackTDone, BackTDue, BackTState, BackTToday } from '@/types/back-translation'
@@ -220,7 +220,6 @@ function TodayCard({
 }) {
   const { t } = useT()
   const { learningLang, interfaceLang } = useUser()
-  const [showGloss, setShowGloss] = useState(true)
   const [text, setText] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -254,9 +253,15 @@ function TodayCard({
 
   return (
     <div className="rounded-2xl bg-card shadow-sm p-4 space-y-3">
-      <GlossSentence chunks={item.sentence.chunks} showGloss={showGloss} lang={learningLocale} glossLang={glossLocale} />
+      <TapGlossSentence
+        chunks={item.sentence.chunks}
+        lang={learningLocale}
+        glossLang={glossLocale}
+        onSpeak={(part) => speak(part, learningLang)}
+        listenLabel={t.common.listen}
+      />
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center justify-between gap-4">
         <button
           onClick={() => speak(item.sentence.sentence_text, learningLang)}
           className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors"
@@ -264,12 +269,7 @@ function TodayCard({
           <Volume2 className="h-3.5 w-3.5" />
           {t.common.listen}
         </button>
-        <button
-          onClick={() => setShowGloss(s => !s)}
-          className="text-xs text-muted-foreground hover:text-primary transition-colors"
-        >
-          {showGloss ? t.backT.hideHints : t.backT.showHints}
-        </button>
+        <p className="text-xs text-muted-foreground">{t.backT.tapHint}</p>
       </div>
 
       {item.forward_text ? (

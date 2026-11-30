@@ -15,16 +15,17 @@ export async function loadSentences(supabase: SupabaseClient, ids: string[]): Pr
   if (ids.length === 0) return map
   const { data, error } = await supabase
     .from('sentences')
-    .select('id, sentence_text, sentence_parts(text, translation, order_index)')
+    .select('id, sentence_text, sentence_parts(text, translation, explanation, tip, order_index)')
     .in('id', ids)
   if (error) console.error('[back-t] sentences error:', error.message)
   for (const s of data ?? []) {
-    const parts = [...((s.sentence_parts as { text: string; translation: string; order_index: number }[]) ?? [])]
+    type Part = { text: string; translation: string; explanation: string | null; tip: string | null; order_index: number }
+    const parts = [...((s.sentence_parts as Part[]) ?? [])]
       .sort((a, b) => a.order_index - b.order_index)
     map.set(s.id, {
       id: s.id,
       sentence_text: s.sentence_text,
-      chunks: parts.map((p) => ({ text: p.text, translation: p.translation })),
+      chunks: parts.map((p) => ({ text: p.text, translation: p.translation, explanation: p.explanation, tip: p.tip })),
     })
   }
   return map

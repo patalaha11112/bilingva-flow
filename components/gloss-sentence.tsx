@@ -1,4 +1,7 @@
+import { Fragment } from 'react'
+import { Volume2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { GlossChunk } from '@/types/back-translation'
 
 /**
@@ -33,6 +36,65 @@ export function GlossSentence({
             </span>
           )}
         </span>
+      ))}
+    </p>
+  )
+}
+
+/**
+ * The sentence as plain text with each chunk underlined; tapping a chunk opens
+ * its translation and, when there is one, a short grammar note. Used where the
+ * user should first try to understand the sentence on their own.
+ */
+export function TapGlossSentence({
+  chunks,
+  lang,
+  glossLang,
+  onSpeak,
+  listenLabel,
+  className,
+}: {
+  chunks: GlossChunk[]
+  lang?: string
+  glossLang?: string
+  /** Speaks a chunk; shows a listen button in the popover */
+  onSpeak?: (text: string) => void
+  listenLabel?: string
+  className?: string
+}) {
+  return (
+    <p lang={lang} className={cn('text-[17px] font-semibold leading-relaxed text-foreground', className)}>
+      {chunks.map((c, i) => (
+        <Fragment key={i}>
+          {i > 0 && ' '}
+          <Popover>
+            <PopoverTrigger asChild>
+              <button
+                type="button"
+                className="inline rounded-sm text-left underline decoration-primary/40 decoration-dotted decoration-2 underline-offset-[5px] transition-colors hover:decoration-primary data-[state=open]:bg-primary/10 data-[state=open]:decoration-primary"
+              >
+                {c.text}
+              </button>
+            </PopoverTrigger>
+            <PopoverContent side="top" className="w-auto max-w-[280px] space-y-1.5 rounded-xl p-3">
+              <div className="flex items-start justify-between gap-3">
+                <p lang={glossLang} className="text-sm font-semibold">{c.translation}</p>
+                {onSpeak && (
+                  <button
+                    type="button"
+                    onClick={() => onSpeak(c.text)}
+                    aria-label={listenLabel}
+                    className="mt-0.5 text-muted-foreground transition-colors hover:text-primary"
+                  >
+                    <Volume2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+              {c.explanation && <p lang={glossLang} className="text-xs leading-relaxed text-foreground/80">📝 {c.explanation}</p>}
+              {c.tip && <p lang={glossLang} className="text-xs leading-relaxed text-foreground/70">💡 {c.tip}</p>}
+            </PopoverContent>
+          </Popover>
+        </Fragment>
       ))}
     </p>
   )
