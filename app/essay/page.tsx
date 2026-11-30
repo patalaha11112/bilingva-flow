@@ -1,12 +1,13 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { Loader2, Star } from 'lucide-react'
+import { Star } from 'lucide-react'
 import { useUser } from '@/hooks/use-user'
 import { useT } from '@/hooks/use-t'
 import { getTimeZone, plural } from '@/lib/format'
 import { cacheGet, cacheKey, cacheSet } from '@/lib/client-cache'
 import { cn } from '@/lib/utils'
+import { AiProgress } from '@/components/ai-progress'
 
 type Phase = 'loading' | 'writing' | 'analyzing' | 'feedback' | 'done_today'
 
@@ -173,8 +174,7 @@ export default function EssayPage() {
     return (
       <div className="mx-auto max-w-lg px-4 py-6">
         <div className="rounded-2xl bg-card shadow-sm p-8 flex flex-col items-center gap-4">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          <p className="text-sm font-medium text-muted-foreground">{t.practice.analyzing}</p>
+          <AiProgress steps={t.practice.analyzingSteps} />
         </div>
       </div>
     )

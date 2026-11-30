@@ -15,6 +15,7 @@ import { GlossSentence } from '@/components/gloss-sentence'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { BackTDone, BackTDue, BackTState, BackTToday } from '@/types/back-translation'
+import { AiStepText } from '@/components/ai-progress'
 
 const HOW_SEEN_KEY = 'backt-how-seen'
 
@@ -357,7 +358,7 @@ function DueCard({ item, onDone }: { item: BackTDue; onDone: (result: BackTDone)
         <p className="text-xs text-destructive">{checking ? '' : error}</p>
         <Button onClick={check} disabled={!text.trim() || checking} size="sm">
           {checking && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-          {checking ? t.backT.checking : t.backT.check}
+          {checking ? <AiStepText steps={t.backT.checkingSteps} /> : t.backT.check}
         </Button>
       </div>
     </div>

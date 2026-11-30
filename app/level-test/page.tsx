@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ArrowLeft, Check, ChevronRight, Loader2, Plus, Sparkles, Target, Volume2 } from 'lucide-react'
+import { ArrowLeft, Check, ChevronRight, Plus, Sparkles, Target, Volume2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useUser } from '@/hooks/use-user'
 import { useT } from '@/hooks/use-t'
@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { LevelList } from '@/components/level-list'
 import type { LearningLang, Level } from '@/types/database'
 import type { PlacementResult, PlacementTest } from '@/types/placement'
+import { AiProgress } from '@/components/ai-progress'
 
 type Phase = 'intro' | 'loading' | 'understand' | 'translate' | 'essay' | 'analyzing' | 'result' | 'error'
 
@@ -162,12 +163,12 @@ function LevelTest() {
 
   if (phase === 'loading' || phase === 'analyzing') {
     return (
-      <div className="mx-auto flex max-w-lg flex-col items-center gap-4 px-4 py-24 text-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <div className="space-y-1">
-          <p className="font-medium">{phase === 'loading' ? ui.preparing : ui.analyzing}</p>
-          <p className="text-sm text-muted-foreground">{phase === 'loading' ? ui.preparingHint : ui.analyzingHint}</p>
-        </div>
+      <div className="mx-auto max-w-lg px-4 py-24">
+        <AiProgress
+          key={phase}
+          steps={phase === 'loading' ? ui.preparingSteps : ui.analyzingSteps}
+          hint={phase === 'loading' ? ui.preparingHint : ui.analyzingHint}
+        />
       </div>
     )
   }

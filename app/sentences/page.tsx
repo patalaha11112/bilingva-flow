@@ -24,6 +24,7 @@ import { speak } from '@/lib/speech'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { SentenceWithParts, SentencePart, Level } from '@/types/database'
+import { AiProgress, AiStepText } from '@/components/ai-progress'
 
 // ─────────────────────────────────────────────
 // MAIN PAGE
@@ -262,7 +263,7 @@ function ListView({
           {isGenerating ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              {ui.generatingShort}
+              <AiStepText steps={ui.generatingSteps} />
             </>
           ) : (
             ui.addMore
@@ -552,11 +553,8 @@ function GeneratingState({ level }: { level: Level }) {
 
   return (
     <div className="mx-auto max-w-lg px-4 py-20 flex flex-col items-center gap-4 text-center">
-      <Loader2 className="h-8 w-8 animate-spin text-primary" />
-      <div className="space-y-1">
-        <p className="font-medium">{ui.generating}</p>
-        <p className="text-sm text-muted-foreground">{ui.generatingHint}</p>
-      </div>
+      <p className="font-medium">{ui.generating}</p>
+      <AiProgress steps={ui.generatingSteps} hint={ui.generatingHint} />
       {isLow && (
         <p className="text-xs text-muted-foreground max-w-[240px]">
           {ui.generatingLowLevel}
