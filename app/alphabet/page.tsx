@@ -6,7 +6,7 @@ import { useUser } from '@/hooks/use-user'
 import { useT } from '@/hooks/use-t'
 import { getAlphabetData, type Letter, type Digraph } from '@/core/alphabet-data'
 import { cn } from '@/lib/utils'
-import { getLearningLanguage } from '@/lib/languages'
+import { getLearningLanguage, localized } from '@/lib/languages'
 import { speak, stopSpeaking } from '@/lib/speech'
 import { PageHeader } from '@/components/page-header'
 
@@ -60,7 +60,7 @@ export default function AlphabetPage() {
       <div className="text-center space-y-1.5">
         <div className="text-2xl leading-none">{getLearningLanguage(learningLang).flag}</div>
         <h1 className="text-2xl font-bold tracking-tight">
-          {alphabetData.title[interfaceLang]}
+          {localized(alphabetData.title, interfaceLang)}
         </h1>
         <p className="text-sm text-muted-foreground">
           {t.alphabet.subtitle}
@@ -72,7 +72,7 @@ export default function AlphabetPage() {
 
         {/* Alphabet section label */}
         <p className="text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground/50">
-          {alphabetData.subtitle[interfaceLang]}
+          {localized(alphabetData.subtitle, interfaceLang)}
         </p>
 
         <div className="grid grid-cols-[repeat(auto-fill,minmax(50px,1fr))] gap-1.5">
@@ -95,7 +95,7 @@ export default function AlphabetPage() {
               {t.alphabet.digraphs}
             </p>
             <p className="text-[0.65rem] italic text-muted-foreground/40">
-              {alphabetData.digraphNote[interfaceLang]}
+              {localized(alphabetData.digraphNote, interfaceLang)}
             </p>
           </div>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(56px,1fr))] gap-1.5">
@@ -142,7 +142,7 @@ export default function AlphabetPage() {
               <div className="flex-1 min-w-0 space-y-1.5">
                 <p className="text-[17px] font-semibold leading-snug">{selected.name}</p>
                 <p className="text-sm text-muted-foreground italic">
-                  ≈ «{selected.sound[interfaceLang]}»
+                  ≈ «{localized(selected.sound, interfaceLang)}»
                 </p>
 
                 {/* Special badge */}
@@ -191,7 +191,7 @@ export default function AlphabetPage() {
             <section className="space-y-1.5">
               <SectionLabel>{t.alphabet.how}</SectionLabel>
               <p className="text-[0.9rem] leading-relaxed text-foreground/75">
-                {selected.how[interfaceLang]}
+                {localized(selected.how, interfaceLang)}
               </p>
             </section>
 
@@ -209,8 +209,8 @@ export default function AlphabetPage() {
                       <Volume2 className="h-3.5 w-3.5" />
                     </button>
                     <span className="font-semibold text-foreground">{ex.word}</span>
-                    {showTranslation && ex.tr[interfaceLang] && (
-                      <span className="text-muted-foreground">— {ex.tr[interfaceLang]}</span>
+                    {showTranslation && (ex.tr[interfaceLang] ?? ex.tr.en) && (
+                      <span className="text-muted-foreground">— {ex.tr[interfaceLang] ?? ex.tr.en}</span>
                     )}
                   </li>
                 ))}
@@ -222,7 +222,7 @@ export default function AlphabetPage() {
               <section className="rounded-xl bg-primary/5 border border-primary/15 px-3.5 py-2.5 space-y-1">
                 <SectionLabel>{t.alphabet.tip}</SectionLabel>
                 <p className="text-[0.85rem] leading-relaxed text-foreground/75">
-                  {selected.tip[interfaceLang]}
+                  {localized(selected.tip, interfaceLang)}
                 </p>
               </section>
             )}

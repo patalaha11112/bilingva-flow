@@ -1,6 +1,7 @@
 import type { InterfaceLang, LearningLang } from '@/lib/languages'
 
-type L10n = Record<InterfaceLang, string>
+/** Written in ru, en and es; other interface languages fall back to English (see localized()) */
+type L10n = Partial<Record<InterfaceLang, string>> & { en: string }
 
 export interface Example {
   word: string

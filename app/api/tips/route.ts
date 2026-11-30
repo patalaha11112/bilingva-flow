@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { TipsQuery, parseQuery } from '@/lib/server/validation'
+import { DEFAULT_INTERFACE_LANG } from '@/lib/languages'
 
 export async function GET(request: NextRequest) {
   try {
@@ -13,13 +14,19 @@ export async function GET(request: NextRequest) {
     if (parsed.error) return parsed.error
     const { language, level, interface_lang: interfaceLang } = parsed.data
 
-    const { data: tips, error: tipsError } = await supabase
+    const load = (lang: string) => supabase
       .from('level_tips')
       .select('tip_text, sort_order')
       .eq('language', language)
       .eq('level', level)
-      .eq('interface_language', interfaceLang)
+      .eq('interface_language', lang)
       .order('sort_order')
+
+    let { data: tips, error: tipsError } = await load(interfaceLang)
+    // No tips written in this interface language yet: show the default (English) ones
+    if (!tipsError && !tips?.length && interfaceLang !== DEFAULT_INTERFACE_LANG) {
+      ;({ data: tips, error: tipsError } = await load(DEFAULT_INTERFACE_LANG))
+    }
 
     if (tipsError) console.error('[tips] query error:', tipsError.message)
 

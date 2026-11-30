@@ -9,10 +9,11 @@ import type { InterfaceLang } from '@/lib/languages'
 import { ru, type Messages } from './ru'
 import { en } from './en'
 import { es } from './es'
+import { de } from './de'
 
 export type { Messages }
 
-export const MESSAGES: Record<InterfaceLang, Messages> = { ru, en, es }
+export const MESSAGES: Record<InterfaceLang, Messages> = { ru, en, es, de }
 
 export function getMessages(lang: InterfaceLang): Messages {
   return MESSAGES[lang]

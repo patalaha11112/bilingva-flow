@@ -25,6 +25,7 @@ export const INTERFACE_LANGUAGES = {
   ru: { nativeName: 'Русский', flag: '🇷🇺', locale: 'ru-RU', promptName: 'Russian' },
   en: { nativeName: 'English', flag: '🇺🇸', locale: 'en-US', promptName: 'English' },
   es: { nativeName: 'Español', flag: '🇪🇸', locale: 'es-ES', promptName: 'Spanish' },
+  de: { nativeName: 'Deutsch', flag: '🇩🇪', locale: 'de-DE', promptName: 'German' },
 } as const satisfies Record<string, InterfaceLanguageInfo>
 
 export type InterfaceLang = keyof typeof INTERFACE_LANGUAGES
@@ -53,7 +54,7 @@ export interface LearningLanguageInfo {
 export const LEARNING_LANGUAGES = {
   es: {
     flag: '🇪🇸',
-    name: { ru: 'Испанский', en: 'Spanish', es: 'Español' },
+    name: { ru: 'Испанский', en: 'Spanish', es: 'Español', de: 'Spanisch' },
     ttsLocale: 'es-ES',
     hasAlphabet: true,
     prompt: {
@@ -68,7 +69,7 @@ export const LEARNING_LANGUAGES = {
   },
   en: {
     flag: '🇺🇸',
-    name: { ru: 'Английский', en: 'English', es: 'Inglés' },
+    name: { ru: 'Английский', en: 'English', es: 'Inglés', de: 'Englisch' },
     ttsLocale: 'en-US',
     hasAlphabet: true,
     prompt: {
@@ -79,6 +80,21 @@ export const LEARNING_LANGUAGES = {
         'Prepositions and connectors: explain the usage pattern, not just the meaning',
       ],
       pronunciationExample: '"I am reading" → "ai em REEding"',
+    },
+  },
+  de: {
+    flag: '🇩🇪',
+    name: { ru: 'Немецкий', en: 'German', es: 'Alemán', de: 'Deutsch' },
+    ttsLocale: 'de-DE',
+    hasAlphabet: false,
+    prompt: {
+      name: 'German (standard German, Germany)',
+      explanationRules: [
+        'Verbs: mention the infinitive + tense; flag separable verbs (an|rufen) and verb-second / verb-final word order',
+        'Nouns: always give the article (der/die/das) and the plural; mention the case (Nominativ, Akkusativ, Dativ, Genitiv) when it changes the form',
+        'Prepositions and connectors: say which case they take and how they change word order (weil, dass → verb at the end)',
+      ],
+      pronunciationExample: '"wir sprechen" → "vir SHPRE-khen"',
     },
   },
 } as const satisfies Record<string, LearningLanguageInfo>
