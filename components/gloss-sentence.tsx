@@ -71,7 +71,7 @@ export function TapGlossSentence({
             <PopoverTrigger asChild>
               <button
                 type="button"
-                className="inline rounded-sm text-left underline decoration-primary/40 decoration-dotted decoration-2 underline-offset-[5px] transition-colors hover:decoration-primary data-[state=open]:bg-primary/10 data-[state=open]:decoration-primary"
+                className="inline rounded-sm text-left underline decoration-primary/50 decoration-solid decoration-[1.5px] underline-offset-[5px] transition-colors hover:decoration-primary data-[state=open]:bg-primary/10 data-[state=open]:decoration-primary"
               >
                 {c.text}
               </button>
