@@ -97,6 +97,21 @@ export const LEARNING_LANGUAGES = {
       pronunciationExample: '"wir sprechen" → "vir SHPRE-khen"',
     },
   },
+  pt: {
+    flag: '🇧🇷',
+    name: { ru: 'Португальский', en: 'Portuguese', es: 'Portugués', de: 'Portugiesisch' },
+    ttsLocale: 'pt-BR',
+    hasAlphabet: false,
+    prompt: {
+      name: 'Portuguese (Brazilian)',
+      explanationRules: [
+        'Verbs: mention the infinitive + tense and person; flag irregular verbs and ser/estar, ficar, ter/haver',
+        'Nouns: mention grammatical gender (o/a) and contractions with prepositions (no, da, pelo…)',
+        'Pronunciation-related spelling: note nasal vowels (ão, ã, õe) and the reduced final -e/-o when relevant',
+      ],
+      pronunciationExample: '"nós falamos" → "nOs faLAmus"',
+    },
+  },
 } as const satisfies Record<string, LearningLanguageInfo>
 
 export type LearningLang = keyof typeof LEARNING_LANGUAGES
