@@ -38,7 +38,14 @@ interface FeedbackData {
   fun_fact: string
 }
 
-type TopicData = { topic: string; suggested_words: SuggestedWord[]; essay_done_today: boolean }
+interface TodayEssay {
+  topic: string
+  content: string
+  is_bonus: boolean
+  review: FeedbackData
+}
+
+type TopicData = { topic: string; suggested_words: SuggestedWord[]; essay_done_today: boolean; today_essays?: TodayEssay[] }
 
 export default function EssayPage() {
   const { user, interfaceLang: lang, learningLang, level, isLoading: userLoading, refetch: refetchUser } = useUser()
@@ -52,6 +59,7 @@ export default function EssayPage() {
   const [content, setContent] = useState('')
   const [isBonus, setIsBonus] = useState(false)
   const [feedbackData, setFeedbackData] = useState<FeedbackData | null>(null)
+  const [todayEssays, setTodayEssays] = useState<TodayEssay[]>(cached?.today_essays ?? [])
   const [submitError, setSubmitError] = useState('')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
@@ -75,6 +83,7 @@ export default function EssayPage() {
       cacheSet(key, data)
       setTopic(data.topic)
       setSuggestedWords(data.suggested_words ?? [])
+      setTodayEssays(data.today_essays ?? [])
       // A quiet refresh never interrupts an essay being checked or its feedback
       setPhase(p => p === 'loading' || p === 'writing' || p === 'done_today'
         ? (data.essay_done_today ? 'done_today' : 'writing')
@@ -113,18 +122,22 @@ export default function EssayPage() {
         score: number; feedback: string; word_count: number
         improvements: Improvement[]; alternatives: Alternative[]; fun_fact: string
       }
-      setFeedbackData({
+      const review: FeedbackData = {
         score: data.score,
         feedback: data.feedback,
         word_count: data.word_count,
         improvements: data.improvements ?? [],
         alternatives: data.alternatives ?? [],
         fun_fact: data.fun_fact ?? '',
-      })
+      }
+      setFeedbackData(review)
       setPhase('feedback')
       refetchUser({ silent: true })
+      // Back on this page later today: the review is there to look at again
+      const essays = [{ topic, content, is_bonus: isBonus, review }, ...todayEssays]
+      setTodayEssays(essays)
       const c = cacheGet<TopicData>(key)
-      if (c) cacheSet(key, { ...c, essay_done_today: true })
+      if (c) cacheSet(key, { ...c, essay_done_today: true, today_essays: essays })
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : t.practice.errors.generic)
       setPhase('writing')
@@ -162,10 +175,23 @@ export default function EssayPage() {
   if (phase === 'done_today') {
     return (
       <div className="mx-auto max-w-lg px-4 py-6 space-y-4">
-        <NextTask current="essay" done note={topic ? `${t.practice.topic}: ${topic}` : undefined} />
+        <NextTask current="essay" done />
         <Button variant="ghost" className="w-full" onClick={handleWriteAnother}>
           {t.practice.writeAnother}
         </Button>
+
+        {todayEssays.length > 0 && (
+          <>
+            <p className="pt-2 text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground/60">
+              {todayEssays.length > 1 ? t.practice.todayReviews : t.practice.todayReview}
+            </p>
+            {todayEssays.map((essay, i) => (
+              <div key={i} className={cn('space-y-4', i > 0 && 'border-t border-border/60 pt-4')}>
+                <EssayReview review={essay.review} topic={essay.topic} content={essay.content} bonus={essay.is_bonus} />
+              </div>
+            ))}
+          </>
+        )}
       </div>
     )
   }
@@ -181,94 +207,10 @@ export default function EssayPage() {
   }
 
   if (phase === 'feedback' && feedbackData) {
-    const ui = t.practice
-
     return (
       <div className="mx-auto max-w-lg px-4 py-6 space-y-4">
 
-        {/* Score card */}
-        <section className="rounded-2xl bg-card shadow-sm p-5 space-y-3">
-          <div className="flex items-center justify-between">
-            <p className="text-base font-semibold">{t.practice.greatWork}</p>
-            <span className="text-xs text-muted-foreground">
-              {plural(locale, feedbackData.word_count, t.practice.words)}
-            </span>
-          </div>
-          <ScoreDisplay score={feedbackData.score} label={t.practice.score} />
-        </section>
-
-        {/* AI feedback */}
-        <section className="rounded-2xl bg-card shadow-sm p-5 space-y-2">
-          <p className="text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground/50">
-            {t.practice.feedback}
-          </p>
-          <p className="text-sm leading-relaxed text-foreground/80">{feedbackData.feedback}</p>
-        </section>
-
-        {/* Improvements */}
-        {feedbackData.improvements.length > 0 && (
-          <section className="rounded-2xl bg-card shadow-sm p-5 space-y-3">
-            <p className="text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground/50">
-              {ui.improvements}
-            </p>
-            <div className="space-y-3">
-              {feedbackData.improvements.map((item, i) => (
-                <div key={i} className="space-y-1.5">
-                  <div className="flex items-start gap-2 flex-wrap">
-                    <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground/50 mt-0.5 shrink-0">{ui.original}</span>
-                    <span className="text-sm line-through text-muted-foreground">{item.original}</span>
-                  </div>
-                  <div className="flex items-start gap-2 flex-wrap">
-                    <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-green-600 dark:text-green-400 mt-0.5 shrink-0">{ui.better}</span>
-                    <span className="text-sm font-medium text-green-700 dark:text-green-300">{item.better}</span>
-                  </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed">{item.why}</p>
-                  {i < feedbackData.improvements.length - 1 && (
-                    <div className="border-t border-border/50 pt-2" />
-                  )}
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Alternatives */}
-        {feedbackData.alternatives.length > 0 && (
-          <section className="rounded-2xl bg-card shadow-sm p-5 space-y-3">
-            <p className="text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground/50">
-              {ui.alternatives}
-            </p>
-            <div className="space-y-3">
-              {feedbackData.alternatives.map((item, i) => (
-                <div key={i} className="space-y-2">
-                  <p className="text-xs text-muted-foreground">
-                    {ui.instead} <span className="font-medium text-foreground/70">«{item.phrase}»</span>:
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {item.options.map((opt, j) => (
-                      <span key={j} className="rounded-lg border border-primary/25 bg-primary/8 px-2.5 py-1 text-xs font-medium text-primary">
-                        {opt}
-                      </span>
-                    ))}
-                  </div>
-                  {i < feedbackData.alternatives.length - 1 && (
-                    <div className="border-t border-border/50 pt-1" />
-                  )}
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Fun fact */}
-        {feedbackData.fun_fact && (
-          <section className="rounded-2xl bg-card shadow-sm p-5 space-y-2">
-            <p className="text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground/50">
-              {ui.funFact}
-            </p>
-            <p className="text-sm leading-relaxed text-foreground/80">💡 {feedbackData.fun_fact}</p>
-          </section>
-        )}
+        <EssayReview review={feedbackData} topic={topic} content={content} />
 
         <NextTask current="essay" done />
 
@@ -354,6 +296,120 @@ export default function EssayPage() {
 // ─────────────────────────────────────────────
 // Sub-components
 // ─────────────────────────────────────────────
+
+// ─────────────────────────────────────────────
+// Review of one essay: right after the check, and again later the same day
+// ─────────────────────────────────────────────
+
+function EssayReview({ review, topic, content, bonus }: { review: FeedbackData; topic: string; content: string; bonus?: boolean }) {
+  const { t, locale } = useT()
+  const ui = t.practice
+  return (
+    <>
+      {/* Score card */}
+      <section className="rounded-2xl bg-card shadow-sm p-5 space-y-3">
+        <div className="flex items-center justify-between">
+          <p className="text-base font-semibold">{t.practice.greatWork}</p>
+          <span className="text-xs text-muted-foreground">
+            {plural(locale, review.word_count, t.practice.words)}
+          </span>
+        </div>
+        <ScoreDisplay score={review.score} label={t.practice.score} />
+      </section>
+
+      {/* The essay itself */}
+      {content && (
+        <section className="rounded-2xl bg-card shadow-sm p-5 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground/50">
+              {ui.yourText}
+            </p>
+            {bonus && (
+              <span className="rounded-md border border-primary/25 bg-primary/10 px-2 py-0.5 text-[0.58rem] font-semibold uppercase tracking-widest text-primary">
+                {ui.bonus}
+              </span>
+            )}
+          </div>
+          {topic && <p className="text-xs text-muted-foreground">{ui.topic}: {topic}</p>}
+          <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/80">{content}</p>
+        </section>
+      )}
+
+      {/* AI feedback */}
+      <section className="rounded-2xl bg-card shadow-sm p-5 space-y-2">
+        <p className="text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground/50">
+          {t.practice.feedback}
+        </p>
+        <p className="text-sm leading-relaxed text-foreground/80">{review.feedback}</p>
+      </section>
+
+      {/* Improvements */}
+      {review.improvements.length > 0 && (
+        <section className="rounded-2xl bg-card shadow-sm p-5 space-y-3">
+          <p className="text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground/50">
+            {ui.improvements}
+          </p>
+          <div className="space-y-3">
+            {review.improvements.map((item, i) => (
+              <div key={i} className="space-y-1.5">
+                <div className="flex items-start gap-2 flex-wrap">
+                  <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground/50 mt-0.5 shrink-0">{ui.original}</span>
+                  <span className="text-sm line-through text-muted-foreground">{item.original}</span>
+                </div>
+                <div className="flex items-start gap-2 flex-wrap">
+                  <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-green-600 dark:text-green-400 mt-0.5 shrink-0">{ui.better}</span>
+                  <span className="text-sm font-medium text-green-700 dark:text-green-300">{item.better}</span>
+                </div>
+                <p className="text-xs text-muted-foreground leading-relaxed">{item.why}</p>
+                {i < review.improvements.length - 1 && (
+                  <div className="border-t border-border/50 pt-2" />
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Alternatives */}
+      {review.alternatives.length > 0 && (
+        <section className="rounded-2xl bg-card shadow-sm p-5 space-y-3">
+          <p className="text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground/50">
+            {ui.alternatives}
+          </p>
+          <div className="space-y-3">
+            {review.alternatives.map((item, i) => (
+              <div key={i} className="space-y-2">
+                <p className="text-xs text-muted-foreground">
+                  {ui.instead} <span className="font-medium text-foreground/70">«{item.phrase}»</span>:
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {item.options.map((opt, j) => (
+                    <span key={j} className="rounded-lg border border-primary/25 bg-primary/8 px-2.5 py-1 text-xs font-medium text-primary">
+                      {opt}
+                    </span>
+                  ))}
+                </div>
+                {i < review.alternatives.length - 1 && (
+                  <div className="border-t border-border/50 pt-1" />
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Fun fact */}
+      {review.fun_fact && (
+        <section className="rounded-2xl bg-card shadow-sm p-5 space-y-2">
+          <p className="text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground/50">
+            {ui.funFact}
+          </p>
+          <p className="text-sm leading-relaxed text-foreground/80">💡 {review.fun_fact}</p>
+        </section>
+      )}
+    </>
+  )
+}
 
 function ScoreDisplay({ score, label }: { score: number; label: string }) {
   return (

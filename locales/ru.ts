@@ -184,6 +184,9 @@ export const ru = {
     alternatives: 'Другие способы выразить',
     instead: 'вместо',
     funFact: 'Интересный факт',
+    yourText: 'Твой текст',
+    todayReview: 'Разбор сегодняшнего эссе',
+    todayReviews: 'Разбор сегодняшних эссе',
     writeAnother: 'Написать ещё одно',
     errors: {
       limit_reached: 'На сегодня лимит эссе исчерпан. Возвращайся завтра!',

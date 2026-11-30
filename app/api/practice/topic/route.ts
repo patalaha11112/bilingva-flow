@@ -25,13 +25,43 @@ export async function GET(request: NextRequest) {
     if (parsed.error) return parsed.error
     const { language, interface_lang: uiLang, tz } = parsed.data
 
-    const { data: todayActivity } = await supabase
-      .from('user_daily_activity')
-      .select('essay_done')
-      .eq('user_id', user.id)
-      .eq('language', language)
-      .eq('date', localDate(tz))
-      .maybeSingle()
+    const today = localDate(tz)
+    const [{ data: todayActivity }, { data: recentEssays }] = await Promise.all([
+      supabase
+        .from('user_daily_activity')
+        .select('essay_done')
+        .eq('user_id', user.id)
+        .eq('language', language)
+        .eq('date', today)
+        .maybeSingle(),
+      // Today's essays with their review, to look at again (newest first)
+      supabase
+        .from('user_essays')
+        .select('topic, content, word_count, ai_score, ai_feedback, ai_details, is_bonus, created_at')
+        .eq('user_id', user.id)
+        .eq('language', language)
+        .gte('created_at', new Date(Date.now() - 36 * 3_600_000).toISOString())
+        .order('created_at', { ascending: false })
+        .limit(LIMITS.essaysPerDay),
+    ])
+    const todayEssays = (recentEssays ?? [])
+      .filter((e) => localDate(tz, new Date(e.created_at)) === today)
+      .map((e) => {
+        const details = (e.ai_details ?? {}) as { improvements?: unknown[]; alternatives?: unknown[]; fun_fact?: string }
+        return {
+          topic: e.topic,
+          content: e.content,
+          is_bonus: e.is_bonus,
+          review: {
+            score: e.ai_score ?? 0,
+            feedback: e.ai_feedback ?? '',
+            word_count: e.word_count ?? 0,
+            improvements: details.improvements ?? [],
+            alternatives: details.alternatives ?? [],
+            fun_fact: details.fun_fact ?? '',
+          },
+        }
+      })
 
     let topic = ''
     let words: Word[] = []
@@ -80,6 +110,7 @@ export async function GET(request: NextRequest) {
       topic,
       suggested_words: words,
       essay_done_today: todayActivity?.essay_done ?? false,
+      today_essays: todayEssays,
     })
   } catch (err) {
     console.error('Topic route error:', err)

@@ -173,6 +173,9 @@ export const en: Messages = {
     alternatives: 'Alternative expressions',
     instead: 'instead of',
     funFact: 'Fun fact',
+    yourText: 'Your text',
+    todayReview: 'Today’s essay review',
+    todayReviews: 'Today’s essay reviews',
     writeAnother: 'Write another one',
     errors: {
       limit_reached: "You've reached today's essay limit. Come back tomorrow!",

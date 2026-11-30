@@ -173,6 +173,9 @@ export const es: Messages = {
     alternatives: 'Otras formas de decirlo',
     instead: 'en vez de',
     funFact: 'Dato curioso',
+    yourText: 'Tu texto',
+    todayReview: 'Revisión de la redacción de hoy',
+    todayReviews: 'Revisión de las redacciones de hoy',
     writeAnother: 'Escribir otro',
     errors: {
       limit_reached: 'Has alcanzado el límite de ensayos de hoy. ¡Vuelve mañana!',
