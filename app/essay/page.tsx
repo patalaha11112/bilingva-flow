@@ -9,6 +9,7 @@ import { cacheGet, cacheKey, cacheSet } from '@/lib/client-cache'
 import { cn } from '@/lib/utils'
 import { AiProgress } from '@/components/ai-progress'
 import { NextTask } from '@/components/next-task'
+import { Button } from '@/components/ui/button'
 
 type Phase = 'loading' | 'writing' | 'analyzing' | 'feedback' | 'done_today'
 
@@ -161,14 +162,10 @@ export default function EssayPage() {
   if (phase === 'done_today') {
     return (
       <div className="mx-auto max-w-lg px-4 py-6 space-y-4">
-        <CompletionCard title={t.practice.doneToday} topic={topic} />
-        <NextTask current="essay" done />
-        <button
-          onClick={handleWriteAnother}
-          className="w-full rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3.5 text-sm font-semibold text-primary transition-all hover:bg-primary/15 active:scale-[0.98]"
-        >
+        <NextTask current="essay" done note={topic ? `${t.practice.topic}: ${topic}` : undefined} />
+        <Button variant="ghost" className="w-full" onClick={handleWriteAnother}>
           {t.practice.writeAnother}
-        </button>
+        </Button>
       </div>
     )
   }
@@ -275,12 +272,9 @@ export default function EssayPage() {
 
         <NextTask current="essay" done />
 
-        <button
-          onClick={handleWriteAnother}
-          className="w-full rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3.5 text-sm font-semibold text-primary transition-all hover:bg-primary/15 active:scale-[0.98]"
-        >
+        <Button variant="ghost" className="w-full" onClick={handleWriteAnother}>
           {t.practice.writeAnother}
-        </button>
+        </Button>
 
       </div>
     )
@@ -360,15 +354,6 @@ export default function EssayPage() {
 // ─────────────────────────────────────────────
 // Sub-components
 // ─────────────────────────────────────────────
-
-function CompletionCard({ title, topic }: { title: string; topic: string }) {
-  return (
-    <section className="rounded-2xl bg-card shadow-sm p-5 space-y-2 text-center">
-      <p className="text-base font-semibold">{title}</p>
-      <p className="text-sm text-muted-foreground">{topic}</p>
-    </section>
-  )
-}
 
 function ScoreDisplay({ score, label }: { score: number; label: string }) {
   return (

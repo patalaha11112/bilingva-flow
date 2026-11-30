@@ -21,7 +21,7 @@ export const en: Messages = {
   dayFlow: {
     done: { sentences: 'Sentences done for today', backT: 'Back-translation done for today', essay: 'Essay done for today' },
     goTo: { sentences: 'Go to sentences', backT: 'Go to back-translation', essay: 'Go to the essay' },
-    allDoneTitle: 'Congratulations! 🎉',
+    allDoneTitle: 'Congratulations!',
     allDoneText: 'All of today’s tasks are done. Come back tomorrow for new ones.',
   },
 
@@ -139,7 +139,7 @@ export const en: Messages = {
     skipConfirmText: 'New sentences will replace these. Your progress on the current ones is kept.',
     setMaxReached: 'The set already has the maximum number of sentences',
     dailyLimitReached: "Today's limit of new sentences is used up. Let's continue tomorrow",
-    setComplete: 'Set completed! 🎉 New sentences tomorrow.',
+    setComplete: 'New sentences tomorrow.',
     train: 'Start training',
     trainAgain: 'Train again',
     addMore: '+ Add one more',
@@ -174,7 +174,6 @@ export const en: Messages = {
     instead: 'instead of',
     funFact: 'Fun fact',
     writeAnother: 'Write another one',
-    doneToday: 'You already wrote an essay today 🎉',
     errors: {
       limit_reached: "You've reached today's essay limit. Come back tomorrow!",
       too_long: 'The essay is too long. Please shorten it',

@@ -48,10 +48,21 @@ export function NextTask({ current, done: currentDone = false, note }: {
 
   if (!next) {
     return (
-      <section className="space-y-1 rounded-2xl border border-green-500/20 bg-green-500/10 p-4 text-center animate-in fade-in duration-500">
-        <PartyPopper className="mx-auto h-6 w-6 text-green-600 dark:text-green-400" />
-        <p className="font-semibold text-green-700 dark:text-green-400">{ui.allDoneTitle}</p>
-        <p className="text-sm text-foreground/80">{ui.allDoneText}</p>
+      <section className="space-y-3 rounded-2xl border border-green-500/20 bg-green-500/10 p-5 text-center animate-in fade-in duration-500">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-green-500/15">
+          <PartyPopper className="h-6 w-6 text-green-600 dark:text-green-400" />
+        </div>
+        <div className="space-y-1">
+          <p className="text-lg font-semibold text-green-700 dark:text-green-400">{ui.allDoneTitle}</p>
+          <p className="text-sm text-foreground/80">{ui.allDoneText}</p>
+        </div>
+        <div className="flex flex-wrap justify-center gap-1.5">
+          {ORDER.map(({ task }) => (
+            <span key={task} className="flex items-center gap-1 rounded-full bg-background/70 px-2.5 py-1 text-xs font-medium text-green-700 dark:text-green-400">
+              <Check className="h-3 w-3" /> {t.home.plan[task]}
+            </span>
+          ))}
+        </div>
         {note && <p className="text-xs text-muted-foreground">{note}</p>}
       </section>
     )
