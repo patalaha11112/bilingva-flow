@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ArrowLeft, Check, ChevronRight, Loader2, Sparkles, Target, Volume2 } from 'lucide-react'
+import { ArrowLeft, Check, ChevronRight, Loader2, Plus, Sparkles, Target, Volume2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useUser } from '@/hooks/use-user'
 import { useT } from '@/hooks/use-t'
@@ -45,8 +45,9 @@ function LevelTest() {
   const [index, setIndex] = useState(0)
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const [understood, setUnderstood] = useState<{ id: string; understood: number; total: number }[]>([])
-  // Step 2: one sentence at a time from A1 up; null = "I don't know", which ends the step
-  const [translateIndex, setTranslateIndex] = useState(0)
+  // Step 2: starts with A1; "Add a harder one" adds the next level up to C2.
+  // null = "I don't know" on the last sentence, which ends the step
+  const [translateCount, setTranslateCount] = useState(1)
   const [translations, setTranslations] = useState<Record<string, string | null>>({})
   // Step 3
   const [essay, setEssay] = useState('')
@@ -72,7 +73,7 @@ function LevelTest() {
       setSelected(new Set())
       setUnderstood([])
       setTranslations({})
-      setTranslateIndex(0)
+      setTranslateCount(1)
       setPhase('understand')
     } catch {
       setErrorText(ui.errors.unavailable)
@@ -105,7 +106,7 @@ function LevelTest() {
           interface_language: interfaceLang,
           understand: understood,
           translations: test.translate
-            .filter((item) => item.id in translations)
+            .slice(0, translateCount)
             .map((item) => ({ id: item.id, text: translations[item.id]?.trim() || null })),
           essay: withEssay ? essay.trim() || null : null,
         }),
@@ -238,43 +239,54 @@ function LevelTest() {
 
   // ── Step 2: translation ───────────────────
   if (phase === 'translate') {
-    const item = test.translate[translateIndex]
-    const value = translations[item.id] ?? ''
-    const last = translateIndex === test.translate.length - 1
-    const answer = (text: string | null) => {
-      setTranslations((s) => ({ ...s, [item.id]: text }))
-      if (text === null || last) setPhase('essay')
-      else setTranslateIndex(translateIndex + 1)
-    }
+    const shown = test.translate.slice(0, translateCount)
+    const lastItem = shown[shown.length - 1]
+    const lastDone = !!translations[lastItem.id]?.trim()
+    const canAdd = translateCount < test.translate.length
     return (
-      <Screen onBack={exit} backLabel={ui.exit} step={2} progress={(translateIndex + 1) / test.translate.length}>
+      <Screen onBack={exit} backLabel={ui.exit} step={2} progress={translateCount / test.translate.length}>
         <StepTitle step={ui.step(2)} title={ui.translateTitle} hint={ui.translateHint} />
-        <div key={item.id} className="space-y-3 rounded-2xl bg-card p-5 shadow-sm">
-          <div className="flex items-start justify-between gap-3">
-            <p className="text-lg font-semibold leading-snug">{item.sentence_text}</p>
-            <button
-              onClick={() => speak(item.sentence_text, language)}
-              aria-label={t.common.listen}
-              className="mt-1 text-muted-foreground transition-colors hover:text-primary"
-            >
-              <Volume2 className="h-4 w-4" />
-            </button>
-          </div>
-          <textarea
-            value={value}
-            onChange={(e) => setTranslations((s) => ({ ...s, [item.id]: e.target.value }))}
-            placeholder={ui.translatePlaceholder}
-            rows={3}
-            maxLength={1000}
-            autoFocus
-            className="w-full resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
-          />
-        </div>
-        <Button className="h-12 w-full text-base" disabled={!value.trim()} onClick={() => answer(value)}>
-          {last ? ui.next : ui.harder} <ChevronRight className="ml-1 h-4 w-4" />
-        </Button>
-        <Button variant="ghost" className="w-full" onClick={() => answer(null)}>
-          {ui.dontKnow}
+        {shown.map((item) => {
+          const isLast = item.id === lastItem.id
+          return (
+            <div key={item.id} className="space-y-3 rounded-2xl bg-card p-4 shadow-sm">
+              <div className="flex items-start justify-between gap-3">
+                <p className="font-semibold leading-snug">{item.sentence_text}</p>
+                <button
+                  onClick={() => speak(item.sentence_text, language)}
+                  aria-label={t.common.listen}
+                  className="mt-0.5 text-muted-foreground transition-colors hover:text-primary"
+                >
+                  <Volume2 className="h-4 w-4" />
+                </button>
+              </div>
+              <textarea
+                value={translations[item.id] ?? ''}
+                onChange={(e) => setTranslations((s) => ({ ...s, [item.id]: e.target.value }))}
+                placeholder={ui.translatePlaceholder}
+                rows={2}
+                maxLength={1000}
+                autoFocus={isLast && translateCount > 1}
+                className="w-full resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
+              />
+              {isLast && !translations[item.id]?.trim() && (
+                <button
+                  onClick={() => { setTranslations((s) => ({ ...s, [item.id]: null })); setPhase('essay') }}
+                  className="text-xs font-medium text-muted-foreground hover:text-foreground"
+                >
+                  {ui.dontKnow}
+                </button>
+              )}
+            </div>
+          )
+        })}
+        {canAdd && (
+          <Button variant="outline" className="h-12 w-full text-base" disabled={!lastDone} onClick={() => setTranslateCount(translateCount + 1)}>
+            <Plus className="mr-1.5 h-4 w-4" /> {ui.addHarder}
+          </Button>
+        )}
+        <Button className="h-12 w-full text-base" disabled={!lastDone} onClick={() => setPhase('essay')}>
+          {ui.next} <ChevronRight className="ml-1 h-4 w-4" />
         </Button>
       </Screen>
     )
