@@ -45,7 +45,8 @@ function LevelTest() {
   const [index, setIndex] = useState(0)
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const [understood, setUnderstood] = useState<{ id: string; understood: number; total: number }[]>([])
-  // Step 2: null = "I don't know"
+  // Step 2: one sentence at a time from A1 up; null = "I don't know", which ends the step
+  const [translateIndex, setTranslateIndex] = useState(0)
   const [translations, setTranslations] = useState<Record<string, string | null>>({})
   // Step 3
   const [essay, setEssay] = useState('')
@@ -71,6 +72,7 @@ function LevelTest() {
       setSelected(new Set())
       setUnderstood([])
       setTranslations({})
+      setTranslateIndex(0)
       setPhase('understand')
     } catch {
       setErrorText(ui.errors.unavailable)
@@ -102,7 +104,9 @@ function LevelTest() {
           language,
           interface_language: interfaceLang,
           understand: understood,
-          translations: test.translate.map((item) => ({ id: item.id, text: translations[item.id]?.trim() || null })),
+          translations: test.translate
+            .filter((item) => item.id in translations)
+            .map((item) => ({ id: item.id, text: translations[item.id]?.trim() || null })),
           essay: withEssay ? essay.trim() || null : null,
         }),
       })
@@ -234,62 +238,43 @@ function LevelTest() {
 
   // ── Step 2: translation ───────────────────
   if (phase === 'translate') {
-    const allAnswered = test.translate.every((item) => item.id in translations)
+    const item = test.translate[translateIndex]
+    const value = translations[item.id] ?? ''
+    const last = translateIndex === test.translate.length - 1
+    const answer = (text: string | null) => {
+      setTranslations((s) => ({ ...s, [item.id]: text }))
+      if (text === null || last) setPhase('essay')
+      else setTranslateIndex(translateIndex + 1)
+    }
     return (
-      <Screen onBack={exit} backLabel={ui.exit} step={2}>
+      <Screen onBack={exit} backLabel={ui.exit} step={2} progress={(translateIndex + 1) / test.translate.length}>
         <StepTitle step={ui.step(2)} title={ui.translateTitle} hint={ui.translateHint} />
-        {test.translate.map((item) => {
-          const value = translations[item.id]
-          const dontKnow = item.id in translations && value === null
-          return (
-            <div key={item.id} className="space-y-3 rounded-2xl bg-card p-4 shadow-sm">
-              <div className="flex items-start justify-between gap-3">
-                <p className="font-semibold leading-snug">{item.sentence_text}</p>
-                <button
-                  onClick={() => speak(item.sentence_text, language)}
-                  aria-label={t.common.listen}
-                  className="mt-0.5 text-muted-foreground transition-colors hover:text-primary"
-                >
-                  <Volume2 className="h-4 w-4" />
-                </button>
-              </div>
-              {dontKnow ? (
-                <button
-                  onClick={() => setTranslations(({ [item.id]: _, ...rest }) => rest)}
-                  className="w-full rounded-xl bg-muted px-3 py-2.5 text-left text-sm text-muted-foreground"
-                >
-                  {ui.dontKnow} ✓
-                </button>
-              ) : (
-                <>
-                  <textarea
-                    value={value ?? ''}
-                    onChange={(e) => setTranslations((s) => {
-                      const next = { ...s }
-                      if (e.target.value.trim()) next[item.id] = e.target.value
-                      else delete next[item.id]
-                      return next
-                    })}
-                    placeholder={ui.translatePlaceholder}
-                    rows={2}
-                    maxLength={1000}
-                    className="w-full resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
-                  />
-                  {!value && (
-                    <button
-                      onClick={() => setTranslations((s) => ({ ...s, [item.id]: null }))}
-                      className="text-xs font-medium text-muted-foreground hover:text-foreground"
-                    >
-                      {ui.dontKnow}
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
-          )
-        })}
-        <Button className="h-12 w-full text-base" disabled={!allAnswered} onClick={() => setPhase('essay')}>
-          {ui.next} <ChevronRight className="ml-1 h-4 w-4" />
+        <div key={item.id} className="space-y-3 rounded-2xl bg-card p-5 shadow-sm">
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-lg font-semibold leading-snug">{item.sentence_text}</p>
+            <button
+              onClick={() => speak(item.sentence_text, language)}
+              aria-label={t.common.listen}
+              className="mt-1 text-muted-foreground transition-colors hover:text-primary"
+            >
+              <Volume2 className="h-4 w-4" />
+            </button>
+          </div>
+          <textarea
+            value={value}
+            onChange={(e) => setTranslations((s) => ({ ...s, [item.id]: e.target.value }))}
+            placeholder={ui.translatePlaceholder}
+            rows={3}
+            maxLength={1000}
+            autoFocus
+            className="w-full resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary"
+          />
+        </div>
+        <Button className="h-12 w-full text-base" disabled={!value.trim()} onClick={() => answer(value)}>
+          {last ? ui.next : ui.harder} <ChevronRight className="ml-1 h-4 w-4" />
+        </Button>
+        <Button variant="ghost" className="w-full" onClick={() => answer(null)}>
+          {ui.dontKnow}
         </Button>
       </Screen>
     )

@@ -277,7 +277,7 @@ export const es: Messages = {
     introTitle: 'Vamos a ver tu nivel',
     intro: [
       'Comprensión: 6 frases de fácil a difícil. Marca lo que entiendes.',
-      'Traducción: 3 frases a tu idioma.',
+      'Traducción: frases a tu idioma, de fáciles a difíciles, hasta donde puedas.',
       'Sobre ti: un texto corto en el idioma que aprendes, lo que puedas.',
     ],
     introNote: 'No te preocupes si algo no se entiende: la prueba solo sirve para que las tareas no sean ni muy fáciles ni muy difíciles.',
@@ -289,7 +289,8 @@ export const es: Messages = {
     understandHint: 'Toca las partes que entiendes. Si no entiendes nada, pulsa «Siguiente».',
     selectAll: 'Seleccionar todo',
     translateTitle: 'Traducción',
-    translateHint: 'Tradúcelo a tu idioma como lo entiendas.',
+    translateHint: 'Tradúcelo a tu idioma como lo entiendas: basta con la idea general. Si no puedes, pulsa «No lo sé» y seguimos.',
+    harder: 'Más difícil',
     translatePlaceholder: 'Tu traducción…',
     dontKnow: 'No lo sé',
     essayTitle: 'Sobre ti',

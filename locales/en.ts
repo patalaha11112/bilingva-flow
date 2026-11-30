@@ -277,7 +277,7 @@ export const en: Messages = {
     introTitle: 'Let’s check your level',
     intro: [
       'Understanding: 6 sentences from easy to hard. Mark what you understand.',
-      'Translation: 3 sentences into your language.',
+      'Translation: sentences into your language, from easy to hard, as far as you can.',
       'About you: a short text in the language you learn, as much as you can.',
     ],
     introNote: 'Don’t worry if something is unclear: the test only makes sure your tasks are neither too easy nor too hard.',
@@ -289,7 +289,8 @@ export const en: Messages = {
     understandHint: 'Tap the parts you understand. If nothing is clear, just press “Next”.',
     selectAll: 'Select all',
     translateTitle: 'Translation',
-    translateHint: 'Translate into your language as you understand it.',
+    translateHint: 'Translate into your language as you understand it — the gist is enough. If you can’t, press “I don’t know” and we’ll move on.',
+    harder: 'Harder',
     translatePlaceholder: 'Your translation…',
     dontKnow: 'I don’t know',
     essayTitle: 'About you',

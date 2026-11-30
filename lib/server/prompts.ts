@@ -423,15 +423,22 @@ export function placementItemsPrompt({
 
   return `You are an experienced ${langName} examiner (CEFR). Create sentences for a short placement test for a learner whose native language is ${uiLang}.
 
+Each sentence must be TYPICAL of its level — what a learner at that level reads comfortably in everyday texts —
+not the hardest possible example of it. A student who has that level should understand it without strain.
+- A1: 4–7 very common words, present tense.
+- A2: one simple clause or two joined by "and/but/because", everyday words, past or future.
+- B1: an everyday situation, one subordinate clause, common phrasal verbs or set phrases.
+- B2: what one reads in a news article or a blog: abstract topics, opinions, conditionals, passive, 12–20 words.
+- C1: a natural sentence from a quality magazine or a book: some idiomatic or less frequent words, nuance, complex syntax.
+- C2: how an educated native speaker writes: idioms, subtle meaning, rich vocabulary — but still natural, never archaic, obscure or a tongue-twister.
+Everyday, neutral topics (no names of real people, no politics).
+
 1. "understand": 12 sentences — exactly 2 for each level A1, A2, B1, B2, C1, C2 (variant 0 and 1).
-   - Each sentence must be clearly and typically at its level: vocabulary, grammar and length grow with the level
-     (A1: 4–7 very common words, present tense; C2: idiomatic, nuanced, complex syntax).
-   - Everyday, neutral topics (no names of real people, no politics).
    - Split each into 2–5 meaningful chunks (subject, verb phrase, object, adverbial…); chunks joined with spaces give the sentence.
    - Give each chunk and the whole sentence a natural translation into ${uiLang}.
 
-2. "translate": 6 sentences — exactly 2 for each band: "A2" (A1–A2), "B2" (B1–B2), "C1" (C1–C2), variants 0 and 1.
-   - Different from the "understand" sentences. One sentence each, typical of the band.
+2. "translate": 12 sentences — exactly 2 for each level A1, A2, B1, B2, C1, C2 (variant 0 and 1).
+   - Different from the "understand" sentences. One sentence each.
    - Give a natural reference translation into ${uiLang}; parts must be an empty array.
 
 All sentence_text in ${langName}; all translations in ${uiLang}.`
@@ -466,7 +473,8 @@ export interface PlacementInput {
   /** Self-reported understanding per level (0–1); levels not shown are omitted */
   understanding: { level: Level; sentence: string; understood: number }[]
   /** null text = "I don't know" */
-  translations: { band: string; sentence: string; reference: string; attempt: string | null }[]
+  /** From A1 up; the student stops at the first "I don't know" */
+  translations: { level: Level; sentence: string; reference: string; attempt: string | null }[]
   /** null = "I can't write yet" */
   essay: string | null
   /** The current "about me" text, to revise */
@@ -481,16 +489,18 @@ export function placementPrompt(input: PlacementInput): string {
     .map((u) => `- ${u.level}: "${u.sentence}" — student says they understood ${Math.round(u.understood * 100)}%`)
     .join('\n') || '(skipped)'
   const translations = input.translations
-    .map((t, i) => `${i + 1}. [${t.band}] "${t.sentence}" | reference (${uiLang}): "${t.reference}" | STUDENT: ${t.attempt ? `"${t.attempt}"` : "(said: I don't know)"}`)
+    .map((t, i) => `${i + 1}. [${t.level}] "${t.sentence}" | reference (${uiLang}): "${t.reference}" | STUDENT: ${t.attempt ? `"${t.attempt}"` : "(said: I don't know)"}`)
     .join('\n') || '(none)'
 
-  return `You are a warm, precise ${langName} examiner placing a new student on the CEFR scale. The student's native language is ${uiLang}.
+  return `You are a warm, friendly ${langName} teacher finding out roughly where a new student is on the CEFR scale. The student's native language is ${uiLang}.
+This is NOT a school exam or a certificate: the level only picks material for the student. A level that is too low makes the lessons boring
+and is the worse mistake; a level a bit too high the student will notice and lower themselves. When in doubt between two levels, choose the HIGHER one.
 IMPORTANT: write every text field in ${uiLang}. Only examples are in ${langName}.
 
 ## Step 1 — understanding (self-assessment, the student tapped the parts they understood)
 ${understanding}
 
-## Step 2 — translation from ${langName} into ${uiLang} (checks real understanding)
+## Step 2 — translation from ${langName} into ${uiLang}, one sentence per level from A1 up (checks real understanding; the student stops at the first "I don't know")
 ${translations}
 
 ## Step 3 — essay "about me" written in ${langName}
@@ -498,21 +508,24 @@ ${input.essay ? `"${input.essay}"` : '(the student said they cannot write yet)'}
 
 ## How to decide
 Give two separate CEFR levels; the app combines them.
-- understanding_level: what the student can really understand, from steps 1 and 2.
-  Translations are the strongest evidence: an accurate translation (meaning right, wording may differ) of the B1–B2 sentence shows at least B2 comprehension; of the C1–C2 sentence, at least C1.
-  Self-assessment supports this, but alone it can raise the level by at most one band above what translations prove.
-- writing_level: what the essay shows, judged by the LANGUAGE, not the topic. A text about oneself is naturally simple in content;
-  judge grammar range (tenses, conditionals, relative and subordinate clauses), connectors, vocabulary range and naturalness, accuracy and length.
-  A fluent, natural text with varied structures and few errors is B2 or higher even if the topic is everyday life. A1 if there is no essay.
+- understanding_level: what the student can understand, from steps 1 and 2.
+  Translations are the strongest evidence: the gist translated right at a level shows that level, mostly right shows the level below it.
+  Self-assessment counts too: sentences understood for about two thirds or more count as understood. It can raise the level by one above what translations show.
+- writing_level: what the essay shows, judged by the LANGUAGE, not the topic. A text about oneself is naturally simple in content,
+  and people write worse than they understand — the app accounts for that, so do not lower the other level because of the essay.
+  Judge what the student manages to express: grammar range, connectors, vocabulary, and whether a reader understands them. Errors are normal for learners;
+  a text that gets ideas across with varied structures despite mistakes is B1–B2, a fluent natural text is B2 or higher even on everyday topics.
+  If there is no essay, give A1 (it is ignored).
 - confidence: "high" when the steps agree, "low" when there is little evidence or they disagree.
 
 ## Output
-- translation_verdicts: for each translation above, in order, judge MEANING only — never style:
-  "accurate": a reader would understand the same thing as from the reference. Synonyms, different word order, simpler wording, small grammar slips in ${uiLang} are all still "accurate" (e.g. "in the evening" for "in the evenings", "shows" for "presents").
-  "partial": a key piece of meaning (a main word or the relation between parts) is missing or wrong.
+- translation_verdicts: for each translation above, in order, judge the GIST only — never style or precision; be generous:
+  "accurate": the main meaning is there. Synonyms, other word order, simpler or looser wording, a missed or wrong minor word (an adjective, an adverb, a tense nuance),
+  slips in ${uiLang} are all still "accurate" (e.g. "in the evening" for "in the evenings", "shows" for "presents", "very tired" for "exhausted").
+  "partial": the student clearly got part of it, but the main idea is noticeably off or half missing.
   "wrong": the meaning is lost, or the student said "I don't know".
 - understanding_level, writing_level: as above.
-- comment: 2–3 friendly sentences on what the student showed in understanding and in writing (refer to what they did).
+- comment: 2–3 warm, encouraging sentences on what the student showed in understanding and in writing (refer to what they did). No school-like criticism.
 - strengths: 1–3 things the student already does well, each with a short example of the student's own correct text or an understood sentence. Empty if there is nothing.
 - focus_areas: 2–3 most useful next steps. For each: title (short), why (one encouraging sentence), example (a correct ${langName} example), prompt_hint (in English, a short description of the pattern for generating practice material).
 - about_me: a short profile of the student in ${uiLang}, written in the first person, 1–6 short sentences (max 600 characters): name, where they live and are from, work or study, family, hobbies, languages, why they learn — only what they actually said.

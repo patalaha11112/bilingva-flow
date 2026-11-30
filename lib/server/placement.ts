@@ -12,8 +12,13 @@ import type { PlacementResult, PlacementTest } from '@/types/placement'
 // the server. Results are written with the service role.
 // ============================================
 
-export const TRANSLATE_BANDS: Level[] = ['A2', 'B2', 'C1']
 const VARIANTS = 2
+/**
+ * The current bank is stored as variants BANK..BANK+VARIANTS-1; rows of older
+ * banks (variants 0–1: three translation bands, harder sentences) are ignored,
+ * so a new bank is built on the next test without a migration.
+ */
+const BANK = 2
 
 type ItemRow = {
   id: string
@@ -33,15 +38,15 @@ async function loadItems(language: LearningLang, interfaceLanguage: InterfaceLan
     .select(ITEM_FIELDS)
     .eq('language', language)
     .eq('interface_language', interfaceLanguage)
+    .gte('variant', BANK)
   return (data ?? []) as ItemRow[]
 }
 
 function isComplete(items: ItemRow[]) {
   const has = (kind: string, level: Level, variant: number) =>
     items.some((i) => i.kind === kind && i.level === level && i.variant === variant)
-  for (let v = 0; v < VARIANTS; v++) {
-    if (!LEVELS.every((l) => has('understand', l, v))) return false
-    if (!TRANSLATE_BANDS.every((l) => has('translate', l, v))) return false
+  for (let v = BANK; v < BANK + VARIANTS; v++) {
+    if (!LEVELS.every((l) => has('understand', l, v) && has('translate', l, v))) return false
   }
   return true
 }
@@ -58,13 +63,13 @@ async function ensureItems(language: LearningLang, interfaceLanguage: InterfaceL
   )
   const rows = generated
     .filter((g) => g.sentence_text?.trim() && g.translation?.trim() && g.variant >= 0 && g.variant < VARIANTS)
-    .filter((g) => g.kind === 'understand' ? g.parts?.length > 0 : TRANSLATE_BANDS.includes(g.level))
+    .filter((g) => g.kind === 'translate' || g.parts?.length > 0)
     .map((g) => ({
       language,
       interface_language: interfaceLanguage,
       kind: g.kind,
       level: g.level,
-      variant: g.variant,
+      variant: BANK + g.variant,
       sentence_text: g.sentence_text.trim(),
       translation: g.translation.trim(),
       parts: g.kind === 'understand' ? g.parts.filter((p) => p.text?.trim()) : [],
@@ -88,7 +93,7 @@ export async function getPlacementTest(
     .select('id', { count: 'exact', head: true })
     .eq('user_id', opts.userId)
     .eq('language', opts.language)
-  const variant = (count ?? 0) % VARIANTS
+  const variant = BANK + (count ?? 0) % VARIANTS
   const pick = (kind: ItemRow['kind'], level: Level) =>
     items.find((i) => i.kind === kind && i.level === level && i.variant === variant)
     ?? items.find((i) => i.kind === kind && i.level === level)
@@ -96,7 +101,7 @@ export async function getPlacementTest(
   return {
     understand: LEVELS.map((l) => pick('understand', l)).filter((i): i is ItemRow => !!i)
       .map((i) => ({ id: i.id, level: i.level, sentence_text: i.sentence_text, parts: i.parts.map((p) => p.text) })),
-    translate: TRANSLATE_BANDS.map((l) => pick('translate', l)).filter((i): i is ItemRow => !!i)
+    translate: LEVELS.map((l) => pick('translate', l)).filter((i): i is ItemRow => !!i)
       .map((i) => ({ id: i.id, level: i.level, sentence_text: i.sentence_text })),
   }
 }
@@ -126,7 +131,7 @@ export async function gradePlacement(
 
   const translated = opts.translations.flatMap((t) => {
     const item = items.get(t.id)
-    return item ? [{ band: item.level, sentence: item.sentence_text, reference: item.translation, attempt: t.text }] : []
+    return item ? [{ level: item.level, sentence: item.sentence_text, reference: item.translation, attempt: t.text }] : []
   })
   const graded = await generateJson<Omit<PlacementResult, 'level'> & { translation_verdicts: string[] }>(
     AI_MODELS.placement,
@@ -170,31 +175,35 @@ export async function gradePlacement(
   return final
 }
 
-/** Understanding raised to what accurate translations prove; writing A1 without an essay */
+/**
+ * Understanding raised to what the translations prove: an accurate translation
+ * proves its level, a partial one the level below. No essay = writing unknown.
+ */
 export function finalLevels(
-  graded: { understanding_level: Level; writing_level: Level; translation_verdicts?: string[] },
-  translated: { band: string; attempt: string | null }[],
+  graded: { understanding_level: Level; writing_level: Level | null; translation_verdicts?: string[] },
+  translated: { level: Level; attempt: string | null }[],
   hasEssay: boolean
 ) {
-  const proven = translated.reduce<Level>((best, t, i) => {
-    const ok = graded.translation_verdicts?.[i] === 'accurate' && t.attempt
-    const floor: Level = t.band === 'C1' ? 'C1' : t.band === 'B2' ? 'B2' : 'A2'
-    return ok && LEVELS.indexOf(floor) > LEVELS.indexOf(best) ? floor : best
-  }, 'A1')
-  const understanding = LEVELS.indexOf(proven) > LEVELS.indexOf(graded.understanding_level) ? proven : graded.understanding_level
-  const writing: Level = hasEssay ? graded.writing_level : 'A1'
+  const proven = translated.reduce((best, t, i) => {
+    if (!t.attempt) return best
+    const verdict = graded.translation_verdicts?.[i]
+    const at = LEVELS.indexOf(t.level)
+    return Math.max(best, verdict === 'accurate' ? at : verdict === 'partial' ? at - 1 : -1)
+  }, 0)
+  const understanding = LEVELS[Math.max(proven, LEVELS.indexOf(graded.understanding_level))] ?? 'A1'
+  const writing: Level | null = hasEssay ? graded.writing_level : null
   return { understanding, writing }
 }
 
 /**
- * Final level from understanding and writing: their average rounded up (the
- * app's material is mostly for reading), never above understanding.
- * Understanding C1 + writing B2 → C1; B2 + B1 → B2; B2 + no essay (A1) → B1.
+ * Final level: understanding, which the app's material is built for. People
+ * usually write about a level below what they know, so writing + 1 can raise
+ * it but never lowers it. Understanding B2 + writing B2 → C1; B2 + A2 → B2.
  */
-export function combineLevels(understanding: Level, writing: Level): Level {
+export function combineLevels(understanding: Level, writing: Level | null): Level {
   const u = LEVELS.indexOf(understanding)
-  const w = LEVELS.indexOf(writing)
-  return LEVELS[Math.min(u, Math.ceil((u + w) / 2))] ?? 'A1'
+  const w = writing ? LEVELS.indexOf(writing) + 1 : -1
+  return LEVELS[Math.min(Math.max(u, w), LEVELS.length - 1)] ?? 'A1'
 }
 
 /** Tests taken in the last 24 hours (AI limit) */

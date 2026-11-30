@@ -12,7 +12,6 @@ export interface PlacementUnderstandItem {
 
 export interface PlacementTranslateItem {
   id: string
-  /** Band: A2 = A1–A2, B2 = B1–B2, C1 = C1–C2 */
   level: Level
   sentence_text: string
 }
@@ -26,7 +25,8 @@ export interface PlacementResult {
   /** Final level, combined by the server from the two below */
   level: Level
   understanding_level: Level
-  writing_level: Level
+  /** null when the essay was skipped */
+  writing_level: Level | null
   confidence: 'low' | 'medium' | 'high'
   comment: string
   strengths: { title: string; example: string }[]

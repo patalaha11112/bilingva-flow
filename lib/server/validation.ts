@@ -116,7 +116,7 @@ export const PlacementBody = z.object({
     id: z.string().uuid(),
     /** null = "I don't know" */
     text: z.string().trim().max(1000).nullable().transform((v) => v || null),
-  })).max(3),
+  })).max(6),
   /** null = "I can't write yet" */
   essay: z.string().trim().max(5000).nullable().transform((v) => v || null),
 })
