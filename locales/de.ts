@@ -9,6 +9,7 @@ export const de: Messages = {
     cancel: 'Abbrechen',
     confirm: 'Bestätigen',
     listen: 'Anhören',
+    saveFailed: 'Speichern hat nicht geklappt. Bitte versuch es noch einmal',
   },
 
   nav: {

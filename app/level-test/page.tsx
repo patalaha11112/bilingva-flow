@@ -56,6 +56,7 @@ function LevelTest() {
   const [result, setResult] = useState<PlacementResult | null>(null)
   const [choosing, setChoosing] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [applyFailed, setApplyFailed] = useState(false)
 
   useEffect(() => {
     if (!isLoading && !user) router.replace('/login')
@@ -129,7 +130,12 @@ function LevelTest() {
 
   const applyLevel = async (level: Level) => {
     setSaving(true)
-    if (activeLanguage?.learning_language !== language) await setActiveLanguage(language)
+    setApplyFailed(false)
+    if (activeLanguage?.learning_language !== language && !(await setActiveLanguage(language))) {
+      setSaving(false)
+      setApplyFailed(true)
+      return
+    }
     await updateLevel(language, level)
     router.replace(fromWelcome ? '/' : '/settings')
   }
@@ -378,6 +384,8 @@ function LevelTest() {
           <p className="text-xs text-muted-foreground">{ui.aboutMeHint}</p>
         </section>
       )}
+
+      {applyFailed && <p className="text-center text-sm text-destructive">{t.common.saveFailed}</p>}
 
       {choosing ? (
         <LevelList onChoose={applyLevel} disabled={saving} current={result.level} />

@@ -34,6 +34,7 @@ export default function WelcomePage() {
   // A language with variants (Portuguese) picked in the 'learn' step
   const [family, setFamily] = useState<LearningChoice | null>(null)
   const [saving, setSaving] = useState(false)
+  const [saveFailed, setSaveFailed] = useState(false)
 
   // Already set up (or signed out): nothing to do here
   useEffect(() => {
@@ -50,7 +51,12 @@ export default function WelcomePage() {
   const chooseLevel = async (level: Level) => {
     if (!learn) return
     setSaving(true)
-    await setActiveLanguage(learn)
+    setSaveFailed(false)
+    if (!(await setActiveLanguage(learn))) {
+      setSaving(false)
+      setSaveFailed(true)
+      return
+    }
     await updateLevel(learn, level)
     router.replace('/')
   }
@@ -152,6 +158,7 @@ export default function WelcomePage() {
       {step === 'level' && learn && (
         <section className="space-y-4">
           <h1 className="text-2xl font-semibold tracking-tight">{ui.levelTitle}</h1>
+          {saveFailed && <p className="text-sm text-destructive">{t.common.saveFailed}</p>}
 
           <button
             onClick={() => router.push(`/level-test?language=${learn}&from=welcome`)}

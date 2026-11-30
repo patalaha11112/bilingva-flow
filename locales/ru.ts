@@ -20,6 +20,7 @@ export const ru = {
     cancel: 'Отмена',
     confirm: 'Подтвердить',
     listen: 'Послушать',
+    saveFailed: 'Не удалось сохранить. Попробуй ещё раз',
   },
 
   nav: {

@@ -9,6 +9,7 @@ export const es: Messages = {
     cancel: 'Cancelar',
     confirm: 'Confirmar',
     listen: 'Escuchar',
+    saveFailed: 'No se pudo guardar. Inténtalo de nuevo',
   },
 
   nav: {

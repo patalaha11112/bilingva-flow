@@ -30,6 +30,7 @@ import {
   LEARNING_LANGUAGES,
   getLearningLanguage,
   type LearningChoice,
+  type LearningLang,
 } from '@/lib/languages'
 
 
@@ -60,6 +61,11 @@ export default function SettingsPage() {
   const [resetting, setResetting] = useState(false)
   // A language with variants opened in the picker, before a variant is chosen
   const [openFamily, setOpenFamily] = useState<LearningChoice | null>(null)
+  const [langFailed, setLangFailed] = useState(false)
+  const switchLanguage = async (code: LearningLang) => {
+    setOpenFamily(null)
+    setLangFailed(!(await setActiveLanguage(code)))
+  }
   const [resetError, setResetError] = useState(false)
 
   // Wipes progress and settings; with no learning language the app opens the welcome screen
@@ -133,7 +139,7 @@ export default function SettingsPage() {
                   selected={openFamily ? openFamily.id === choice.id : current}
                   onClick={() => {
                     if (choice.codes.length > 1) setOpenFamily(current ? null : choice)
-                    else { setOpenFamily(null); setActiveLanguage(choice.codes[0]) }
+                    else switchLanguage(choice.codes[0])
                   }}
                 >
                   <span>{choice.flag}</span>
@@ -154,7 +160,7 @@ export default function SettingsPage() {
                     <OptionChip
                       key={code}
                       selected={!openFamily && learningLang === code}
-                      onClick={() => { setOpenFamily(null); setActiveLanguage(code) }}
+                      onClick={() => switchLanguage(code)}
                     >
                       <span>{LEARNING_LANGUAGES[code].flag}</span>
                       <span>{getLearningLanguage(code).variant?.label[lang]}</span>
@@ -164,6 +170,7 @@ export default function SettingsPage() {
               </div>
             )
           })()}
+          {langFailed && <p className="text-xs text-destructive">{t.common.saveFailed}</p>}
         </section>
 
         {/* Level */}

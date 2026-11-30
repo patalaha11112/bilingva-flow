@@ -39,7 +39,8 @@ interface UserContextValue {
   error: string | null
   updateProfile: (updates: Partial<Pick<UserProfile, 'interface_language' | 'app_color' | 'about_me'>>) => Promise<boolean>
   updateLevel: (language: LearningLang, level: Level) => Promise<void>
-  setActiveLanguage: (language: LearningLang) => Promise<void>
+  /** false when the database refused (e.g. a language missing from the learning_lang enum) */
+  setActiveLanguage: (language: LearningLang) => Promise<boolean>
   /** Reloads everything; silent=true keeps current data on screen instead of showing loading state */
   refetch: (options?: { silent?: boolean }) => Promise<void>
 }
@@ -263,17 +264,18 @@ export function UserProvider({ children }: { children: ReactNode }) {
     if (row?.is_active) setActiveLanguageState(row)
   }
 
-  const setActiveLanguage = async (language: LearningLang) => {
-    if (!user) return
+  const setActiveLanguage = async (language: LearningLang): Promise<boolean> => {
+    if (!user) return false
 
     // One transaction in the database: deactivates the others, activates (or creates) the target,
     // keeping its saved level (see supabase/migrations, set_active_language)
     const { data, error } = await supabase.rpc('set_active_language', { p_language: language })
     if (error) {
       console.error('activate language:', error)
-      return
+      return false
     }
     setActiveLanguageState(data as UserLanguageSettings)
+    return true
   }
 
   const value: UserContextValue = {

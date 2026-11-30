@@ -9,6 +9,7 @@ export const en: Messages = {
     cancel: 'Cancel',
     confirm: 'Confirm',
     listen: 'Listen',
+    saveFailed: 'Couldn’t save. Please try again',
   },
 
   nav: {
