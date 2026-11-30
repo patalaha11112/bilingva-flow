@@ -18,6 +18,13 @@ export const en: Messages = {
     essay: 'Essay',
   },
 
+  dayFlow: {
+    done: { sentences: 'Sentences done for today', backT: 'Back-translation done for today', essay: 'Essay done for today' },
+    goTo: { sentences: 'Go to sentences', backT: 'Go to back-translation', essay: 'Go to the essay' },
+    allDoneTitle: 'Congratulations! 🎉',
+    allDoneText: 'All of today’s tasks are done. Come back tomorrow for new ones.',
+  },
+
   levels: {
     A1: 'Beginner',
     A2: 'Elementary',
@@ -133,8 +140,8 @@ export const en: Messages = {
     setMaxReached: 'The set already has the maximum number of sentences',
     dailyLimitReached: "Today's limit of new sentences is used up. Let's continue tomorrow",
     setComplete: 'Set completed! 🎉 New sentences tomorrow.',
-    nextSteps: 'Next on the plan: Back-T and an essay with these sentences.',
     train: 'Start training',
+    trainAgain: 'Train again',
     addMore: '+ Add one more',
     showBreakdown: 'Show breakdown',
     hint: "Read each part. Mark the ones you understand without translation — even if you don't use them yet. That's already passive memory — a great start!",
@@ -204,7 +211,7 @@ export const en: Messages = {
     maxReached: (n: number) => `Up to ${n} new sentences a day`,
     noMoreSentences: 'All your sentences are already in use. Learn new ones in the Sentences tab.',
     goToSentences: 'Go to Sentences',
-    allDone: "That's all for today! Translate back tomorrow 🎉",
+    allDone: 'Tomorrow you’ll translate these back.',
     verdict: {
       exact: 'Exactly like the original!',
       close: 'Almost there',

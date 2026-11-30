@@ -8,6 +8,7 @@ import { getTimeZone, plural } from '@/lib/format'
 import { cacheGet, cacheKey, cacheSet } from '@/lib/client-cache'
 import { cn } from '@/lib/utils'
 import { AiProgress } from '@/components/ai-progress'
+import { NextTask } from '@/components/next-task'
 
 type Phase = 'loading' | 'writing' | 'analyzing' | 'feedback' | 'done_today'
 
@@ -39,7 +40,7 @@ interface FeedbackData {
 type TopicData = { topic: string; suggested_words: SuggestedWord[]; essay_done_today: boolean }
 
 export default function EssayPage() {
-  const { user, interfaceLang: lang, learningLang, level, isLoading: userLoading } = useUser()
+  const { user, interfaceLang: lang, learningLang, level, isLoading: userLoading, refetch: refetchUser } = useUser()
   const { t, locale } = useT()
 
   const key = cacheKey(user?.id, 'essay-topic', learningLang, lang)
@@ -120,6 +121,7 @@ export default function EssayPage() {
         fun_fact: data.fun_fact ?? '',
       })
       setPhase('feedback')
+      refetchUser({ silent: true })
       const c = cacheGet<TopicData>(key)
       if (c) cacheSet(key, { ...c, essay_done_today: true })
     } catch (err) {
@@ -160,6 +162,7 @@ export default function EssayPage() {
     return (
       <div className="mx-auto max-w-lg px-4 py-6 space-y-4">
         <CompletionCard title={t.practice.doneToday} topic={topic} />
+        <NextTask current="essay" done />
         <button
           onClick={handleWriteAnother}
           className="w-full rounded-2xl border border-primary/30 bg-primary/10 px-4 py-3.5 text-sm font-semibold text-primary transition-all hover:bg-primary/15 active:scale-[0.98]"
@@ -269,6 +272,8 @@ export default function EssayPage() {
             <p className="text-sm leading-relaxed text-foreground/80">💡 {feedbackData.fun_fact}</p>
           </section>
         )}
+
+        <NextTask current="essay" done />
 
         <button
           onClick={handleWriteAnother}

@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import Link from 'next/link'
 import { Volume2, ChevronRight, Check, ArrowLeft, Loader2, SkipForward } from 'lucide-react'
 import {
   AlertDialog,
@@ -25,6 +24,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { SentenceWithParts, SentencePart, Level } from '@/types/database'
 import { AiProgress, AiStepText } from '@/components/ai-progress'
+import { NextTask, useDayTasks } from '@/components/next-task'
 
 // ─────────────────────────────────────────────
 // MAIN PAGE
@@ -32,9 +32,11 @@ import { AiProgress, AiStepText } from '@/components/ai-progress'
 
 export default function SentencesPage() {
   const router = useRouter()
-  const { user, interfaceLang: lang, learningLang: language, level, isLoading: userLoading } = useUser()
+  const { user, interfaceLang: lang, learningLang: language, level, isLoading: userLoading, refetch: refetchUser } = useUser()
   const [mode, setMode] = useState<'list' | 'train'>('list')
   const [trainIndex, setTrainIndex] = useState(0)
+  // Went through the whole set in this visit: today's goal is met even before the server count arrives
+  const [trainedNow, setTrainedNow] = useState(false)
 
   useEffect(() => {
     if (!userLoading && !user) router.push('/login')
@@ -84,6 +86,8 @@ export default function SentencesPage() {
           } else {
             setMode('list')
             setTrainIndex(0)
+            setTrainedNow(true)
+            refetchUser({ silent: true })
           }
         }}
         onBack={() => {
@@ -104,6 +108,7 @@ export default function SentencesPage() {
       setSize={set?.size ?? sentences.length}
       setMax={set?.max ?? 10}
       completedToday={!!set?.completedToday}
+      trainedNow={trainedNow}
       limitReached={limitReached}
       onStartTrain={() => {
         setTrainIndex(0)
@@ -128,6 +133,7 @@ function ListView({
   setSize,
   setMax,
   completedToday,
+  trainedNow,
   limitReached,
   onStartTrain,
   onAddMore,
@@ -141,6 +147,7 @@ function ListView({
   setSize: number
   setMax: number
   completedToday: boolean
+  trainedNow: boolean
   limitReached: boolean
   onStartTrain: () => void
   onAddMore: () => void
@@ -149,6 +156,7 @@ function ListView({
   const { t } = useT()
   const ui = t.sentences
   const canAddMore = setSize < setMax && !limitReached
+  const trained = useDayTasks('sentences', trainedNow).sentences
 
   return (
     <div className="mx-auto max-w-lg space-y-4 px-4 py-6">
@@ -184,16 +192,19 @@ function ListView({
         </AlertDialog>
       </div>
 
-      {/* Set completed: the next set opens tomorrow */}
-      {completedToday && (
-        <div className="rounded-2xl bg-green-500/10 border border-green-500/20 p-4 space-y-3">
-          <p className="text-sm font-medium text-green-700 dark:text-green-400">{ui.setComplete}</p>
-          <p className="text-xs text-muted-foreground">{ui.nextSteps}</p>
-          <div className="flex gap-2">
-            <Button asChild size="sm" variant="outline"><Link href="/back-t">{t.nav.backT}</Link></Button>
-            <Button asChild size="sm" variant="outline"><Link href="/essay">{t.nav.essay}</Link></Button>
-          </div>
+      {/* Train, or once trained today: on to the next task */}
+      {trained ? (
+        <div className="space-y-2">
+          <NextTask current="sentences" done note={completedToday ? ui.setComplete : undefined} />
+          <Button variant="ghost" className="w-full" onClick={onStartTrain} disabled={sentences.length === 0}>
+            {ui.trainAgain}
+          </Button>
         </div>
+      ) : (
+        <Button className="w-full h-12 text-base font-medium" onClick={onStartTrain} disabled={sentences.length === 0}>
+          {ui.train}
+          <ChevronRight className="ml-1 h-4 w-4" />
+        </Button>
       )}
 
       {/* Sentence list */}
@@ -229,9 +240,6 @@ function ListView({
                     isDone && 'text-green-700 dark:text-green-400'
                   )}>
                     {sentence.sentence_text}
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {sentence.translation}
                   </p>
                   {total > 0 && (
                     <div className="mt-2 flex items-center gap-2">
@@ -274,16 +282,6 @@ function ListView({
           {limitReached ? ui.dailyLimitReached : ui.setMaxReached}
         </div>
       )}
-
-      {/* Train button */}
-      <Button
-        className="w-full h-12 text-base font-medium"
-        onClick={onStartTrain}
-        disabled={sentences.length === 0}
-      >
-        {ui.train}
-        <ChevronRight className="ml-1 h-4 w-4" />
-      </Button>
 
     </div>
   )

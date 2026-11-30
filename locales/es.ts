@@ -18,6 +18,13 @@ export const es: Messages = {
     essay: 'Ensayo',
   },
 
+  dayFlow: {
+    done: { sentences: 'Frases listas por hoy', backT: 'Doble traducción lista por hoy', essay: 'Redacción lista por hoy' },
+    goTo: { sentences: 'Ir a las frases', backT: 'Ir a la doble traducción', essay: 'Ir a la redacción' },
+    allDoneTitle: '¡Enhorabuena! 🎉',
+    allDoneText: 'Has hecho todas las tareas de hoy. Vuelve mañana por más.',
+  },
+
   levels: {
     A1: 'Principiante',
     A2: 'Elemental',
@@ -133,8 +140,8 @@ export const es: Messages = {
     setMaxReached: 'El conjunto ya tiene el máximo de oraciones',
     dailyLimitReached: 'Has agotado el límite de oraciones nuevas de hoy. Seguimos mañana',
     setComplete: '¡Conjunto completado! 🎉 Oraciones nuevas mañana.',
-    nextSteps: 'Lo siguiente del plan: Back-T y un ensayo con estas oraciones.',
     train: 'Entrenar',
+    trainAgain: 'Practicar otra vez',
     addMore: '+ Añadir una más',
     showBreakdown: 'Ver análisis',
     hint: 'Lee cada parte. Marca las que entiendes sin traducción — aunque aún no las uses. Eso ya es memoria pasiva — ¡un gran comienzo!',
@@ -204,7 +211,7 @@ export const es: Messages = {
     maxReached: (n: number) => `Hasta ${n} oraciones nuevas al día`,
     noMoreSentences: 'Todas tus oraciones ya están en uso. Aprende nuevas en la pestaña Oraciones.',
     goToSentences: 'Ir a Oraciones',
-    allDone: '¡Eso es todo por hoy! Mañana, la traducción de vuelta 🎉',
+    allDone: 'Mañana las traducirás de vuelta.',
     verdict: {
       exact: '¡Igual que el original!',
       close: 'Casi perfecto',

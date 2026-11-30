@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { BackTDone, BackTDue, BackTState, BackTToday } from '@/types/back-translation'
 import { AiStepText } from '@/components/ai-progress'
+import { NextTask } from '@/components/next-task'
 
 const HOW_SEEN_KEY = 'backt-how-seen'
 
@@ -101,6 +102,8 @@ export default function BackTPage() {
         </p>
       </div>
 
+      <NextTask current="backT" done={allDone} note={state.due.length === 0 ? t.backT.allDone : undefined} />
+
       <HowItWorks />
 
       {/* Step 2: translate back (the original stays hidden) */}
@@ -146,12 +149,6 @@ export default function BackTPage() {
           <p className="text-center text-xs text-muted-foreground">{t.backT.maxReached(state.max)}</p>
         )}
       </section>
-
-      {allDone && (
-        <div className="rounded-2xl bg-green-500/10 border border-green-500/20 p-4 text-center text-sm font-medium text-green-700 dark:text-green-400">
-          {t.backT.allDone}
-        </div>
-      )}
 
       {/* Today's results */}
       {state.done.length > 0 && (
