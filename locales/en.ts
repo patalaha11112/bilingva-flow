@@ -263,6 +263,7 @@ export const en: Messages = {
     interfaceTitle: 'What is your language?',
     interfaceHint: 'The app and translations will be in it',
     learnTitle: 'Which language will you learn?',
+    variantTitle: 'Which variant?',
     levelTitle: 'What is your level?',
     testTitle: 'Take the test',
     testText: 'About 10 minutes: understanding, translation and a short text about you',

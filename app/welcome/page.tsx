@@ -10,12 +10,17 @@ import { BigOption, LevelList } from '@/components/level-list'
 import {
   INTERFACE_LANGUAGES,
   INTERFACE_LANG_CODES,
+  LEARNING_CHOICES,
   LEARNING_LANGUAGES,
-  LEARNING_LANG_CODES,
+  getLearningLanguage,
+  type LearningChoice,
 } from '@/lib/languages'
 import type { LearningLang, Level } from '@/types/database'
 
-type Step = 'interface' | 'learn' | 'level'
+type Step = 'interface' | 'learn' | 'variant' | 'level'
+
+/** Steps on the progress bar; choosing a variant is part of 'learn' */
+const BAR: Step[] = ['interface', 'learn', 'level']
 
 /** First visit: your language → the language you learn → level test or a level */
 export default function WelcomePage() {
@@ -26,6 +31,8 @@ export default function WelcomePage() {
 
   const [step, setStep] = useState<Step>('interface')
   const [learn, setLearn] = useState<LearningLang | null>(null)
+  // A language with variants (Portuguese) picked in the 'learn' step
+  const [family, setFamily] = useState<LearningChoice | null>(null)
   const [saving, setSaving] = useState(false)
 
   // Already set up (or signed out): nothing to do here
@@ -37,7 +44,8 @@ export default function WelcomePage() {
 
   if (isLoading || !user || activeLanguage) return null
 
-  const learnOptions = LEARNING_LANG_CODES.filter((c) => c !== interfaceLang)
+  const learnOptions = LEARNING_CHOICES.filter((c) => !c.codes.includes(interfaceLang as LearningLang))
+  const back: Record<Step, Step> = { interface: 'interface', learn: 'interface', variant: 'learn', level: family ? 'variant' : 'learn' }
 
   const chooseLevel = async (level: Level) => {
     if (!learn) return
@@ -52,7 +60,7 @@ export default function WelcomePage() {
       <div className="flex items-center gap-3">
         {step !== 'interface' && (
           <button
-            onClick={() => setStep(step === 'level' ? 'learn' : 'interface')}
+            onClick={() => setStep(back[step])}
             aria-label={ui.back}
             className="flex h-9 w-9 items-center justify-center rounded-xl bg-muted text-muted-foreground transition-colors hover:text-foreground"
           >
@@ -62,10 +70,10 @@ export default function WelcomePage() {
         <div className="flex-1">
           <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">{ui.title}</p>
           <div className="mt-2 flex gap-1.5">
-            {(['interface', 'learn', 'level'] as Step[]).map((s, i) => (
+            {BAR.map((s, i) => (
               <span key={s} className={cn(
                 'h-1 flex-1 rounded-full',
-                i <= ['interface', 'learn', 'level'].indexOf(step) ? 'bg-primary' : 'bg-muted'
+                i <= BAR.indexOf(step === 'variant' ? 'learn' : step) ? 'bg-primary' : 'bg-muted'
               )} />
             ))}
           </div>
@@ -100,16 +108,43 @@ export default function WelcomePage() {
         <section className="space-y-4">
           <h1 className="text-2xl font-semibold tracking-tight">{ui.learnTitle}</h1>
           <div className="space-y-2">
-            {learnOptions.map((code) => (
+            {learnOptions.map((choice) => (
               <BigOption
-                key={code}
-                selected={learn === code}
-                onClick={() => { setLearn(code); setStep('level') }}
+                key={choice.id}
+                selected={!!learn && choice.codes.includes(learn)}
+                onClick={() => {
+                  if (choice.codes.length > 1) { setFamily(choice); setStep('variant') }
+                  else { setFamily(null); setLearn(choice.codes[0]); setStep('level') }
+                }}
               >
-                <span className="text-2xl">{LEARNING_LANGUAGES[code].flag}</span>
-                <span className="font-medium">{LEARNING_LANGUAGES[code].name[interfaceLang]}</span>
+                <span className="text-2xl">{choice.flag}</span>
+                <span className="flex-1 text-left font-medium">{choice.name[interfaceLang]}</span>
+                {choice.codes.length > 1 && <ChevronRight className="h-4 w-4 text-muted-foreground" />}
               </BigOption>
             ))}
+          </div>
+        </section>
+      )}
+
+      {step === 'variant' && family && (
+        <section className="space-y-4">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">{ui.variantTitle}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">{family.name[interfaceLang]}</p>
+          </div>
+          <div className="space-y-2">
+            {family.codes.map((code) => {
+              const variant = getLearningLanguage(code).variant
+              return (
+                <BigOption key={code} selected={learn === code} onClick={() => { setLearn(code); setStep('level') }}>
+                  <span className="text-2xl">{LEARNING_LANGUAGES[code].flag}</span>
+                  <span className="flex-1 text-left">
+                    <span className="block font-medium">{variant?.label[interfaceLang]}</span>
+                    <span className="block text-xs text-muted-foreground">{variant?.hint[interfaceLang]}</span>
+                  </span>
+                </BigOption>
+              )
+            })}
           </div>
         </section>
       )}

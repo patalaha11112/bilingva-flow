@@ -41,6 +41,12 @@ export interface LearningLanguageInfo {
   ttsLocale: string
   /** Whether core/alphabet-data.ts has an alphabet for this language */
   hasAlphabet: boolean
+  /** One of several variants of a language (see LEARNING_FAMILIES): picked in a second step */
+  variant?: {
+    family: keyof typeof LEARNING_FAMILIES
+    label: Record<InterfaceLang, string>
+    hint: Record<InterfaceLang, string>
+  }
   prompt: {
     /** How the language (and dialect) is named in AI prompts */
     name: string
@@ -50,6 +56,11 @@ export interface LearningLanguageInfo {
     pronunciationExample: string
   }
 }
+
+/** Languages taught in several variants: the picker shows the family, then its variants */
+export const LEARNING_FAMILIES = {
+  pt: { flag: '🇵🇹', name: { ru: 'Португальский', en: 'Portuguese', es: 'Portugués', de: 'Portugiesisch' } },
+} as const satisfies Record<string, { flag: string; name: Record<InterfaceLang, string> }>
 
 export const LEARNING_LANGUAGES = {
   es: {
@@ -99,9 +110,19 @@ export const LEARNING_LANGUAGES = {
   },
   pt: {
     flag: '🇧🇷',
-    name: { ru: 'Португальский', en: 'Portuguese', es: 'Portugués', de: 'Portugiesisch' },
+    name: { ru: 'Португальский (Бразилия)', en: 'Portuguese (Brazil)', es: 'Portugués (Brasil)', de: 'Portugiesisch (Brasilien)' },
     ttsLocale: 'pt-BR',
     hasAlphabet: false,
+    variant: {
+      family: 'pt',
+      label: { ru: 'Бразильский', en: 'Brazilian', es: 'Brasileño', de: 'Brasilianisch' },
+      hint: {
+        ru: 'Бразилия — на нём говорит большинство',
+        en: 'Brazil — spoken by most Portuguese speakers',
+        es: 'Brasil — el que habla la mayoría',
+        de: 'Brasilien — die meisten sprechen es',
+      },
+    },
     prompt: {
       name: 'Portuguese (Brazilian)',
       explanationRules: [
@@ -112,6 +133,31 @@ export const LEARNING_LANGUAGES = {
       pronunciationExample: '"nós falamos" → "nOs faLAmus"',
     },
   },
+  'pt-PT': {
+    flag: '🇵🇹',
+    name: { ru: 'Португальский (Португалия)', en: 'Portuguese (Portugal)', es: 'Portugués (Portugal)', de: 'Portugiesisch (Portugal)' },
+    ttsLocale: 'pt-PT',
+    hasAlphabet: false,
+    variant: {
+      family: 'pt',
+      label: { ru: 'Европейский', en: 'European', es: 'Europeo', de: 'Europäisch' },
+      hint: {
+        ru: 'Португалия, а также Ангола и Мозамбик',
+        en: 'Portugal, also Angola and Mozambique',
+        es: 'Portugal, y también Angola y Mozambique',
+        de: 'Portugal, auch Angola und Mosambik',
+      },
+    },
+    prompt: {
+      name: 'Portuguese (European, Portugal) — use European spelling, vocabulary and grammar, never Brazilian',
+      explanationRules: [
+        'Verbs: mention the infinitive + tense and person; flag irregular verbs, ser/estar, and "estar a + infinitive" for ongoing actions',
+        'Nouns: mention grammatical gender (o/a) and contractions with prepositions (no, da, pelo…); note tu/você usage where relevant',
+        'Pronunciation-related spelling: note reduced unstressed vowels, final -s sounding like "sh" and nasal vowels (ão, ã, õe)',
+      ],
+      pronunciationExample: '"nós falamos" → "nOsh fəLAmush"',
+    },
+  },
 } as const satisfies Record<string, LearningLanguageInfo>
 
 export type LearningLang = keyof typeof LEARNING_LANGUAGES
@@ -120,6 +166,25 @@ export const DEFAULT_LEARNING_LANG: LearningLang = 'es'
 
 export const INTERFACE_LANG_CODES = Object.keys(INTERFACE_LANGUAGES) as InterfaceLang[]
 export const LEARNING_LANG_CODES = Object.keys(LEARNING_LANGUAGES) as LearningLang[]
+
+/** One entry of the learning-language picker: a language, or a family of variants */
+export interface LearningChoice {
+  id: string
+  flag: string
+  name: Record<InterfaceLang, string>
+  /** One code, or the family's variants in registry order */
+  codes: LearningLang[]
+}
+
+export const LEARNING_CHOICES: LearningChoice[] = LEARNING_LANG_CODES.reduce<LearningChoice[]>((list, code) => {
+  const info: LearningLanguageInfo = LEARNING_LANGUAGES[code]
+  const family = info.variant?.family
+  if (!family) return [...list, { id: code, flag: info.flag, name: info.name, codes: [code] }]
+  const existing = list.find((c) => c.id === family)
+  if (existing) existing.codes.push(code)
+  else list.push({ id: family, ...LEARNING_FAMILIES[family], codes: [code] })
+  return list
+}, [])
 
 /** Text stored per interface language, e.g. topics.name = { ru: '…', en: '…' } */
 export type Localized = Partial<Record<InterfaceLang, string>>

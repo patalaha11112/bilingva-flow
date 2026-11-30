@@ -26,8 +26,10 @@ import { cacheClear } from '@/lib/client-cache'
 import {
   INTERFACE_LANGUAGES,
   INTERFACE_LANG_CODES,
+  LEARNING_CHOICES,
   LEARNING_LANGUAGES,
-  LEARNING_LANG_CODES,
+  getLearningLanguage,
+  type LearningChoice,
 } from '@/lib/languages'
 
 
@@ -56,6 +58,8 @@ export default function SettingsPage() {
   }
 
   const [resetting, setResetting] = useState(false)
+  // A language with variants opened in the picker, before a variant is chosen
+  const [openFamily, setOpenFamily] = useState<LearningChoice | null>(null)
   const [resetError, setResetError] = useState(false)
 
   // Wipes progress and settings; with no learning language the app opens the welcome screen
@@ -103,7 +107,7 @@ export default function SettingsPage() {
         {/* Interface Language */}
         <section className="rounded-2xl bg-card shadow-sm p-4 space-y-3">
           <p className="text-sm font-medium">{t.settings.interfaceLanguage}</p>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {INTERFACE_LANG_CODES.map((value) => (
               <OptionChip
                 key={value}
@@ -120,18 +124,46 @@ export default function SettingsPage() {
         {/* Learning Language */}
         <section className="rounded-2xl bg-card shadow-sm p-4 space-y-3">
           <p className="text-sm font-medium">{t.settings.learningLanguage}</p>
-          <div className="flex gap-2">
-            {LEARNING_LANG_CODES.map((value) => (
-              <OptionChip
-                key={value}
-                selected={learningLang === value}
-                onClick={() => setActiveLanguage(value)}
-              >
-                <span>{LEARNING_LANGUAGES[value].flag}</span>
-                <span>{LEARNING_LANGUAGES[value].name[lang]}</span>
-              </OptionChip>
-            ))}
+          <div className="flex flex-wrap gap-2">
+            {LEARNING_CHOICES.map((choice) => {
+              const current = choice.codes.includes(learningLang)
+              return (
+                <OptionChip
+                  key={choice.id}
+                  selected={openFamily ? openFamily.id === choice.id : current}
+                  onClick={() => {
+                    if (choice.codes.length > 1) setOpenFamily(current ? null : choice)
+                    else { setOpenFamily(null); setActiveLanguage(choice.codes[0]) }
+                  }}
+                >
+                  <span>{choice.flag}</span>
+                  <span>{choice.name[lang]}</span>
+                </OptionChip>
+              )
+            })}
           </div>
+          {(() => {
+            // Variants of the chosen (or just opened) language
+            const family = openFamily ?? LEARNING_CHOICES.find((c) => c.codes.length > 1 && c.codes.includes(learningLang))
+            if (!family) return null
+            return (
+              <div className="space-y-2 rounded-xl bg-muted/50 p-3">
+                <p className="text-xs font-medium text-muted-foreground">{t.welcome.variantTitle}</p>
+                <div className="flex flex-wrap gap-2">
+                  {family.codes.map((code) => (
+                    <OptionChip
+                      key={code}
+                      selected={!openFamily && learningLang === code}
+                      onClick={() => { setOpenFamily(null); setActiveLanguage(code) }}
+                    >
+                      <span>{LEARNING_LANGUAGES[code].flag}</span>
+                      <span>{getLearningLanguage(code).variant?.label[lang]}</span>
+                    </OptionChip>
+                  ))}
+                </div>
+              </div>
+            )
+          })()}
         </section>
 
         {/* Level */}

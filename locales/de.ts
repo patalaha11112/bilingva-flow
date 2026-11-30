@@ -263,6 +263,7 @@ export const de: Messages = {
     interfaceTitle: 'Was ist deine Sprache?',
     interfaceHint: 'Die App und die Übersetzungen sind in dieser Sprache',
     learnTitle: 'Welche Sprache lernst du?',
+    variantTitle: 'Welche Variante?',
     levelTitle: 'Welches Niveau hast du?',
     testTitle: 'Test machen',
     testText: 'Etwa 10 Minuten: Verstehen, Übersetzen und ein kurzer Text über dich',

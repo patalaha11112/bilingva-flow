@@ -263,6 +263,7 @@ export const es: Messages = {
     interfaceTitle: '¿Cuál es tu idioma?',
     interfaceHint: 'La aplicación y las traducciones estarán en él',
     learnTitle: '¿Qué idioma vas a aprender?',
+    variantTitle: '¿Qué variante?',
     levelTitle: '¿Cuál es tu nivel?',
     testTitle: 'Hacer la prueba',
     testText: 'Unos 10 minutos: comprensión, traducción y un texto corto sobre ti',
