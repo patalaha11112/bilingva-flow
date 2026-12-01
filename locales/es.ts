@@ -377,7 +377,10 @@ export const es: Messages = {
   },
 
   alphabet: {
-    subtitle: 'Toca una letra para ver cómo se pronuncia',
+    subtitle: 'Toca una letra para oírla y leer cómo suena',
+    legend: 'Con particularidades: empieza por estas',
+    soundsLike: 'suena ≈',
+    close: 'Cerrar',
     noAlphabet: 'El alfabeto de este idioma aún no está disponible',
     digraphs: 'Dígrafos',
     selectHint: 'Selecciona una letra para ver la explicación',

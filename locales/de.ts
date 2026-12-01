@@ -377,7 +377,10 @@ export const de: Messages = {
   },
 
   alphabet: {
-    subtitle: 'Tippe auf einen Buchstaben, um zu hören, wie er klingt',
+    subtitle: 'Tippe auf einen Buchstaben, um ihn zu hören und zu lesen, wie er klingt',
+    legend: 'Mit Besonderheiten – fang mit diesen an',
+    soundsLike: 'klingt ≈',
+    close: 'Schließen',
     noAlphabet: 'Das Alphabet für diese Sprache gibt es noch nicht',
     digraphs: 'Buchstabenkombinationen',
     selectHint: 'Wähle einen Buchstaben, um die Erklärung zu sehen',

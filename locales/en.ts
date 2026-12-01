@@ -377,7 +377,10 @@ export const en: Messages = {
   },
 
   alphabet: {
-    subtitle: 'Tap a letter to learn how it sounds',
+    subtitle: 'Tap a letter to hear it and read how it sounds',
+    legend: 'Letters with quirks — start with these',
+    soundsLike: 'sounds ≈',
+    close: 'Close',
     noAlphabet: 'The alphabet for this language is not available yet',
     digraphs: 'Digraphs',
     selectHint: 'Select a letter to see the explanation',
