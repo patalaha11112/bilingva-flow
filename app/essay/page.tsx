@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { Star } from 'lucide-react'
+import { Check, ChevronDown, Lightbulb, X } from 'lucide-react'
 import { useUser } from '@/hooks/use-user'
 import { useT } from '@/hooks/use-t'
 import { getTimeZone, plural } from '@/lib/format'
@@ -9,6 +9,8 @@ import { cacheGet, cacheKey, cacheSet } from '@/lib/client-cache'
 import { cn } from '@/lib/utils'
 import { AiProgress } from '@/components/ai-progress'
 import { NextTask } from '@/components/next-task'
+import { PageHeader } from '@/components/page-header'
+import { getLearningLanguage } from '@/lib/languages'
 import { Button } from '@/components/ui/button'
 
 type Phase = 'loading' | 'writing' | 'analyzing' | 'feedback' | 'done_today'
@@ -172,124 +174,127 @@ export default function EssayPage() {
     )
   }
 
+  const header = (
+    <PageHeader
+      title={t.nav.essay}
+      subtitle={isBonus || phase === 'done_today'
+        ? t.practice.bonusSubtitle
+        : <>{getLearningLanguage(learningLang).flag} {level} · {t.practice.dailySubtitle}</>}
+    />
+  )
+
   if (phase === 'done_today') {
     return (
-      <div className="mx-auto max-w-lg px-4 py-6 space-y-4">
-        <NextTask current="essay" done />
-        <Button variant="ghost" className="w-full" onClick={handleWriteAnother}>
-          {t.practice.writeAnother}
-        </Button>
+      <>
+        <PageHeader title={t.nav.essay} subtitle={<>{getLearningLanguage(learningLang).flag} {level} · {t.practice.dailySubtitle}</>} />
+        <div className="mx-auto max-w-lg space-y-3 px-4 pt-3 pb-6">
+          <NextTask boxed current="essay" done />
+          <Button variant="outline" className="h-12 w-full text-base" onClick={handleWriteAnother}>
+            {t.practice.writeAnother}
+          </Button>
 
-        {todayEssays.length > 0 && (
-          <>
-            <p className="pt-2 text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground/60">
-              {todayEssays.length > 1 ? t.practice.todayReviews : t.practice.todayReview}
-            </p>
-            {todayEssays.map((essay, i) => (
-              <div key={i} className={cn('space-y-4', i > 0 && 'border-t border-border/60 pt-4')}>
-                <EssayReview review={essay.review} topic={essay.topic} content={essay.content} bonus={essay.is_bonus} />
-              </div>
-            ))}
-          </>
-        )}
-      </div>
+          {todayEssays.length > 0 && (
+            <>
+              <h2 className="px-1 pt-3 text-[17px] font-semibold">
+                {todayEssays.length > 1 ? t.practice.todayReviews : t.practice.todayReview}
+              </h2>
+              {todayEssays.map((essay, i) => (
+                <div key={i} className={cn('space-y-3', i > 0 && 'border-t border-border/60 pt-4')}>
+                  <EssayReview review={essay.review} topic={essay.topic} content={essay.content} bonus={essay.is_bonus} />
+                </div>
+              ))}
+            </>
+          )}
+        </div>
+      </>
     )
   }
 
   if (phase === 'analyzing') {
     return (
-      <div className="mx-auto max-w-lg px-4 py-6">
-        <div className="rounded-2xl bg-card shadow-sm p-8 flex flex-col items-center gap-4">
-          <AiProgress steps={t.practice.analyzingSteps} />
+      <>
+        {header}
+        <div className="mx-auto max-w-lg px-4 pt-3">
+          <div className="flex flex-col items-center gap-4 rounded-2xl border border-border bg-card p-8">
+            <AiProgress steps={t.practice.analyzingSteps} />
+          </div>
         </div>
-      </div>
+      </>
     )
   }
 
   if (phase === 'feedback' && feedbackData) {
     return (
-      <div className="mx-auto max-w-lg px-4 py-6 space-y-4">
-
-        <EssayReview review={feedbackData} topic={topic} content={content} />
-
-        <NextTask current="essay" done />
-
-        <Button variant="ghost" className="w-full" onClick={handleWriteAnother}>
-          {t.practice.writeAnother}
-        </Button>
-
-      </div>
+      <>
+        <PageHeader title={t.practice.reviewTitle} subtitle={`«${topic}» · ${plural(locale, feedbackData.word_count, t.practice.words)}`} />
+        <div className="mx-auto max-w-lg space-y-3 px-4 pt-3 pb-6">
+          <EssayReview review={feedbackData} topic={topic} content={content} />
+          <NextTask boxed current="essay" done />
+          <Button variant="outline" className="h-12 w-full text-base" onClick={handleWriteAnother}>
+            {t.practice.writeAnother}
+          </Button>
+        </div>
+      </>
     )
   }
 
   // Writing phase
+  const lower = content.toLowerCase()
+  const used = suggestedWords.map(w => {
+    const key = w.text.toLowerCase().replace(/[¿?¡!.,]/g, '').trim()
+    return !!key && lower.includes(key)
+  })
+  const usedCount = used.filter(Boolean).length
+
   return (
-    <div className="mx-auto max-w-lg px-4 py-6 space-y-4">
+    <>
+      {header}
+      <div className="mx-auto max-w-lg space-y-3 px-4 pt-3 pb-6">
 
-      {/* Topic */}
-      <section className="rounded-2xl bg-card shadow-sm p-4 space-y-2">
-        <div className="flex items-center justify-between">
-          <p className="text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground/50">
-            {t.practice.topic}
-          </p>
-          {isBonus && (
-            <span className="rounded-md border border-primary/25 bg-primary/10 px-2 py-0.5 text-[0.58rem] font-semibold uppercase tracking-widest text-primary">
-              {t.practice.bonus}
-            </span>
-          )}
-        </div>
-        <p className="text-lg font-semibold leading-snug">{topic}</p>
-      </section>
-
-      {/* Suggested words */}
-      {suggestedWords.length > 0 && (
-        <section className="rounded-2xl bg-card shadow-sm p-4 space-y-2.5">
-          <p className="text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground/50">
-            {t.practice.suggestedWords}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {suggestedWords.map(word => (
-              <WordChip key={word.text} word={word} />
-            ))}
+        {/* Topic and the set's words */}
+        <section className="space-y-4 rounded-2xl border border-border bg-card p-5">
+          <div className="space-y-1.5">
+            <p className="text-[13px] font-semibold text-primary">{t.practice.topic}</p>
+            <p className="text-xl font-bold leading-snug">{topic}</p>
           </div>
+          {suggestedWords.length > 0 && (
+            <div className="space-y-2.5 border-t border-border/60 pt-3.5">
+              <p className="text-sm font-semibold">
+                {t.practice.suggestedWords}{' '}
+                <span className="font-normal text-muted-foreground">· {t.practice.wordsUsed(usedCount, suggestedWords.length)}</span>
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {suggestedWords.map((word, i) => (
+                  <WordChip key={word.text} word={word} used={used[i]} />
+                ))}
+              </div>
+            </div>
+          )}
         </section>
-      )}
 
-      {/* Textarea + submit */}
-      <section className="rounded-2xl bg-card shadow-sm p-4 space-y-3">
-        <textarea
-          ref={textareaRef}
-          value={content}
-          onChange={e => setContent(e.target.value)}
-          placeholder={t.practice.placeholder}
-          rows={8}
-          className="w-full resize-none rounded-xl border border-border bg-background px-3.5 py-3 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-primary/40 transition-shadow"
-        />
-        <div className="flex items-center justify-between">
-          <span className="text-xs text-muted-foreground/60">
-            {wordCount > 0
-              ? plural(locale, wordCount, t.practice.words)
-              : t.practice.minHint}
-          </span>
-          <button
-            onClick={handleSubmit}
-            disabled={!content.trim()}
-            className={cn(
-              'rounded-xl px-5 py-2.5 text-sm font-semibold transition-all active:scale-[0.97]',
-              content.trim()
-                ? 'bg-primary text-primary-foreground hover:opacity-90 shadow-sm'
-                : 'bg-muted text-muted-foreground cursor-not-allowed'
-            )}
-          >
+        {/* Text + check */}
+        <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
+          <textarea
+            ref={textareaRef}
+            value={content}
+            onChange={e => setContent(e.target.value)}
+            placeholder={t.practice.placeholder}
+            aria-label={t.practice.yourText}
+            rows={9}
+            lang={getLearningLanguage(learningLang).ttsLocale}
+            className="w-full resize-y rounded-xl border border-border bg-background px-3.5 py-3 text-[17px] leading-relaxed text-foreground placeholder:text-muted-foreground/60 transition-shadow focus:outline-none focus:ring-2 focus:ring-primary/30"
+          />
+          <div className="flex items-center justify-between text-[13px] text-muted-foreground">
+            <span>{plural(locale, wordCount, t.practice.words)}</span>
+            <span>{t.practice.minHint}</span>
+          </div>
+          {submitError && <p className="text-sm text-destructive">{submitError}</p>}
+          <Button onClick={handleSubmit} disabled={!content.trim()} className="h-14 w-full text-base font-semibold">
             {t.practice.submit}
-          </button>
-        </div>
-        {submitError && (
-          <p className="text-xs text-destructive">{submitError}</p>
-        )}
-      </section>
-
-    </div>
+          </Button>
+        </section>
+      </div>
+    </>
   )
 }
 
@@ -302,142 +307,121 @@ export default function EssayPage() {
 // ─────────────────────────────────────────────
 
 function EssayReview({ review, topic, content, bonus }: { review: FeedbackData; topic: string; content: string; bonus?: boolean }) {
-  const { t, locale } = useT()
+  const { t } = useT()
   const ui = t.practice
+  const [showText, setShowText] = useState(false)
+  const line = review.score >= 9 ? ui.scoreLine.great : review.score >= 7 ? ui.scoreLine.good : review.score >= 5 ? ui.scoreLine.ok : ui.scoreLine.low
+
   return (
     <>
-      {/* Score card */}
-      <section className="rounded-2xl bg-card shadow-sm p-5 space-y-3">
-        <div className="flex items-center justify-between">
-          <p className="text-base font-semibold">{t.practice.greatWork}</p>
-          <span className="text-xs text-muted-foreground">
-            {plural(locale, review.word_count, t.practice.words)}
-          </span>
+      {/* Score and what went well */}
+      <section className="space-y-3.5 rounded-2xl border border-border bg-card p-5">
+        <div className="flex items-center gap-4">
+          <p className="flex items-baseline gap-0.5">
+            <span className="text-[44px] font-bold leading-none text-primary">{review.score}</span>
+            <span className="text-lg text-muted-foreground">/10</span>
+          </p>
+          <div className="flex-1 space-y-1.5">
+            <p className="text-base font-semibold">{line}</p>
+            <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+              <div className="h-full rounded-full bg-primary" style={{ width: `${review.score * 10}%` }} />
+            </div>
+          </div>
         </div>
-        <ScoreDisplay score={review.score} label={t.practice.score} />
-      </section>
-
-      {/* The essay itself */}
-      {content && (
-        <section className="rounded-2xl bg-card shadow-sm p-5 space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground/50">
-              {ui.yourText}
-            </p>
-            {bonus && (
-              <span className="rounded-md border border-primary/25 bg-primary/10 px-2 py-0.5 text-[0.58rem] font-semibold uppercase tracking-widest text-primary">
-                {ui.bonus}
-              </span>
-            )}
+        {review.feedback && (
+          <div className="space-y-1 border-t border-border/60 pt-3.5">
+            <p className="text-[13px] font-semibold text-green-700 dark:text-green-400">{ui.feedback}</p>
+            <p className="text-[15px] leading-relaxed">{review.feedback}</p>
           </div>
-          {topic && <p className="text-xs text-muted-foreground">{ui.topic}: {topic}</p>}
-          <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/80">{content}</p>
-        </section>
-      )}
-
-      {/* AI feedback */}
-      <section className="rounded-2xl bg-card shadow-sm p-5 space-y-2">
-        <p className="text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground/50">
-          {t.practice.feedback}
-        </p>
-        <p className="text-sm leading-relaxed text-foreground/80">{review.feedback}</p>
+        )}
       </section>
 
-      {/* Improvements */}
+      {/* Corrections */}
       {review.improvements.length > 0 && (
-        <section className="rounded-2xl bg-card shadow-sm p-5 space-y-3">
-          <p className="text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground/50">
-            {ui.improvements}
-          </p>
-          <div className="space-y-3">
-            {review.improvements.map((item, i) => (
-              <div key={i} className="space-y-1.5">
-                <div className="flex items-start gap-2 flex-wrap">
-                  <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-muted-foreground/50 mt-0.5 shrink-0">{ui.original}</span>
-                  <span className="text-sm line-through text-muted-foreground">{item.original}</span>
-                </div>
-                <div className="flex items-start gap-2 flex-wrap">
-                  <span className="text-[0.65rem] font-semibold uppercase tracking-wide text-green-600 dark:text-green-400 mt-0.5 shrink-0">{ui.better}</span>
-                  <span className="text-sm font-medium text-green-700 dark:text-green-300">{item.better}</span>
-                </div>
-                <p className="text-xs text-muted-foreground leading-relaxed">{item.why}</p>
-                {i < review.improvements.length - 1 && (
-                  <div className="border-t border-border/50 pt-2" />
-                )}
-              </div>
-            ))}
-          </div>
+        <section className="rounded-2xl border border-border bg-card px-5 pt-4 pb-1">
+          <h2 className="text-[17px] font-semibold">
+            {ui.improvements} <span className="font-normal text-muted-foreground">· {review.improvements.length}</span>
+          </h2>
+          {review.improvements.map((item, i) => (
+            <div key={i} className="space-y-1.5 border-t border-border/60 py-3 first-of-type:border-t-0">
+              <p className="flex items-start gap-2 text-[15px] text-muted-foreground">
+                <X className="mt-1 h-3.5 w-3.5 flex-shrink-0 text-red-600 dark:text-red-400" strokeWidth={2.6} />
+                <span className="line-through decoration-red-600/70">{item.original}</span>
+              </p>
+              <p className="flex items-start gap-2 text-base font-semibold">
+                <Check className="mt-1 h-3.5 w-3.5 flex-shrink-0 text-green-700 dark:text-green-400" strokeWidth={2.8} />
+                <span>{item.better}</span>
+              </p>
+              <p className="pl-[22px] text-sm leading-relaxed text-foreground/80">{item.why}</p>
+            </div>
+          ))}
         </section>
       )}
 
-      {/* Alternatives */}
+      {/* Other ways to say it */}
       {review.alternatives.length > 0 && (
-        <section className="rounded-2xl bg-card shadow-sm p-5 space-y-3">
-          <p className="text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground/50">
-            {ui.alternatives}
-          </p>
-          <div className="space-y-3">
-            {review.alternatives.map((item, i) => (
-              <div key={i} className="space-y-2">
-                <p className="text-xs text-muted-foreground">
-                  {ui.instead} <span className="font-medium text-foreground/70">«{item.phrase}»</span>:
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {item.options.map((opt, j) => (
-                    <span key={j} className="rounded-lg border border-primary/25 bg-primary/8 px-2.5 py-1 text-xs font-medium text-primary">
-                      {opt}
-                    </span>
-                  ))}
-                </div>
-                {i < review.alternatives.length - 1 && (
-                  <div className="border-t border-border/50 pt-1" />
-                )}
+        <section className="space-y-3 rounded-2xl border border-border bg-card p-5">
+          <h2 className="text-[17px] font-semibold">{ui.alternatives}</h2>
+          {review.alternatives.map((item, i) => (
+            <div key={i} className={cn('space-y-2', i > 0 && 'border-t border-border/60 pt-3')}>
+              <p className="text-sm text-muted-foreground">
+                {ui.instead} <span className="font-semibold text-foreground">{item.phrase}</span>
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {item.options.map((opt, j) => (
+                  <span key={j} className="rounded-full bg-primary/12 px-3 py-1.5 text-sm font-medium text-primary">{opt}</span>
+                ))}
               </div>
-            ))}
-          </div>
+            </div>
+          ))}
         </section>
       )}
 
-      {/* Fun fact */}
-      {review.fun_fact && (
-        <section className="rounded-2xl bg-card shadow-sm p-5 space-y-2">
-          <p className="text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground/50">
-            {ui.funFact}
-          </p>
-          <p className="text-sm leading-relaxed text-foreground/80">💡 {review.fun_fact}</p>
+      {/* The essay itself, folded */}
+      {content && (
+        <section className="rounded-2xl border border-border bg-card px-5">
+          <button
+            onClick={() => setShowText(v => !v)}
+            aria-expanded={showText}
+            className="flex h-12 w-full items-center justify-between text-base font-semibold"
+          >
+            <span className="flex items-center gap-2">
+              {ui.yourText}
+              {bonus && <span className="rounded-full bg-primary/12 px-2 py-0.5 text-[11px] font-semibold text-primary">{ui.bonus}</span>}
+            </span>
+            <ChevronDown className={cn('h-[18px] w-[18px] text-muted-foreground transition-transform', showText && 'rotate-180')} />
+          </button>
+          {showText && (
+            <div className="space-y-1.5 pb-4">
+              {topic && <p className="text-[13px] text-muted-foreground">{ui.topic}: {topic}</p>}
+              <p className="whitespace-pre-wrap text-base leading-relaxed">{content}</p>
+            </div>
+          )}
         </section>
+      )}
+
+      {/* Fun fact: quiet */}
+      {review.fun_fact && (
+        <p className="flex gap-2.5 px-1 text-sm leading-relaxed text-foreground/80">
+          <Lightbulb className="mt-0.5 h-[18px] w-[18px] flex-shrink-0 text-primary" />
+          <span><b className="font-semibold text-foreground">{ui.funFact}.</b> {review.fun_fact}</span>
+        </p>
       )}
     </>
   )
 }
 
-function ScoreDisplay({ score, label }: { score: number; label: string }) {
+function WordChip({ word, used }: { word: SuggestedWord; used: boolean }) {
   return (
-    <div className="flex items-center gap-3">
-      <div className="flex items-baseline gap-1">
-        <span className="text-4xl font-black text-primary">{score}</span>
-        <span className="text-lg font-semibold text-muted-foreground">/10</span>
-      </div>
-      <div className="flex gap-0.5">
-        {Array.from({ length: 10 }, (_, i) => (
-          <Star
-            key={i}
-            className={cn(
-              'h-3.5 w-3.5',
-              i < score ? 'fill-primary text-primary' : 'fill-muted text-muted'
-            )}
-          />
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function WordChip({ word }: { word: SuggestedWord }) {
-  return (
-    <div className="flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5">
-      <span className="text-xs font-semibold text-foreground">{word.text}</span>
-      <span className="text-xs text-muted-foreground/70">— {word.translation}</span>
-    </div>
+    <span
+      className={cn(
+        'flex h-[34px] items-center gap-1.5 rounded-full border px-3 text-sm transition-colors',
+        used ? 'border-green-600/35 bg-green-600/[0.08]' : 'border-border bg-background'
+      )}
+    >
+      {used && <Check className="h-3.5 w-3.5 text-green-700 dark:text-green-400" strokeWidth={3} />}
+      <b className="font-semibold">{word.text}</b>
+      <span className="text-muted-foreground">{word.translation}</span>
+    </span>
   )
 }
