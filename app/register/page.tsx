@@ -7,8 +7,8 @@ import type { AuthError } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
 import { useT } from '@/hooks/use-t'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { AuthShell, Field } from '@/components/auth-shell'
+import { MailCheck } from 'lucide-react'
 
 export default function RegisterPage() {
   const router = useRouter()
@@ -34,48 +34,41 @@ export default function RegisterPage() {
 
   if (success) {
     return (
-      <div className="min-h-screen flex items-center justify-center px-4">
-        <div className="text-center space-y-2">
-          <h1 className="text-2xl font-bold">{t.auth.checkEmailTitle}</h1>
-          <p className="text-muted-foreground">{t.auth.checkEmailText(email)}</p>
+      <AuthShell title={t.auth.checkEmailTitle}>
+        <div className="flex items-start gap-3.5 rounded-2xl border border-border bg-card p-5">
+          <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-primary/12 text-primary">
+            <MailCheck className="h-[22px] w-[22px]" />
+          </span>
+          <p className="text-[15px] leading-relaxed">{t.auth.checkEmailText(email)}</p>
         </div>
-      </div>
+        <p className="text-center text-[15px] text-muted-foreground">
+          <Link href="/login" className="font-semibold text-primary">{t.auth.loginLink}</Link>
+        </p>
+      </AuthShell>
     )
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4">
-      <div className="w-full max-w-sm space-y-6">
-        <div className="text-center">
-          <h1 className="text-2xl font-bold">{t.auth.registerTitle}</h1>
-          <p className="text-muted-foreground mt-1">{t.auth.registerSubtitle}</p>
-        </div>
+    <AuthShell title={t.auth.registerTitle} subtitle={t.auth.registerSubtitle}>
+      <form
+        className="space-y-4"
+        onSubmit={(e) => { e.preventDefault(); handleRegister() }}
+      >
+        <Field id="email" label={t.auth.email} type="email" autoComplete="email" placeholder="you@example.com"
+          value={email} onChange={e => setEmail(e.target.value)} />
+        <Field id="password" label={t.auth.password} type="password" autoComplete="new-password" placeholder="••••••••"
+          value={password} onChange={e => setPassword(e.target.value)} />
+        {error && <p className="text-sm text-destructive">{error}</p>}
+        <Button type="submit" className="h-14 w-full text-base font-semibold" disabled={loading}>
+          {loading ? t.auth.registering : t.auth.registerButton}
+        </Button>
+      </form>
 
-        <div className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="email">{t.auth.email}</Label>
-            <Input id="email" type="email" placeholder="you@example.com"
-              value={email} onChange={e => setEmail(e.target.value)} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="password">{t.auth.password}</Label>
-            <Input id="password" type="password" placeholder="••••••••"
-              value={password} onChange={e => setPassword(e.target.value)} />
-          </div>
-
-          {error && <p className="text-sm text-destructive">{error}</p>}
-
-          <Button className="w-full" onClick={handleRegister} disabled={loading}>
-            {loading ? t.auth.registering : t.auth.registerButton}
-          </Button>
-        </div>
-
-        <p className="text-center text-sm text-muted-foreground">
-          {t.auth.haveAccount}{' '}
-          <Link href="/login" className="underline">{t.auth.loginLink}</Link>
-        </p>
-      </div>
-    </div>
+      <p className="pt-2 text-center text-[15px] text-muted-foreground">
+        {t.auth.haveAccount}{' '}
+        <Link href="/login" className="font-semibold text-primary">{t.auth.loginLink}</Link>
+      </p>
+    </AuthShell>
   )
 }
 

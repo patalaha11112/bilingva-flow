@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Geist } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
-import { Header } from '@/components/header'
 import { BottomNav } from '@/components/bottom-nav'
 import { UserProvider } from '@/hooks/use-user'
 import { OnboardingGate } from '@/components/onboarding-gate'
@@ -44,7 +43,6 @@ export default function RootLayout({
       </head>
       <body className={`${geist.className} antialiased bg-background`}>
         <UserProvider>
-          <Header />
           <main className="pb-20">
             <OnboardingGate>{children}</OnboardingGate>
           </main>
