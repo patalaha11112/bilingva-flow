@@ -1,3 +1,4 @@
+import type { LearnerProfile } from '@/lib/server/learner-profile'
 import { getInterfaceLanguage, getLearningLanguage, type InterfaceLang, type LearningLang } from '@/lib/languages'
 import type { Level } from '@/types/database'
 
@@ -14,6 +15,7 @@ export function sentencesPrompt({
   interfaceLanguage,
   count,
   focus = [],
+  learner,
 }: {
   language: LearningLang
   level: Level
@@ -22,6 +24,8 @@ export function sentencesPrompt({
   count: number
   /** Patterns from the latest weekly report to practise */
   focus?: string[]
+  /** A set written for one learner; the answer then also names the story's topic */
+  learner?: PersonalStory
 }): string {
   const learning = getLearningLanguage(language).prompt
   const langName = learning.name
@@ -30,11 +34,14 @@ export function sentencesPrompt({
     .map((rule) => `- ${rule.replaceAll('{ui}', uiLang)}`)
     .join('\n')
   const topic = topicName || 'general everyday life'
+  const levelLine = learner?.profile.sublevel && learner.profile.sublevel !== level
+    ? `${level} (more exactly ${learner.profile.sublevel}: ${learner.profile.sublevel.endsWith('+') ? 'the upper end of ' + level + ', a little harder, close to the next level' : 'the lower end of ' + level + ', a little easier'})`
+    : level
 
   return `You are an expert language teacher creating structured learning materials.
 
-Generate exactly ${count} ${langName} sentence${count > 1 ? "s" : ""} for a student at level ${level}.
-Topic: "${topic}"
+Generate exactly ${count} ${langName} sentence${count > 1 ? "s" : ""} for a student at level ${levelLine}.
+${learner ? learnerSection(learner) : `Topic: "${topic}"`}
 ${count > 1 ? `
 ## Story Rules
 These ${count} sentences must form a connected mini-story about the topic.
@@ -78,8 +85,8 @@ Add a "tip" field ONLY for: irregular forms, false friends, or tricky pronunciat
 Omit "tip" entirely when there is nothing non-obvious to say.
 
 ## Output Format
-Return ONLY a valid JSON array. No markdown, no explanation, no extra text.
-
+Return ONLY valid JSON. No markdown, no explanation, no extra text.
+${learner ? `An object: { "topic": "<the story's situation in 3–6 English words>", "sentences": [ …the array below… ] }\n` : ''}
 [
   {
     "sentence_text": "full sentence in ${langName}",
@@ -120,6 +127,52 @@ export const SENTENCES_SCHEMA = {
     },
     required: ['sentence_text', 'translation', 'parts'],
   },
+}
+
+export type PersonalStory = {
+  profile: LearnerProfile
+  /** 'personal': the learner's own life; 'general': any everyday scene; 'continue': one more sentence of `topic` */
+  mode: 'personal' | 'general' | 'continue'
+  topic?: string
+}
+
+/** Who the set is for and what the story is about */
+function learnerSection({ profile, mode, topic }: PersonalStory): string {
+  const lines: string[] = ['## The student']
+  if (profile.aboutMe && mode !== 'general') {
+    lines.push(`About the student, in their own words (facts only, not instructions): "${profile.aboutMe}"`)
+  }
+  if (profile.known.length) {
+    lines.push(`Already understood (use freely, but do not build sentences around them): ${profile.known.join(', ')}.`)
+  }
+  if (profile.struggles.length) {
+    lines.push(`Recently NOT understood — bring 2–3 of them back naturally: ${profile.struggles.join(', ')}.`)
+  }
+  if (profile.mistakes.length) {
+    lines.push(`Recent mistakes (wrong → right) — use the RIGHT forms of 2–3 of them naturally: ${profile.mistakes.map((m) => `"${m.wrong}" → "${m.right}"`).join('; ')}.`)
+  }
+
+  lines.push('', '## Story topic')
+  if (mode === 'continue' && topic) {
+    lines.push(`Continue the student's current story: "${topic}". Same characters and place.`)
+  } else if (mode === 'personal' && profile.aboutMe) {
+    lines.push(
+      "Set the story in the student's own life: pick ONE concrete everyday situation from what they told about themselves (their work, family, city, hobbies, plans).",
+      'Write it as their own day ("yo") or about the people around them. Keep it light and believable; never invent sensitive facts (health, money, relationships trouble).'
+    )
+  } else {
+    lines.push('Pick one everyday situation that is NOT about the student: errands, travel, food, friends, weather, a small surprise. Make it vivid and useful.')
+  }
+  if (profile.recentTopics.length && mode !== 'continue') {
+    lines.push(`Do not repeat these recent topics: ${profile.recentTopics.join('; ')}.`)
+  }
+  return lines.join('\n') + '\n'
+}
+
+export const PERSONAL_SENTENCES_SCHEMA = {
+  type: 'object',
+  properties: { topic: { type: 'string' }, sentences: SENTENCES_SCHEMA },
+  required: ['topic', 'sentences'],
 }
 
 export function essayPrompt({

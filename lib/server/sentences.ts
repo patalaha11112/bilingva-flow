@@ -2,10 +2,13 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { localized } from '@/lib/languages'
 import { AI_MODELS, generateJson } from '@/lib/server/ai'
-import { SENTENCES_SCHEMA, sentencesPrompt } from '@/lib/server/prompts'
+import { PERSONAL_SENTENCES_SCHEMA, SENTENCES_SCHEMA, sentencesPrompt, type PersonalStory } from '@/lib/server/prompts'
+import { getLearnerProfile } from '@/lib/server/learner-profile'
+import { sanitizePromptText } from '@/lib/server/access'
 import { localDate } from '@/lib/server/activity'
 import { getFocusHints } from '@/lib/server/reports'
 import type { GeneratedSentence, InterfaceLang, LearningLang, Level } from '@/types/database'
+import { SET_SIZE } from '@/lib/daily-goals'
 
 // ============================================
 // Sentence sets: the sentences the user works through on the daily path.
@@ -155,7 +158,7 @@ export async function updateSetCompletion(supabase: SupabaseClient, userId: stri
   }
 }
 
-/** Unseen sentences from the shared pool, topped up with freshly generated ones */
+/** New sentences for a set: written for this learner, else unseen ones from the shared pool, topped up with freshly generated shared ones */
 export async function getNewSentences(
   supabase: SupabaseClient,
   opts: {
@@ -168,8 +171,15 @@ export async function getNewSentences(
     customTopic?: string
   }
 ) {
-  const { userId, language, level, interfaceLanguage, count, topicId, customTopic } = opts
-  if (count <= 0) return []
+  const { userId, language, level, interfaceLanguage, topicId, customTopic } = opts
+  if (opts.count <= 0) return []
+
+  // Written for this learner first; the shared pool only fills what is missing
+  const personal = !topicId && !customTopic && (await hasOwnerColumn())
+    ? await getPersonalSentences(supabase, opts)
+    : []
+  if (personal.length >= opts.count) return personal
+  const count = opts.count - personal.length
 
   const { data: seenData } = await supabase
     .from('user_sentences')
@@ -186,10 +196,12 @@ export async function getNewSentences(
     .eq('level', level)
   if (topicId) query = query.eq('topic_id', topicId)
   if (customTopic) query = query.eq('custom_topic', customTopic)
+  // Other learners' personal sentences are not part of the pool
+  if (await hasOwnerColumn()) query = query.is('owner_id', null)
   const { data: pool } = await query
 
-  const result = (pool ?? []).filter((s) => !seen.has(s.id)).slice(0, count)
-  const toGenerate = count - result.length
+  const result = [...personal, ...(pool ?? []).filter((s) => !seen.has(s.id)).slice(0, count)]
+  const toGenerate = opts.count - result.length
   if (toGenerate <= 0) return result
 
   let topicName = customTopic ?? ''
@@ -201,18 +213,56 @@ export async function getNewSentences(
   const focus = await getFocusHints(supabase, userId, language)
   const generated = await generateSentences({ language, level, topicName, interfaceLanguage, count: toGenerate, focus })
 
-  // The shared pool is written with the service role
+  result.push(...(await saveSentences(generated, {
+    language, level, interfaceLanguage,
+    topic_id: topicId ?? null,
+    custom_topic: customTopic ?? null,
+  })))
+  return result
+}
+
+async function generateSentences(params: {
+  language: LearningLang
+  level: Level
+  topicName: string
+  interfaceLanguage: InterfaceLang
+  count: number
+  focus: string[]
+}): Promise<GeneratedSentence[]> {
+  try {
+    const parsed = await generateJson<GeneratedSentence[]>(AI_MODELS.sentences, sentencesPrompt(params), SENTENCES_SCHEMA)
+    if (!Array.isArray(parsed)) return []
+    return parsed
+      .filter((s) => s.sentence_text && s.translation && Array.isArray(s.parts) && s.parts.length > 0)
+      .slice(0, params.count)
+  } catch (err) {
+    console.error('[sentences] AI error:', err)
+    return []
+  }
+}
+
+// ─────────────────────────────────────────────
+// Personal sentences
+// ─────────────────────────────────────────────
+
+/** Sentences rows with their parts, written with the service role */
+async function saveSentences(
+  generated: GeneratedSentence[],
+  fields: { language: LearningLang; level: Level; interfaceLanguage: InterfaceLang; topic_id: string | null; custom_topic: string | null; owner_id?: string }
+) {
   const admin = createAdminClient()
+  const saved = []
   for (const s of generated) {
     const { data: row } = await admin
       .from('sentences')
       .insert({
-        language,
-        level,
-        topic_id: topicId ?? null,
-        custom_topic: customTopic ?? null,
+        language: fields.language,
+        level: fields.level,
+        topic_id: fields.topic_id,
+        custom_topic: fields.custom_topic,
+        ...(fields.owner_id ? { owner_id: fields.owner_id } : {}),
         sentence_text: s.sentence_text,
-        interface_language: interfaceLanguage,
+        interface_language: fields.interfaceLanguage,
         translation: s.translation,
         ai_model: 'gemini',
         times_shown: 0,
@@ -233,27 +283,57 @@ export async function getNewSentences(
       }))
     )
     const { data: full } = await admin.from('sentences').select(SENTENCE_FIELDS).eq('id', row.id).single()
-    if (full) result.push(full)
+    if (full) saved.push(full)
   }
-  return result
+  return saved
 }
 
-async function generateSentences(params: {
-  language: LearningLang
-  level: Level
-  topicName: string
-  interfaceLanguage: InterfaceLang
-  count: number
-  focus: string[]
-}): Promise<GeneratedSentence[]> {
+/**
+ * Personal sentences need sentences.owner_id (migration 20261202120000):
+ * without it they would land in the shared pool. Checked until it is there.
+ */
+let ownerColumnReady = false
+async function hasOwnerColumn() {
+  if (ownerColumnReady) return true
+  const { error } = await createAdminClient().from('sentences').select('owner_id').limit(1)
+  ownerColumnReady = !error
+  return ownerColumnReady
+}
+
+/**
+ * A set written for this learner: their life (two stories of three) or an
+ * everyday scene, at their sublevel, with their focus, the words they stumble
+ * on and last week's mistakes. "+ one more" continues the current story.
+ * Empty when the AI fails; the caller falls back to the shared pool.
+ */
+async function getPersonalSentences(
+  supabase: SupabaseClient,
+  opts: { userId: string; language: LearningLang; level: Level; interfaceLanguage: InterfaceLang; count: number }
+) {
+  const { userId, language, level, interfaceLanguage, count } = opts
+  const profile = await getLearnerProfile(supabase, userId, language, level)
+
+  const dayNumber = Math.floor(Date.now() / 86_400_000)
+  const story: PersonalStory = count < SET_SIZE && profile.recentTopics[0]
+    ? { profile, mode: 'continue', topic: profile.recentTopics[0] }
+    : { profile, mode: profile.aboutMe && dayNumber % 3 !== 2 ? 'personal' : 'general' }
+
   try {
-    const parsed = await generateJson<GeneratedSentence[]>(AI_MODELS.sentences, sentencesPrompt(params), SENTENCES_SCHEMA)
-    if (!Array.isArray(parsed)) return []
-    return parsed
+    const parsed = await generateJson<{ topic: string; sentences: GeneratedSentence[] }>(
+      AI_MODELS.sentences,
+      sentencesPrompt({ language, level, topicName: '', interfaceLanguage, count, focus: profile.focus, learner: story }),
+      PERSONAL_SENTENCES_SCHEMA
+    )
+    const sentences = (Array.isArray(parsed?.sentences) ? parsed.sentences : [])
       .filter((s) => s.sentence_text && s.translation && Array.isArray(s.parts) && s.parts.length > 0)
-      .slice(0, params.count)
+      .slice(0, count)
+    if (!sentences.length) return []
+    const topic = story.mode === 'continue' ? story.topic! : sanitizePromptText(parsed.topic || 'everyday life', 80)
+    return await saveSentences(sentences, {
+      language, level, interfaceLanguage, topic_id: null, custom_topic: topic, owner_id: userId,
+    })
   } catch (err) {
-    console.error('[sentences] AI error:', err)
+    console.error('[sentences] personal set failed, using the shared pool:', err instanceof Error ? err.message : err)
     return []
   }
 }
