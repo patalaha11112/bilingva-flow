@@ -2,26 +2,22 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Settings } from 'lucide-react'
-import { Button } from '@/components/ui/button'
 
-/** Hidden on the home page, which has its own top bar (language, level, settings) */
-const OWN_TOP_BAR = ['/']
+/**
+ * The app name, only where there is no app yet (sign in, sign up, first setup).
+ * Inside the app every screen has its own title; settings open from home.
+ */
+const WITH_BRAND = ['/login', '/register', '/welcome']
 
 export function Header() {
   const pathname = usePathname()
-  if (OWN_TOP_BAR.includes(pathname)) return null
+  if (!WITH_BRAND.includes(pathname)) return null
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-lg">
-      <div className="mx-auto flex h-14 max-w-lg items-center justify-between px-4">
+    <header className="border-b border-border bg-background">
+      <div className="mx-auto flex h-14 max-w-lg items-center px-4">
         <Link href="/" className="text-xl font-bold tracking-tight">
           Bilingva Flow AI
         </Link>
-        <Button variant="ghost" size="icon" asChild>
-          <Link href="/settings">
-            <Settings className="h-5 w-5" />
-          </Link>
-        </Button>
       </div>
     </header>
   )

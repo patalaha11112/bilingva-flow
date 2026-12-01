@@ -1,30 +1,51 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
+import { useT } from '@/hooks/use-t'
 
-/** Sticky header with a back arrow, under the main app header */
-export function PageHeader({ title, fallbackHref = '/' }: { title: string; fallbackHref?: string }) {
+/**
+ * A screen's own title, in the page's column (place it outside the content wrapper). With `back`, an arrow returns to the previous page
+ * (the fallback covers direct links and reloads); `action` sits on the right.
+ */
+export function PageHeader({
+  title,
+  subtitle,
+  back = false,
+  fallbackHref = '/',
+  action,
+}: {
+  title: string
+  subtitle?: ReactNode
+  back?: boolean
+  fallbackHref?: string
+  action?: ReactNode
+}) {
   const router = useRouter()
+  const { t } = useT()
 
-  // Back to the previous page; the fallback covers direct links / reloads
   const goBack = () => {
     if (window.history.length > 1) router.back()
     else router.push(fallbackHref)
   }
 
   return (
-    <header className="sticky top-14 z-30 border-b border-border bg-background/80 backdrop-blur-lg">
-      <div className="mx-auto flex h-12 max-w-lg items-center gap-3 px-4">
+    <header className="mx-auto flex max-w-lg items-start gap-1 px-4 pt-3.5 pb-1">
+      {back && (
         <button
           onClick={goBack}
-          aria-label="Back"
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+          aria-label={t.common.back}
+          className="-ml-2.5 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl transition-colors hover:bg-accent"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ChevronLeft className="h-6 w-6" />
         </button>
-        <h1 className="text-base font-semibold">{title}</h1>
+      )}
+      <div className={back ? 'min-w-0 flex-1 pt-1.5' : 'min-w-0 flex-1 pt-1'}>
+        <h1 className={back ? 'text-[22px] font-bold leading-tight' : 'text-[26px] font-bold leading-tight tracking-tight'}>{title}</h1>
+        {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
       </div>
+      {action && <div className="-mr-2 flex-shrink-0">{action}</div>}
     </header>
   )
 }

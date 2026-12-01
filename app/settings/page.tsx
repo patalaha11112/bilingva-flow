@@ -94,7 +94,7 @@ export default function SettingsPage() {
   if (isLoading) {
     return (
       <>
-        <PageHeader title={t.settings.title} />
+        <PageHeader title={t.settings.title} back />
         <div className="mx-auto max-w-lg px-4 py-6 space-y-4">
           {[...Array(4)].map((_, i) => (
             <div key={i} className="h-24 rounded-2xl bg-muted animate-pulse" />
@@ -106,7 +106,7 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHeader title={t.settings.title} />
+      <PageHeader title={t.settings.title} back />
 
       <div className="mx-auto max-w-lg px-4 py-6 space-y-4">
 

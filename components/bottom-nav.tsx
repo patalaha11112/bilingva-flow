@@ -21,23 +21,22 @@ export function BottomNav() {
   if (hidden) return null
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background/80 backdrop-blur-lg">
-      <div className="mx-auto flex h-16 max-w-lg items-center justify-around px-2">
+    <nav aria-label={t.nav.label} className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg">
+      <div className="mx-auto grid h-16 max-w-lg grid-cols-4 px-2">
         {navItems.map(({ href, icon: Icon, key }) => {
           const isActive = pathname === href
           return (
             <Link
               key={href}
               href={href}
+              aria-current={isActive ? 'page' : undefined}
               className={cn(
-                'flex flex-col items-center gap-0.5 px-3 py-2 text-xs transition-colors',
-                isActive
-                  ? 'text-primary'
-                  : 'text-muted-foreground hover:text-foreground'
+                'flex flex-col items-center justify-center gap-1 text-xs transition-colors',
+                isActive ? 'font-semibold text-primary' : 'font-medium text-muted-foreground hover:text-foreground'
               )}
             >
-              <Icon className={cn('h-5 w-5', isActive && 'stroke-[2.5]')} />
-              <span className="font-medium">{t.nav[key]}</span>
+              <Icon className={cn('h-[22px] w-[22px]', isActive && 'stroke-[2.3]')} />
+              <span>{t.nav[key]}</span>
             </Link>
           )
         })}

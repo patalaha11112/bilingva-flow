@@ -24,6 +24,7 @@ export const ru = {
   },
 
   nav: {
+    label: 'Разделы',
     home: 'Главная',
     sentences: 'Предложения',
     backT: 'Туда-обратно',

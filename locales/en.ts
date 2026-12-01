@@ -13,6 +13,7 @@ export const en: Messages = {
   },
 
   nav: {
+    label: 'Sections',
     home: 'Home',
     sentences: 'Sentences',
     backT: 'Round trip',

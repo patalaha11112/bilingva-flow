@@ -102,4 +102,8 @@
   body {
     @apply bg-background text-foreground;
   }
+  /* A tap must not leave a focus frame; the keyboard still gets one */
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
 }

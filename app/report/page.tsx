@@ -16,7 +16,7 @@ export default function ReportPage() {
 
   return (
     <>
-      <PageHeader title={t.report.title} />
+      <PageHeader title={t.report.title} back />
       <div className="mx-auto max-w-lg space-y-5 px-4 py-6">
         {loading ? (
           <div className="space-y-4">

@@ -43,7 +43,7 @@ export default function AlphabetPage() {
   if (!alphabetData) {
     return (
       <>
-        <PageHeader title={t.home.alphabetTitle} />
+        <PageHeader title={t.home.alphabetTitle} back />
         <div className="mx-auto max-w-lg px-4 py-20 text-center">
           <p className="text-sm text-muted-foreground">{t.alphabet.noAlphabet}</p>
         </div>
@@ -53,7 +53,7 @@ export default function AlphabetPage() {
 
   return (
     <>
-    <PageHeader title={t.home.alphabetTitle} />
+    <PageHeader title={t.home.alphabetTitle} back />
     <div className="mx-auto max-w-lg px-4 py-6 space-y-5">
 
       {/* ── Header ── */}
