@@ -6,6 +6,7 @@ import { useT } from '@/hooks/use-t'
 import { useUser } from '@/hooks/use-user'
 import { DAILY_GOALS } from '@/lib/daily-goals'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 
 // ============================================
 // Shown on a task page once that task is done for today: leads to the first
@@ -32,12 +33,14 @@ export function useDayTasks(current?: DayTask, currentDone = false) {
   return done
 }
 
-export function NextTask({ current, done: currentDone = false, note }: {
+export function NextTask({ current, done: currentDone = false, note, boxed = false }: {
   current: DayTask
   /** The page's own knowledge that the task is done (today's data may lag) */
   done?: boolean
   /** An extra line under the title */
   note?: string
+  /** Draw it as a card of its own */
+  boxed?: boolean
 }) {
   const { t } = useT()
   const ui = t.dayFlow
@@ -47,7 +50,7 @@ export function NextTask({ current, done: currentDone = false, note }: {
   const next = ORDER.find((s) => !done[s.task])
 
   return (
-    <section className="space-y-3.5 animate-in fade-in duration-500">
+    <section className={cn('space-y-3.5 animate-in fade-in duration-500', boxed && 'rounded-2xl border border-border bg-card p-4')}>
       <div className="flex items-center gap-3">
         <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-green-600 text-white">
           <Check className="h-[18px] w-[18px]" strokeWidth={2.8} />

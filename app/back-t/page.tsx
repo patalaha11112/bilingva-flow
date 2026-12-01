@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ChevronDown, Loader2, Volume2, Moon, Check } from 'lucide-react'
+import { Check, ChevronDown, CircleHelp, Loader2, Moon, Plus, Volume2 } from 'lucide-react'
 import { useUser } from '@/hooks/use-user'
 import { useT } from '@/hooks/use-t'
 import { cn } from '@/lib/utils'
@@ -17,6 +17,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import type { BackTDone, BackTDue, BackTState, BackTToday } from '@/types/back-translation'
 import { AiStepText } from '@/components/ai-progress'
 import { NextTask } from '@/components/next-task'
+import { PageHeader } from '@/components/page-header'
 
 const HOW_SEEN_KEY = 'backt-how-seen'
 
@@ -24,6 +25,7 @@ export default function BackTPage() {
   const router = useRouter()
   const { user, interfaceLang, learningLang, level, isLoading: userLoading, refetch: refetchUser } = useUser()
   const { t } = useT()
+  const [howOpen, toggleHow] = useHowItWorks()
 
   const key = cacheKey(user?.id, 'back-t', learningLang, interfaceLang)
   const [state, setState] = useState<BackTState | null>(() => cacheGet<BackTState>(key) ?? null)
@@ -93,115 +95,115 @@ export default function BackTPage() {
   const allDone = state.due.length === 0 && state.today.length > 0 && savedToday === state.today.length
 
   return (
-    <div className="mx-auto max-w-lg space-y-5 px-4 py-6">
-
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight">{t.backT.title}</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">
-          {getLearningLanguage(learningLang).flag} {level} · {t.backT.subtitle}
-        </p>
-      </div>
-
-      <NextTask current="backT" done={allDone} note={state.due.length === 0 ? t.backT.allDone : undefined} />
-
-      <HowItWorks />
-
-      {/* Step 2: translate back (the original stays hidden) */}
-      {state.due.length > 0 && (
-        <section className="space-y-3">
-          <SectionTitle>{t.backT.dueTitle}</SectionTitle>
-          <p className="text-xs text-muted-foreground -mt-1">{t.backT.dueHint}</p>
-          {state.due.map(item => (
-            <DueCard key={item.id} item={item} onDone={onBackDone} />
-          ))}
-        </section>
-      )}
-
-      {/* Step 1: today's new sentences */}
-      <section className="space-y-3">
-        <SectionTitle>{t.backT.todayTitle}</SectionTitle>
-        {state.today.map(item => (
-          <TodayCard
-            key={item.sentence.id}
-            item={item}
-            glossLocale={getInterfaceLanguage(interfaceLang).locale}
-            onSaved={saved => onForwardSaved(item.sentence.id, saved)}
-          />
-        ))}
-
-        {state.noMoreSentences && (
-          <div className="rounded-2xl border border-dashed border-border p-4 text-center space-y-3">
-            <p className="text-sm text-muted-foreground">{t.backT.noMoreSentences}</p>
-            <Button asChild variant="outline" size="sm">
-              <Link href="/sentences">{t.backT.goToSentences}</Link>
-            </Button>
-          </div>
-        )}
-
-        {canAddMore ? (
+    <>
+      <PageHeader
+        title={t.backT.title}
+        subtitle={<>{getLearningLanguage(learningLang).flag} {level} · {t.backT.subtitle}</>}
+        action={
           <button
-            onClick={() => setCount(state.today.length + 1)}
-            className="w-full rounded-2xl border border-dashed border-border py-3 text-sm text-muted-foreground transition-colors hover:border-primary hover:text-primary active:scale-[0.98]"
+            onClick={toggleHow}
+            aria-expanded={howOpen}
+            aria-label={t.backT.howTitle}
+            className="flex h-11 w-11 items-center justify-center rounded-xl transition-colors hover:bg-accent"
           >
-            {t.backT.addMore}
+            <CircleHelp className="h-[22px] w-[22px]" />
           </button>
-        ) : state.today.length >= state.max && (
-          <p className="text-center text-xs text-muted-foreground">{t.backT.maxReached(state.max)}</p>
+        }
+      />
+
+      <div className="mx-auto max-w-lg space-y-3 px-4 pt-3 pb-6">
+
+        {howOpen && <HowItWorks />}
+
+        <NextTask boxed current="backT" done={allDone} note={state.due.length === 0 ? t.backT.allDone : undefined} />
+
+        {/* Step 2: translate back (the original stays hidden) */}
+        {state.due.length > 0 && (
+          <section className="space-y-3">
+            <SectionTitle hint={t.backT.dueHint}>{t.backT.dueTitle}</SectionTitle>
+            {state.due.map(item => (
+              <DueCard key={item.id} item={item} onDone={onBackDone} />
+            ))}
+          </section>
         )}
-      </section>
 
-      {/* Today's results */}
-      {state.done.length > 0 && (
+        {/* Today's results */}
+        {state.done.length > 0 && (
+          <section className="space-y-3">
+            <SectionTitle count={state.done.length}>{t.backT.doneTitle}</SectionTitle>
+            {state.done.map((item, i) => <ResultCard key={item.id} item={item} openAtStart={i === 0} />)}
+          </section>
+        )}
+
+        {/* Step 1: today's new sentences */}
         <section className="space-y-3">
-          <SectionTitle>{t.backT.doneTitle}</SectionTitle>
-          {state.done.map(item => <ResultCard key={item.id} item={item} />)}
-        </section>
-      )}
+          <SectionTitle>{t.backT.todayTitle}</SectionTitle>
+          {state.today.map(item => (
+            <TodayCard
+              key={item.sentence.id}
+              item={item}
+              glossLocale={getInterfaceLanguage(interfaceLang).locale}
+              onSaved={saved => onForwardSaved(item.sentence.id, saved)}
+            />
+          ))}
 
-    </div>
+          {state.noMoreSentences && (
+            <div className="space-y-3 rounded-2xl border border-dashed border-border p-4 text-center">
+              <p className="text-sm text-muted-foreground">{t.backT.noMoreSentences}</p>
+              <Button asChild variant="outline">
+                <Link href="/sentences">{t.backT.goToSentences}</Link>
+              </Button>
+            </div>
+          )}
+
+          {canAddMore ? (
+            <button
+              onClick={() => setCount(state.today.length + 1)}
+              className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-border text-[15px] font-medium text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+            >
+              <Plus className="h-[18px] w-[18px]" /> {t.backT.addMore}
+            </button>
+          ) : state.today.length >= state.max && (
+            <p className="text-center text-xs text-muted-foreground">{t.backT.maxReached(state.max)}</p>
+          )}
+        </section>
+      </div>
+    </>
   )
 }
 
-// ─────────────────────────────────────────────
-// How it works (open until the user closes it once)
-// ─────────────────────────────────────────────
-
-function HowItWorks() {
-  const { t } = useT()
+/** "How it works" stays open until the user closes it once */
+function useHowItWorks() {
   const [open, setOpen] = useState(false)
-
   useEffect(() => {
     try {
       setOpen(localStorage.getItem(HOW_SEEN_KEY) !== '1')
     } catch { /* storage unavailable: keep closed */ }
   }, [])
-
   const toggle = () => {
     setOpen(o => {
       try { if (o) localStorage.setItem(HOW_SEEN_KEY, '1') } catch { /* ignore */ }
       return !o
     })
   }
+  return [open, toggle] as const
+}
 
+// ─────────────────────────────────────────────
+// How it works
+// ─────────────────────────────────────────────
+
+function HowItWorks() {
+  const { t } = useT()
   return (
-    <section className="rounded-2xl bg-card shadow-sm">
-      <button onClick={toggle} className="flex w-full items-center justify-between px-4 py-3 text-sm font-medium">
-        {t.backT.howTitle}
-        <ChevronDown className={cn('h-4 w-4 text-muted-foreground transition-transform', open && 'rotate-180')} />
-      </button>
-      {open && (
-        <ol className="space-y-2 px-4 pb-4">
-          {t.backT.how.map((step, i) => (
-            <li key={i} className="flex gap-3 text-sm text-foreground/80">
-              <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-[11px] font-semibold text-primary">
-                {i + 1}
-              </span>
-              {step}
-            </li>
-          ))}
-        </ol>
-      )}
-    </section>
+    <ol className="grid grid-cols-3 gap-2.5 rounded-2xl bg-muted/70 p-4 animate-in fade-in duration-300">
+      {t.backT.how.map((step, i) => (
+        <li key={i} className="space-y-1">
+          <span className="block text-[13px] font-bold text-primary">{i + 1}</span>
+          <span className="block text-[13px] leading-snug">{step}</span>
+        </li>
+      ))}
+    </ol>
   )
 }
 
@@ -251,55 +253,50 @@ function TodayCard({
     }
   }
 
-  return (
-    <div className="rounded-2xl bg-card shadow-sm p-4 space-y-3">
-      <TapGlossSentence
-        chunks={item.sentence.chunks}
-        lang={learningLocale}
-        glossLang={glossLocale}
-        onSpeak={(part) => speak(part, learningLang)}
-        listenLabel={t.common.listen}
-      />
-
-      <div className="flex items-center justify-between gap-4">
-        <button
-          onClick={() => speak(item.sentence.sentence_text, learningLang)}
-          className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors"
-        >
-          <Volume2 className="h-3.5 w-3.5" />
-          {t.common.listen}
-        </button>
-        <p className="text-xs text-muted-foreground">{t.backT.tapHint}</p>
-      </div>
-
-      {item.forward_text ? (
-        <div className="rounded-xl bg-muted/50 px-3.5 py-3 space-y-1.5">
-          <Label>{t.backT.yourTranslation}</Label>
-          <p className="text-sm">{item.forward_text}</p>
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Moon className="h-3.5 w-3.5" />
-            {t.backT.savedTomorrow}
-          </p>
+  // Saved: a compact line until tomorrow
+  if (item.forward_text) {
+    return (
+      <div className="flex items-start gap-3 rounded-2xl border border-border bg-card px-4 py-3.5">
+        <Moon className="mt-0.5 h-5 w-5 flex-shrink-0 text-muted-foreground" />
+        <div className="min-w-0 space-y-0.5">
+          <p className="text-[15px] font-semibold leading-snug">{item.sentence.sentence_text}</p>
+          <p className="text-sm text-foreground/80">{item.forward_text}</p>
+          <p className="text-xs text-muted-foreground">{t.backT.savedTomorrow}</p>
         </div>
-      ) : (
-        <>
-          <textarea
-            value={text}
-            onChange={e => setText(e.target.value)}
-            placeholder={t.backT.forwardPlaceholder}
-            rows={2}
-            maxLength={1000}
-            className="w-full resize-none rounded-xl border border-border bg-background px-3.5 py-3 text-sm leading-relaxed placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-primary/40"
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-3 rounded-2xl border border-border bg-card p-4">
+      <div className="flex items-start gap-2">
+        <div className="min-w-0 flex-1">
+          <TapGlossSentence
+            chunks={item.sentence.chunks}
+            lang={learningLocale}
+            glossLang={glossLocale}
+            onSpeak={(part) => speak(part, learningLang)}
+            listenLabel={t.common.listen}
           />
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-xs text-destructive">{error}</p>
-            <Button onClick={save} disabled={!text.trim() || saving} size="sm">
-              {saving && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-              {t.backT.save}
-            </Button>
-          </div>
-        </>
-      )}
+        </div>
+        <ListenButton label={t.common.listen} onClick={() => speak(item.sentence.sentence_text, learningLang)} />
+      </div>
+      <p className="text-[13px] text-muted-foreground">{t.backT.tapHint}</p>
+
+      <textarea
+        value={text}
+        onChange={e => setText(e.target.value)}
+        placeholder={t.backT.forwardPlaceholder}
+        aria-label={t.backT.yourTranslation}
+        rows={2}
+        maxLength={1000}
+        className="w-full resize-none rounded-xl border border-border bg-background px-3.5 py-3 text-base leading-relaxed placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30"
+      />
+      {error && <p className="text-sm text-destructive">{error}</p>}
+      <Button onClick={save} disabled={!text.trim() || saving} className="h-12 w-full text-base font-semibold">
+        {saving && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+        {t.backT.save}
+      </Button>
     </div>
   )
 }
@@ -335,29 +332,28 @@ function DueCard({ item, onDone }: { item: BackTDue; onDone: (result: BackTDone)
   }
 
   return (
-    <div className="rounded-2xl bg-card shadow-sm p-4 space-y-3">
+    <div className="space-y-3 rounded-2xl border border-border bg-card p-4">
       <div className="space-y-1">
         <Label>{t.backT.fromDate(dayHeading(locale, parseLocalDate(item.forward_date)))}</Label>
-        <p className="text-base font-medium leading-snug">{item.forward_text}</p>
+        <p className="text-lg font-semibold leading-snug">{item.forward_text}</p>
       </div>
 
       <textarea
         value={text}
         onChange={e => setText(e.target.value)}
         placeholder={t.backT.backPlaceholder}
+        aria-label={t.backT.backPlaceholder}
         lang={getLearningLanguage(learningLang).ttsLocale}
         rows={2}
         maxLength={1000}
         disabled={checking}
-        className="w-full resize-none rounded-xl border border-border bg-background px-3.5 py-3 text-sm leading-relaxed placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-primary/40 disabled:opacity-60"
+        className="w-full resize-none rounded-xl border border-border bg-background px-3.5 py-3 text-base leading-relaxed placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:opacity-60"
       />
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-destructive">{checking ? '' : error}</p>
-        <Button onClick={check} disabled={!text.trim() || checking} size="sm">
-          {checking && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-          {checking ? <AiStepText steps={t.backT.checkingSteps} /> : t.backT.check}
-        </Button>
-      </div>
+      {error && !checking && <p className="text-sm text-destructive">{error}</p>}
+      <Button onClick={check} disabled={!text.trim() || checking} className="h-12 w-full text-base font-semibold">
+        {checking && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+        {checking ? <AiStepText steps={t.backT.checkingSteps} /> : t.backT.check}
+      </Button>
     </div>
   )
 }
@@ -366,81 +362,94 @@ function DueCard({ item, onDone }: { item: BackTDue; onDone: (result: BackTDone)
 // Result card
 // ─────────────────────────────────────────────
 
-function ResultCard({ item }: { item: BackTDone }) {
+function ResultCard({ item, openAtStart = false }: { item: BackTDone; openAtStart?: boolean }) {
   const { t, lang } = useT()
   const { learningLang } = useUser()
   const { feedback } = item
+  const hasReview = !!feedback.praise || feedback.corrections.length > 0 || feedback.tips.length > 0
+  const [open, setOpen] = useState(openAtStart && feedback.corrections.length > 0)
 
   const tone = {
-    exact: 'bg-green-500/10 text-green-700 dark:text-green-400',
-    close: 'bg-primary/10 text-primary',
-    different: 'bg-amber-500/10 text-amber-700 dark:text-amber-400',
+    exact: 'bg-green-600/12 text-green-800 dark:text-green-300',
+    close: 'bg-primary/12 text-primary',
+    different: 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
   }[feedback.verdict]
 
   return (
-    <div className="rounded-2xl bg-card shadow-sm p-4 space-y-4">
+    <article className="space-y-3 rounded-2xl border border-border bg-card p-4">
       <div className="flex items-center justify-between gap-3">
-        <span className={cn('rounded-lg px-2.5 py-1 text-xs font-semibold', tone)}>
-          {feedback.verdict === 'exact' && <Check className="mr-1 inline h-3.5 w-3.5" />}
+        <span className={cn('flex items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-semibold', tone)}>
+          {feedback.verdict === 'exact' && <Check className="h-3.5 w-3.5" strokeWidth={2.8} />}
           {t.backT.verdict[feedback.verdict]}
         </span>
-        <span className="text-sm font-bold text-primary">{feedback.score}<span className="text-muted-foreground font-medium">/10</span></span>
+        <span className="text-[15px] font-bold text-primary">{feedback.score}<span className="font-medium text-muted-foreground">/10</span></span>
       </div>
 
-      <div className="space-y-1.5">
-        <Label>{t.backT.original}</Label>
-        <GlossSentence
-          chunks={item.sentence.chunks}
-          lang={getLearningLanguage(learningLang).ttsLocale}
-          glossLang={getInterfaceLanguage(lang).locale}
-        />
-        <button
-          onClick={() => speak(item.sentence.sentence_text, learningLang)}
-          className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors"
-        >
-          <Volume2 className="h-3.5 w-3.5" />
-          {t.common.listen}
-        </button>
-      </div>
-
-      <div className="grid gap-3 rounded-xl bg-muted/50 px-3.5 py-3">
-        <div className="space-y-0.5">
+      <div className="space-y-2.5">
+        <div className="space-y-1">
           <Label>{t.backT.yourVersion}</Label>
-          <p className="text-sm font-medium">{item.back_text}</p>
+          <p className="text-base">{item.back_text}</p>
         </div>
-        <div className="space-y-0.5">
-          <Label>{t.backT.yourTranslation}</Label>
-          <p className="text-sm text-muted-foreground">{item.forward_text}</p>
+        <div className="space-y-1">
+          <Label>{t.backT.original}</Label>
+          <div className="flex items-start gap-2">
+            <div className="min-w-0 flex-1">
+              <GlossSentence
+                chunks={item.sentence.chunks}
+                lang={getLearningLanguage(learningLang).ttsLocale}
+                glossLang={getInterfaceLanguage(lang).locale}
+              />
+            </div>
+            <ListenButton label={t.common.listen} onClick={() => speak(item.sentence.sentence_text, learningLang)} />
+          </div>
         </div>
+        <p className="text-[13px] text-muted-foreground">{t.backT.yourTranslation}: «{item.forward_text}»</p>
       </div>
 
-      {feedback.praise && <p className="text-sm leading-relaxed text-foreground/80">{feedback.praise}</p>}
+      {hasReview && (
+        <>
+          <button
+            onClick={() => setOpen(o => !o)}
+            aria-expanded={open}
+            className="flex h-10 items-center gap-1.5 text-sm font-semibold text-primary"
+          >
+            {open ? t.backT.hideReview : t.backT.review}
+            <ChevronDown className={cn('h-4 w-4 transition-transform', open && 'rotate-180')} />
+          </button>
 
-      {feedback.corrections.length > 0 && (
-        <div className="space-y-2.5">
-          <Label>{t.backT.corrections}</Label>
-          {feedback.corrections.map((c, i) => (
-            <div key={i} className="space-y-1">
-              <p className="text-sm">
-                <span className="text-muted-foreground line-through">{c.yours}</span>
-                {' → '}
-                <span className="font-medium text-green-700 dark:text-green-300">{c.better}</span>
-              </p>
-              <p className="text-xs leading-relaxed text-muted-foreground">{c.why}</p>
+          {open && (
+            <div className="space-y-3.5 border-t border-border/60 pt-3.5">
+              {feedback.praise && <p className="text-[15px] leading-relaxed">{feedback.praise}</p>}
+
+              {feedback.corrections.length > 0 && (
+                <div className="space-y-3">
+                  <Label>{t.backT.corrections}</Label>
+                  {feedback.corrections.map((c, i) => (
+                    <div key={i} className="space-y-1">
+                      <p className="text-[15px]">
+                        <span className="text-muted-foreground line-through decoration-red-600/70">{c.yours}</span>
+                        {' → '}
+                        <span className="font-semibold">{c.better}</span>
+                      </p>
+                      <p className="text-sm leading-relaxed text-foreground/80">{c.why}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {feedback.tips.length > 0 && (
+                <div className="space-y-1.5 rounded-xl bg-muted/70 p-3">
+                  <p className="text-xs font-semibold text-primary">{t.backT.tips}</p>
+                  {feedback.tips.map((tip, i) => (
+                    <p key={i} className="text-sm leading-relaxed">{tip}</p>
+                  ))}
+                </div>
+              )}
             </div>
-          ))}
-        </div>
+          )}
+        </>
       )}
-
-      {feedback.tips.length > 0 && (
-        <div className="space-y-1.5">
-          <Label>{t.backT.tips}</Label>
-          {feedback.tips.map((tip, i) => (
-            <p key={i} className="text-sm leading-relaxed text-foreground/80">💡 {tip}</p>
-          ))}
-        </div>
-      )}
-    </div>
+    </article>
   )
 }
 
@@ -448,13 +457,31 @@ function ResultCard({ item }: { item: BackTDone }) {
 // Small pieces
 // ─────────────────────────────────────────────
 
-function SectionTitle({ children }: { children: React.ReactNode }) {
-  return <h2 className="text-sm font-medium text-muted-foreground">{children}</h2>
+function SectionTitle({ children, count, hint }: { children: React.ReactNode; count?: number; hint?: string }) {
+  return (
+    <div className="space-y-0.5 px-1 pt-2">
+      <h2 className="text-[17px] font-semibold">
+        {children}
+        {count !== undefined && <span className="font-normal text-muted-foreground"> · {count}</span>}
+      </h2>
+      {hint && <p className="text-[13px] text-muted-foreground">{hint}</p>}
+    </div>
+  )
 }
 
 function Label({ children }: { children: React.ReactNode }) {
+  return <p className="text-xs font-semibold text-muted-foreground">{children}</p>
+}
+
+function ListenButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <p className="text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground/60">{children}</p>
+    <button
+      onClick={onClick}
+      aria-label={label}
+      className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-border bg-card text-primary transition-colors hover:bg-accent"
+    >
+      <Volume2 className="h-[18px] w-[18px]" />
+    </button>
   )
 }
 
