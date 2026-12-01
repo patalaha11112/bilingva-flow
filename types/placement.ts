@@ -3,7 +3,7 @@ import type { Sublevel } from '@/core/placement-ladder'
 
 // Level test shapes (shared by client and server)
 
-/** A sentence of step 1: what does it say? One of three meanings is right */
+/** Step 1: what does the sentence say? One of three meanings is right */
 export interface PlacementItem {
   id: string
   /** Index in SUBLEVELS */
@@ -15,9 +15,17 @@ export interface PlacementItem {
   answer: number
 }
 
+/** Step 2: a sentence to translate (the reference stays on the server) */
+export interface PlacementTranslateItem {
+  id: string
+  sub: number
+  sentence_text: string
+}
+
 export interface PlacementTest {
-  /** items[sub] = the sentences of that sublevel, in the order to ask them */
-  items: PlacementItem[][]
+  /** [sub] = the sentences of that sublevel, in the order to ask them */
+  understand: PlacementItem[][]
+  translate: PlacementTranslateItem[][]
 }
 
 export interface PlacementResult {
@@ -26,7 +34,10 @@ export interface PlacementResult {
   /** Final level with its plus, e.g. "B1+" */
   sublevel: Sublevel
   understanding_level: Level
+  /** Understanding from both steps, which count the same */
   understanding_sublevel: Sublevel
+  /** What each step showed */
+  steps: { understand: Sublevel; translate: Sublevel }
   /** null when the essay was skipped */
   writing_level: Level | null
   confidence: 'low' | 'medium' | 'high'

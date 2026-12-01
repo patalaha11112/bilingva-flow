@@ -4,7 +4,7 @@ import { LIMITS, isAppAdmin } from '@/lib/server/access'
 import { PlacementBody, PlacementQuery, parseBody, parseQuery } from '@/lib/server/validation'
 import { getPlacementTest, gradePlacement, placementsLastDay } from '@/lib/server/placement'
 
-// Building the sentence bank (first test of a language pair) or grading takes 10–40 s
+// Building the sentence bank (first test of a language pair) or grading takes 10–60 s
 export const maxDuration = 120
 
 /** The test: sentences of every sublevel; the page picks them adaptively */
@@ -18,8 +18,8 @@ export async function GET(request: NextRequest) {
     if (parsed.error) return parsed.error
     const { language, interface_lang } = parsed.data
 
-    const test = await getPlacementTest(supabase, { userId: user.id, language, interfaceLanguage: interface_lang })
-    if (test.items.some((list) => list.length === 0)) {
+    const test = await getPlacementTest({ language, interfaceLanguage: interface_lang })
+    if ([...test.understand, ...test.translate].some((list) => list.length === 0)) {
       return NextResponse.json({ error: 'Test unavailable', code: 'unavailable' }, { status: 503 })
     }
     return NextResponse.json(test)
@@ -49,6 +49,7 @@ export async function POST(request: NextRequest) {
       language: body.language,
       interfaceLanguage: body.interface_language,
       answers: body.answers,
+      translations: body.translations,
       essay: body.essay ? body.essay.slice(0, LIMITS.essayMaxChars) : null,
     })
     return NextResponse.json(result)

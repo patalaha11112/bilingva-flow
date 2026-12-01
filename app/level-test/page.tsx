@@ -11,15 +11,16 @@ import { Button } from '@/components/ui/button'
 import { LevelList } from '@/components/level-list'
 import type { LearningLang, Level } from '@/types/database'
 import type { PlacementResult, PlacementTest } from '@/types/placement'
-import { AiProgress } from '@/components/ai-progress'
+import { AiProgress, AiStepText } from '@/components/ai-progress'
 import { ladderStep } from '@/core/placement-ladder'
 
-type Phase = 'intro' | 'loading' | 'understand' | 'essay' | 'analyzing' | 'result' | 'error'
+type Phase = 'intro' | 'loading' | 'understand' | 'translate' | 'essay' | 'analyzing' | 'result' | 'error'
 
-/** Usual number of sentences in step 1, for the progress bar */
-const TYPICAL_ANSWERS = 6
+/** Usual number of sentences in a step, for the progress bar */
+const TYPICAL_ANSWERS = { understand: 6, translate: 4 }
 
 type Answer = { id: string; sub: number; choice: string | null; right: boolean }
+type Translation = { id: string; sub: number; text: string | null; right: boolean }
 
 export default function LevelTestPage() {
   return (
@@ -46,7 +47,11 @@ function LevelTest() {
 
   // Step 1: answers in the order asked; the ladder picks the next sublevel
   const [answers, setAnswers] = useState<Answer[]>([])
-  // Step 2
+  // Step 2: the same ladder, starting where step 1 ended
+  const [translations, setTranslations] = useState<Translation[]>([])
+  const [draft, setDraft] = useState('')
+  const [checking, setChecking] = useState(false)
+  // Step 3
   const [essay, setEssay] = useState('')
 
   const [result, setResult] = useState<PlacementResult | null>(null)
@@ -68,6 +73,8 @@ function LevelTest() {
       const data = await res.json() as PlacementTest
       setTest(data)
       setAnswers([])
+      setTranslations([])
+      setDraft('')
       setPhase('understand')
     } catch {
       setErrorText(ui.errors.unavailable)
@@ -75,22 +82,67 @@ function LevelTest() {
     }
   }
 
-  /** The sentence to ask now: the next unused one of the ladder's sublevel */
-  const current = () => {
-    if (!test) return null
-    const step = ladderStep(answers.map((a) => a.right))
-    if (step.done) return null
-    const list = test.items[step.sub] ?? []
-    const used = answers.filter((a) => a.sub === step.sub).length
-    return list.length ? list[used % list.length] : null
+  const understandStep = ladderStep(answers.map((a) => a.right))
+  const translateStart = understandStep.done ? understandStep.sub : undefined
+
+  /** The next unused sentence of a sublevel */
+  const pick = <T,>(lists: T[][], sub: number, used: { sub: number }[]) => {
+    const list = lists[sub] ?? []
+    const n = used.filter((a) => a.sub === sub).length
+    return list.length ? list[n % list.length] : null
+  }
+
+  const currentUnderstand = () => {
+    if (!test || understandStep.done) return null
+    return pick(test.understand, understandStep.sub, answers)
+  }
+
+  const currentTranslate = () => {
+    if (!test || translateStart === undefined) return null
+    const step = ladderStep(translations.map((t) => t.right), translateStart)
+    return step.done ? null : pick(test.translate, step.sub, translations)
   }
 
   const answer = (choice: string | null) => {
-    const item = current()
+    const item = currentUnderstand()
     if (!item) return
     const next = [...answers, { id: item.id, sub: item.sub, choice, right: choice !== null && choice === item.options[item.answer] }]
     setAnswers(next)
-    if (ladderStep(next.map((a) => a.right)).done) setPhase('essay')
+    if (ladderStep(next.map((a) => a.right)).done) setPhase('translate')
+  }
+
+  /** Step 2: text null = "I don't know"; a translation is checked by the AI right away */
+  const answerTranslate = async (text: string | null) => {
+    const item = currentTranslate()
+    if (!item || translateStart === undefined) return
+    let right = false
+    if (text) {
+      setChecking(true)
+      setErrorText('')
+      try {
+        const res = await fetch('/api/placement/check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ language, interface_language: interfaceLang, id: item.id, text }),
+        })
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({})) as { code?: string }
+          const errors = ui.errors as Record<string, string>
+          throw new Error((err.code && errors[err.code]) || ui.errors.generic)
+        }
+        right = ((await res.json()) as { understood: boolean }).understood
+      } catch (err) {
+        setErrorText(err instanceof Error ? err.message : ui.errors.generic)
+        setChecking(false)
+        return
+      }
+      setChecking(false)
+    }
+    setErrorText('')
+    const next = [...translations, { id: item.id, sub: item.sub, text, right }]
+    setTranslations(next)
+    setDraft('')
+    if (ladderStep(next.map((t) => t.right), translateStart).done) setPhase('essay')
   }
 
   const submit = async (withEssay: boolean) => {
@@ -104,6 +156,7 @@ function LevelTest() {
           language,
           interface_language: interfaceLang,
           answers: answers.map(({ id, choice }) => ({ id, choice })),
+          translations: translations.map(({ id, text, right }) => ({ id, text, right })),
           essay: withEssay ? essay.trim() || null : null,
         }),
       })
@@ -177,10 +230,10 @@ function LevelTest() {
 
   // ── Step 1: understanding ─────────────────
   if (phase === 'understand') {
-    const item = current()
+    const item = currentUnderstand()
     if (!item) return null
     return (
-      <Screen onBack={exit} backLabel={ui.exit} step={1} progress={Math.min(answers.length / TYPICAL_ANSWERS, 0.95)}>
+      <Screen onBack={exit} backLabel={ui.exit} step={1} progress={Math.min(answers.length / TYPICAL_ANSWERS.understand, 0.95)}>
         <StepTitle step={ui.step(1)} title={ui.understandTitle} hint={ui.understandHint} />
         <div key={item.id} className="space-y-4 animate-in fade-in duration-300">
           <div className="flex items-start justify-between gap-3 rounded-2xl bg-card p-5 shadow-sm">
@@ -213,12 +266,52 @@ function LevelTest() {
     )
   }
 
-  // ── Step 2: about yourself ────────────────
+  // ── Step 2: translation ───────────────────
+  if (phase === 'translate') {
+    const item = currentTranslate()
+    if (!item) return null
+    return (
+      <Screen onBack={exit} backLabel={ui.exit} step={2} progress={Math.min(translations.length / TYPICAL_ANSWERS.translate, 0.95)}>
+        <StepTitle step={ui.step(2)} title={ui.translateTitle} hint={ui.translateHint} />
+        <div key={item.id} className="space-y-3 rounded-2xl bg-card p-5 shadow-sm animate-in fade-in duration-300">
+          <div className="flex items-start justify-between gap-3">
+            <p className="text-xl font-semibold leading-snug tracking-tight">{item.sentence_text}</p>
+            <button
+              onClick={() => speak(item.sentence_text, language)}
+              aria-label={t.common.listen}
+              className="mt-1 text-muted-foreground transition-colors hover:text-primary"
+            >
+              <Volume2 className="h-4 w-4" />
+            </button>
+          </div>
+          <textarea
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={ui.translatePlaceholder}
+            rows={3}
+            maxLength={1000}
+            autoFocus
+            disabled={checking}
+            className="w-full resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary disabled:opacity-60"
+          />
+        </div>
+        {errorText && <p className="text-sm text-destructive">{errorText}</p>}
+        <Button className="h-12 w-full text-base" disabled={!draft.trim() || checking} onClick={() => answerTranslate(draft.trim())}>
+          {checking ? <AiStepText steps={ui.checkingSteps} /> : <>{ui.next} <ChevronRight className="ml-1 h-4 w-4" /></>}
+        </Button>
+        <Button variant="ghost" className="w-full" disabled={checking} onClick={() => answerTranslate(null)}>
+          {ui.dontKnow}
+        </Button>
+      </Screen>
+    )
+  }
+
+  // ── Step 3: about yourself ────────────────
   if (phase === 'essay') {
     const words = essay.trim() ? essay.trim().split(/\s+/).length : 0
     return (
-      <Screen onBack={exit} backLabel={ui.exit} step={2}>
-        <StepTitle step={ui.step(2)} title={ui.essayTitle} hint={ui.essayHint} />
+      <Screen onBack={exit} backLabel={ui.exit} step={3}>
+        <StepTitle step={ui.step(3)} title={ui.essayTitle} hint={ui.essayHint} />
         <ul className="flex flex-wrap gap-1.5">
           {ui.essayQuestions.map((q, i) => (
             <li key={i} className="rounded-lg bg-muted px-2.5 py-1 text-xs text-muted-foreground">{q}</li>
@@ -261,6 +354,9 @@ function LevelTest() {
         <p className="text-sm font-medium">{t.levels[result.level]}</p>
         {result.sublevel && result.sublevel !== result.level && (
           <p className="text-xs text-muted-foreground">{ui.materialFor(result.level)}</p>
+        )}
+        {result.steps && (
+          <p className="text-xs text-muted-foreground">{ui.stepsLine(result.steps.understand, result.steps.translate)}</p>
         )}
         <p className="text-sm leading-relaxed text-foreground/80">{result.comment}</p>
         {result.confidence === 'low' && <p className="text-xs text-muted-foreground">{ui.lowConfidence}</p>}
@@ -348,7 +444,7 @@ function Screen({ onBack, backLabel, step, progress, children }: {
         </button>
         {step && (
           <div className="flex flex-1 gap-1.5">
-            {[1, 2].map((s) => (
+            {[1, 2, 3].map((s) => (
               <span key={s} className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
                 <span
                   className="block h-full rounded-full bg-primary transition-all duration-500"

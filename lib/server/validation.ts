@@ -104,6 +104,13 @@ export const PlacementQuery = z.object({
   interface_lang: interfaceLang.catch(DEFAULT_INTERFACE_LANG),
 })
 
+export const PlacementCheckBody = z.object({
+  language: learningLang,
+  interface_language: interfaceLang,
+  id: z.string().uuid(),
+  text: z.string().trim().min(1).max(1000),
+})
+
 export const PlacementBody = z.object({
   language: learningLang,
   interface_language: interfaceLang,
@@ -111,6 +118,12 @@ export const PlacementBody = z.object({
   answers: z.array(z.object({
     id: z.string().uuid(),
     choice: z.string().trim().max(1000).nullable(),
+  })).max(30),
+  /** Step 2 in the order asked; text null = "I don't know"; right = the check's verdict */
+  translations: z.array(z.object({
+    id: z.string().uuid(),
+    text: z.string().trim().max(1000).nullable().transform((v) => v || null),
+    right: z.boolean(),
   })).max(30),
   /** null = "I can't write yet" */
   essay: z.string().trim().max(5000).nullable().transform((v) => v || null),
