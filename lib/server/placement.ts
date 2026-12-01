@@ -5,20 +5,23 @@ import { PLACEMENT_ITEMS_SCHEMA, PLACEMENT_SCHEMA, placementItemsPrompt, placeme
 import { LEVELS } from '@/core/constants'
 import type { InterfaceLang, LearningLang, Level } from '@/types/database'
 import type { PlacementResult, PlacementTest } from '@/types/placement'
+import { SUBLEVELS, SUBLEVEL_COPIES, combineSublevels, ladderStep, sublevelToLevel, type Sublevel } from '@/core/placement-ladder'
 
 // ============================================
 // Level test. The sentence bank (placement_items) is shared content, built by
-// the AI once per language pair and kept; reference translations never leave
-// the server. Results are written with the service role.
+// the AI once per language pair and kept. Step 1 is an adaptive ladder over
+// sublevels (core/placement-ladder.ts); the level comes from it, the essay
+// moves it by one sublevel at most. Results are written with the service role.
 // ============================================
 
-const VARIANTS = 2
 /**
- * The current bank is stored as variants BANK..BANK+VARIANTS-1; rows of older
- * banks (variants 0–1: three translation bands, harder sentences) are ignored,
- * so a new bank is built on the next test without a migration.
+ * Step 1 sentences are kept as kind 'understand', variants BANK..BANK+5:
+ * variant = BANK + copy * 2 + plus, so a sublevel fits the existing table
+ * (level A2 + plus = A2+). Rows of older banks (variants 0–3: tap the parts,
+ * translations) are ignored; the new bank is built on the next test.
+ * translation = the right meaning, parts = two wrong meanings.
  */
-const BANK = 2
+const BANK = 4
 
 type ItemRow = {
   id: string
@@ -27,10 +30,15 @@ type ItemRow = {
   variant: number
   sentence_text: string
   translation: string
-  parts: { text: string; translation: string }[]
+  parts: unknown
 }
 
 const ITEM_FIELDS = 'id, kind, level, variant, sentence_text, translation, parts'
+
+const subOf = (row: ItemRow) => LEVELS.indexOf(row.level) * 2 + ((row.variant - BANK) % 2)
+const copyOf = (row: ItemRow) => Math.floor((row.variant - BANK) / 2)
+const distractorsOf = (row: ItemRow) =>
+  (Array.isArray(row.parts) ? row.parts : []).filter((p): p is string => typeof p === 'string' && !!p.trim())
 
 async function loadItems(language: LearningLang, interfaceLanguage: InterfaceLang): Promise<ItemRow[]> {
   const { data } = await createAdminClient()
@@ -38,41 +46,42 @@ async function loadItems(language: LearningLang, interfaceLanguage: InterfaceLan
     .select(ITEM_FIELDS)
     .eq('language', language)
     .eq('interface_language', interfaceLanguage)
+    .eq('kind', 'understand')
     .gte('variant', BANK)
-  return (data ?? []) as ItemRow[]
+  return ((data ?? []) as ItemRow[]).filter((r) => distractorsOf(r).length >= 2 && SUBLEVELS[subOf(r)])
 }
 
 function isComplete(items: ItemRow[]) {
-  const has = (kind: string, level: Level, variant: number) =>
-    items.some((i) => i.kind === kind && i.level === level && i.variant === variant)
-  for (let v = BANK; v < BANK + VARIANTS; v++) {
-    if (!LEVELS.every((l) => has('understand', l, v) && has('translate', l, v))) return false
-  }
-  return true
+  return SUBLEVELS.every((_, sub) =>
+    Array.from({ length: SUBLEVEL_COPIES }, (_, copy) => copy)
+      .every((copy) => items.some((i) => subOf(i) === sub && copyOf(i) === copy)))
 }
+
+type GeneratedItem = { sublevel: string; copy: number; sentence_text: string; meaning: string; wrong_meanings: string[] }
 
 /** The bank for a language pair; built by the AI on first use */
 async function ensureItems(language: LearningLang, interfaceLanguage: InterfaceLang): Promise<ItemRow[]> {
   const existing = await loadItems(language, interfaceLanguage)
   if (isComplete(existing)) return existing
 
-  const generated = await generateJson<Omit<ItemRow, 'id'>[]>(
+  const generated = await generateJson<GeneratedItem[]>(
     AI_MODELS.placementItems,
     placementItemsPrompt({ language, interfaceLanguage }),
     PLACEMENT_ITEMS_SCHEMA
   )
   const rows = generated
-    .filter((g) => g.sentence_text?.trim() && g.translation?.trim() && g.variant >= 0 && g.variant < VARIANTS)
-    .filter((g) => g.kind === 'translate' || g.parts?.length > 0)
+    .filter((g) => g.sentence_text?.trim() && g.meaning?.trim() && g.copy >= 0 && g.copy < SUBLEVEL_COPIES)
+    .map((g) => ({ ...g, sub: SUBLEVELS.indexOf(g.sublevel as Sublevel), wrong: (g.wrong_meanings ?? []).map((w) => w?.trim()).filter(Boolean) }))
+    .filter((g) => g.sub >= 0 && g.wrong.length >= 2)
     .map((g) => ({
       language,
       interface_language: interfaceLanguage,
-      kind: g.kind,
-      level: g.level,
-      variant: BANK + g.variant,
+      kind: 'understand' as const,
+      level: sublevelToLevel(g.sub),
+      variant: BANK + g.copy * 2 + (g.sub % 2),
       sentence_text: g.sentence_text.trim(),
-      translation: g.translation.trim(),
-      parts: g.kind === 'understand' ? g.parts.filter((p) => p.text?.trim()) : [],
+      translation: g.meaning.trim(),
+      parts: g.wrong.slice(0, 2),
     }))
   // Keep what is already there (another request may have built it in parallel)
   await createAdminClient()
@@ -82,27 +91,37 @@ async function ensureItems(language: LearningLang, interfaceLanguage: InterfaceL
   return loadItems(language, interfaceLanguage)
 }
 
-/** Test for the user; a retake gets the other variant */
+function shuffle<T>(list: T[]): T[] {
+  const a = [...list]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
+
+/** Test for the user; a retake starts each sublevel with another sentence */
 export async function getPlacementTest(
   supabase: SupabaseClient,
   opts: { userId: string; language: LearningLang; interfaceLanguage: InterfaceLang }
 ): Promise<PlacementTest> {
-  const items = await ensureItems(opts.language, opts.interfaceLanguage)
+  const rows = await ensureItems(opts.language, opts.interfaceLanguage)
   const { count } = await supabase
     .from('placement_results')
     .select('id', { count: 'exact', head: true })
     .eq('user_id', opts.userId)
     .eq('language', opts.language)
-  const variant = BANK + (count ?? 0) % VARIANTS
-  const pick = (kind: ItemRow['kind'], level: Level) =>
-    items.find((i) => i.kind === kind && i.level === level && i.variant === variant)
-    ?? items.find((i) => i.kind === kind && i.level === level)
+  const shift = (count ?? 0) % SUBLEVEL_COPIES
 
   return {
-    understand: LEVELS.map((l) => pick('understand', l)).filter((i): i is ItemRow => !!i)
-      .map((i) => ({ id: i.id, level: i.level, sentence_text: i.sentence_text, parts: i.parts.map((p) => p.text) })),
-    translate: LEVELS.map((l) => pick('translate', l)).filter((i): i is ItemRow => !!i)
-      .map((i) => ({ id: i.id, level: i.level, sentence_text: i.sentence_text })),
+    items: SUBLEVELS.map((_, sub) =>
+      rows
+        .filter((r) => subOf(r) === sub)
+        .sort((a, b) => ((copyOf(a) - shift + SUBLEVEL_COPIES) % SUBLEVEL_COPIES) - ((copyOf(b) - shift + SUBLEVEL_COPIES) % SUBLEVEL_COPIES))
+        .map((r) => {
+          const options = shuffle([r.translation, ...distractorsOf(r).slice(0, 2)])
+          return { id: r.id, sub, sentence_text: r.sentence_text, options, answer: options.indexOf(r.translation) }
+        })),
   }
 }
 
@@ -113,36 +132,43 @@ export async function gradePlacement(
     userId: string
     language: LearningLang
     interfaceLanguage: InterfaceLang
-    understand: { id: string; understood: number; total: number }[]
-    translations: { id: string; text: string | null }[]
+    /** In the order asked; choice = the meaning picked, null = "I don't know" */
+    answers: { id: string; choice: string | null }[]
     essay: string | null
   }
 ): Promise<PlacementResult> {
   const { userId, language, interfaceLanguage } = opts
-  const ids = [...opts.understand.map((u) => u.id), ...opts.translations.map((t) => t.id)]
+  const ids = opts.answers.map((a) => a.id)
   const { data: itemRows } = await createAdminClient()
     .from('placement_items')
     .select(ITEM_FIELDS)
     .in('id', ids.length ? ids : ['00000000-0000-0000-0000-000000000000'])
   const items = new Map(((itemRows ?? []) as ItemRow[]).map((i) => [i.id, i]))
 
+  const asked = opts.answers.flatMap((a) => {
+    const item = items.get(a.id)
+    return item ? [{ item, choice: a.choice, right: !!a.choice && a.choice.trim() === item.translation.trim() }] : []
+  })
+  const step = ladderStep(asked.map((a) => a.right))
+  // An unfinished ladder (should not happen): the last level it was checking, minus one
+  const understandingSub = step.done ? step.sub : Math.max(0, step.sub - 1)
+
   const { data: profile } = await supabase.from('user_profiles').select('about_me').eq('id', userId).maybeSingle()
   const aboutMe = (profile?.about_me as string | null)?.trim() || null
 
-  const translated = opts.translations.flatMap((t) => {
-    const item = items.get(t.id)
-    return item ? [{ level: item.level, sentence: item.sentence_text, reference: item.translation, attempt: t.text }] : []
-  })
-  const graded = await generateJson<Omit<PlacementResult, 'level'> & { translation_verdicts: string[] }>(
+  const graded = await generateJson<Omit<PlacementResult, 'level' | 'sublevel' | 'understanding_level' | 'understanding_sublevel'>>(
     AI_MODELS.placement,
     placementPrompt({
       language,
       interfaceLanguage,
-      understanding: opts.understand.flatMap((u) => {
-        const item = items.get(u.id)
-        return item ? [{ level: item.level, sentence: item.sentence_text, understood: u.total ? u.understood / u.total : 0 }] : []
-      }),
-      translations: translated,
+      understanding: asked.map((a) => ({
+        sublevel: SUBLEVELS[subOf(a.item)],
+        sentence: a.item.sentence_text,
+        meaning: a.item.translation,
+        choice: a.choice,
+        right: a.right,
+      })),
+      understandingSublevel: SUBLEVELS[understandingSub],
       essay: opts.essay,
       aboutMe,
     }),
@@ -150,13 +176,15 @@ export async function gradePlacement(
   )
 
   const about = graded.about_me?.trim().slice(0, 2000) || aboutMe || ''
-  const { understanding, writing } = finalLevels(graded, translated, !!opts.essay)
-  const { translation_verdicts, ...rest } = graded
+  const writing: Level | null = opts.essay ? graded.writing_level : null
+  const finalSub = combineSublevels(understandingSub, writing)
   const final: PlacementResult = {
-    ...rest,
-    understanding_level: understanding,
+    ...graded,
     writing_level: writing,
-    level: combineLevels(understanding, writing),
+    understanding_level: sublevelToLevel(understandingSub),
+    understanding_sublevel: SUBLEVELS[understandingSub],
+    level: sublevelToLevel(finalSub),
+    sublevel: SUBLEVELS[finalSub],
     about_me: about,
   }
 
@@ -167,43 +195,18 @@ export async function gradePlacement(
     interface_language: interfaceLanguage,
     level_estimate: final.level,
     // The answers are kept with the result, to review how a level was reached
-    result: { ...final, answers: { understand: opts.understand, translations: opts.translations, essay: opts.essay }, translation_verdicts },
+    result: {
+      ...final,
+      answers: {
+        understand: asked.map((a) => ({ id: a.item.id, sublevel: SUBLEVELS[subOf(a.item)], choice: a.choice, right: a.right })),
+        essay: opts.essay,
+      },
+    },
   })
   if (about && about !== aboutMe) {
     await admin.from('user_profiles').update({ about_me: about }).eq('id', userId)
   }
   return final
-}
-
-/**
- * Understanding raised to what the translations prove: an accurate translation
- * proves its level, a partial one the level below. No essay = writing unknown.
- */
-export function finalLevels(
-  graded: { understanding_level: Level; writing_level: Level | null; translation_verdicts?: string[] },
-  translated: { level: Level; attempt: string | null }[],
-  hasEssay: boolean
-) {
-  const proven = translated.reduce((best, t, i) => {
-    if (!t.attempt) return best
-    const verdict = graded.translation_verdicts?.[i]
-    const at = LEVELS.indexOf(t.level)
-    return Math.max(best, verdict === 'accurate' ? at : verdict === 'partial' ? at - 1 : -1)
-  }, 0)
-  const understanding = LEVELS[Math.max(proven, LEVELS.indexOf(graded.understanding_level))] ?? 'A1'
-  const writing: Level | null = hasEssay ? graded.writing_level : null
-  return { understanding, writing }
-}
-
-/**
- * Final level: understanding, which the app's material is built for. People
- * usually write about a level below what they know, so writing + 1 can raise
- * it but never lowers it. Understanding B2 + writing B2 → C1; B2 + A2 → B2.
- */
-export function combineLevels(understanding: Level, writing: Level | null): Level {
-  const u = LEVELS.indexOf(understanding)
-  const w = writing ? LEVELS.indexOf(writing) + 1 : -1
-  return LEVELS[Math.min(Math.max(u, w), LEVELS.length - 1)] ?? 'A1'
 }
 
 /** Tests taken in the last 24 hours (AI limit) */

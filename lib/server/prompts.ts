@@ -421,27 +421,31 @@ export function placementItemsPrompt({
   const langName = getLearningLanguage(language).prompt.name
   const uiLang = getInterfaceLanguage(interfaceLanguage).promptName
 
-  return `You are an experienced ${langName} examiner (CEFR). Create sentences for a short placement test for a learner whose native language is ${uiLang}.
+  return `You are an experienced ${langName} examiner (CEFR). Create sentences for an adaptive placement test for a learner whose native language is ${uiLang}.
+The learner reads a sentence and picks which of three meanings in ${uiLang} is right.
 
-Each sentence must be TYPICAL of its level — what a learner at that level reads comfortably in everyday texts —
-not the hardest possible example of it. A student who has that level should understand it without strain.
+Sublevels, from simple to hard ("+" = a strong learner of that level, halfway to the next one):
 - A1: 4–7 very common words, present tense.
+- A1+: a short sentence with a common verb in past or future, or two simple facts joined by "and".
 - A2: one simple clause or two joined by "and/but/because", everyday words, past or future.
+- A2+: everyday situations with a time clause or a comparison, a few less common everyday words.
 - B1: an everyday situation, one subordinate clause, common phrasal verbs or set phrases.
+- B1+: opinions and reasons, relative clauses, conditionals of real situations, 12–18 words.
 - B2: what one reads in a news article or a blog: abstract topics, opinions, conditionals, passive, 12–20 words.
+- B2+: a denser article sentence: hypothetical conditionals, nuance of attitude, less frequent but standard vocabulary.
 - C1: a natural sentence from a quality magazine or a book: some idiomatic or less frequent words, nuance, complex syntax.
-- C2: how an educated native speaker writes: idioms, subtle meaning, rich vocabulary — but still natural, never archaic, obscure or a tongue-twister.
-Everyday, neutral topics (no names of real people, no politics).
+- C1+: literary or essay style: idioms, implied meaning, inversion or long embedded clauses.
+- C2: how an educated native speaker writes: idioms, subtle meaning, rich vocabulary — but natural, never archaic, obscure or a tongue-twister.
+Each sentence must be TYPICAL of its sublevel — what a learner at that level reads comfortably — not the hardest possible example.
+Each sublevel must be clearly harder than the one before. Everyday, neutral topics (no names of real people, no politics). All 33 sentences different.
 
-1. "understand": 12 sentences — exactly 2 for each level A1, A2, B1, B2, C1, C2 (variant 0 and 1).
-   - Split each into 2–5 meaningful chunks (subject, verb phrase, object, adverbial…); chunks joined with spaces give the sentence.
-   - Give each chunk and the whole sentence a natural translation into ${uiLang}.
-
-2. "translate": 12 sentences — exactly 2 for each level A1, A2, B1, B2, C1, C2 (variant 0 and 1).
-   - Different from the "understand" sentences. One sentence each.
-   - Give a natural reference translation into ${uiLang}; parts must be an empty array.
-
-All sentence_text in ${langName}; all translations in ${uiLang}.`
+Give 33 items: exactly 3 for each of the 11 sublevels (copy 0, 1, 2). For each:
+- sentence_text: the sentence in ${langName}.
+- meaning: a natural translation of its meaning into ${uiLang}.
+- wrong_meanings: two wrong meanings in ${uiLang}, as natural and as long as the right one, that differ from it in ONE important detail
+  a learner who misread the sentence would get wrong (who does what, negation, time, cause, condition, a key word, the attitude or the implied meaning).
+  For C-levels the difference may be in nuance or implication, but it must be clearly wrong to someone who understood the sentence.
+  Never make a wrong meaning obviously absurd, and never let the right one stand out by its length or style.`
 }
 
 export const PLACEMENT_ITEMS_SCHEMA = {
@@ -449,32 +453,23 @@ export const PLACEMENT_ITEMS_SCHEMA = {
   items: {
     type: 'object',
     properties: {
-      kind: { type: 'string', enum: ['understand', 'translate'] },
-      level: { type: 'string', enum: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] },
-      variant: { type: 'integer', enum: [0, 1] },
+      sublevel: { type: 'string', enum: ['A1', 'A1+', 'A2', 'A2+', 'B1', 'B1+', 'B2', 'B2+', 'C1', 'C1+', 'C2'] },
+      copy: { type: 'integer', enum: [0, 1, 2] },
       sentence_text: { type: 'string' },
-      translation: { type: 'string' },
-      parts: {
-        type: 'array',
-        items: {
-          type: 'object',
-          properties: { text: { type: 'string' }, translation: { type: 'string' } },
-          required: ['text', 'translation'],
-        },
-      },
+      meaning: { type: 'string' },
+      wrong_meanings: { type: 'array', items: { type: 'string' } },
     },
-    required: ['kind', 'level', 'variant', 'sentence_text', 'translation', 'parts'],
+    required: ['sublevel', 'copy', 'sentence_text', 'meaning', 'wrong_meanings'],
   },
 }
 
 export interface PlacementInput {
   language: LearningLang
   interfaceLanguage: InterfaceLang
-  /** Self-reported understanding per level (0–1); levels not shown are omitted */
-  understanding: { level: Level; sentence: string; understood: number }[]
-  /** null text = "I don't know" */
-  /** From A1 up; the student stops at the first "I don't know" */
-  translations: { level: Level; sentence: string; reference: string; attempt: string | null }[]
+  /** Step 1 in the order asked; choice null = "I don't know" */
+  understanding: { sublevel: string; sentence: string; meaning: string; choice: string | null; right: boolean }[]
+  /** Already computed from step 1 by the app */
+  understandingSublevel: string
   /** null = "I can't write yet" */
   essay: string | null
   /** The current "about me" text, to revise */
@@ -486,52 +481,34 @@ export function placementPrompt(input: PlacementInput): string {
   const uiLang = getInterfaceLanguage(input.interfaceLanguage).promptName
 
   const understanding = input.understanding
-    .map((u) => `- ${u.level}: "${u.sentence}" — student says they understood ${Math.round(u.understood * 100)}%`)
-    .join('\n') || '(skipped)'
-  const translations = input.translations
-    .map((t, i) => `${i + 1}. [${t.level}] "${t.sentence}" | reference (${uiLang}): "${t.reference}" | STUDENT: ${t.attempt ? `"${t.attempt}"` : "(said: I don't know)"}`)
+    .map((u) => `- [${u.sublevel}] "${u.sentence}" (means: "${u.meaning}") — ${u.right ? 'understood' : u.choice ? `misread as "${u.choice}"` : "said: I don't know"}`)
     .join('\n') || '(none)'
 
-  return `You are a warm, friendly ${langName} teacher finding out roughly where a new student is on the CEFR scale. The student's native language is ${uiLang}.
-This is NOT a school exam or a certificate: the level only picks material for the student. A level that is too low makes the lessons boring
-and is the worse mistake; a level a bit too high the student will notice and lower themselves. When in doubt between two levels, choose the HIGHER one.
+  return `You are a warm, friendly ${langName} teacher meeting a new student. The student's native language is ${uiLang}.
+This is NOT a school exam: the level only picks material for the student.
 IMPORTANT: write every text field in ${uiLang}. Only examples are in ${langName}.
 
-## Step 1 — understanding (self-assessment, the student tapped the parts they understood)
+## Step 1 — understanding (an adaptive test: the student picked the meaning of each sentence)
 ${understanding}
+The app has already set the student's level from this step: ${input.understandingSublevel}. Do not re-judge it.
 
-## Step 2 — translation from ${langName} into ${uiLang}, one sentence per level from A1 up (checks real understanding; the student stops at the first "I don't know")
-${translations}
-
-## Step 3 — essay "about me" written in ${langName}
+## Step 2 — a short text "about me" written in ${langName}
 ${input.essay ? `"${input.essay}"` : '(the student said they cannot write yet)'}
 
-## How to decide
-Give two separate CEFR levels; the app combines them.
-- understanding_level: what the student can understand, from steps 1 and 2.
-  Translations are the strongest evidence: the gist translated right at a level shows that level, mostly right shows the level below it.
-  Self-assessment counts too: sentences understood for about two thirds or more count as understood. It can raise the level by one above what translations show.
-- writing_level: what the essay shows, judged by the LANGUAGE, not the topic. A text about oneself is naturally simple in content,
-  and people write worse than they understand — the app accounts for that, so do not lower the other level because of the essay.
+## Output
+- writing_level: the CEFR level the text shows, judged by the LANGUAGE, not the topic. A text about oneself is naturally simple in content,
+  and people write worse than they understand; the app takes this into account, so judge only the text.
   Judge what the student manages to express: grammar range, connectors, vocabulary, and whether a reader understands them. Errors are normal for learners;
   a text that gets ideas across with varied structures despite mistakes is B1–B2, a fluent natural text is B2 or higher even on everyday topics.
-  If there is no essay, give A1 (it is ignored).
-- confidence: "high" when the steps agree, "low" when there is little evidence or they disagree.
-
-## Output
-- translation_verdicts: for each translation above, in order, judge the GIST only — never style or precision; be generous:
-  "accurate": the main meaning is there. Synonyms, other word order, simpler or looser wording, a missed or wrong minor word (an adjective, an adverb, a tense nuance),
-  slips in ${uiLang} are all still "accurate" (e.g. "in the evening" for "in the evenings", "shows" for "presents", "very tired" for "exhausted").
-  "partial": the student clearly got part of it, but the main idea is noticeably off or half missing.
-  "wrong": the meaning is lost, or the student said "I don't know".
-- understanding_level, writing_level: as above.
-- comment: 2–3 warm, encouraging sentences on what the student showed in understanding and in writing (refer to what they did). No school-like criticism.
+  If there is no text, give A1 (it is ignored).
+- confidence: "high" when step 1 has a clear boundary and the text fits it, "medium" usually, "low" when the text is very far from step 1 or there is little to go on.
+- comment: 2–3 warm, encouraging sentences on what the student showed (refer to what they understood and wrote). No school-like criticism.
 - strengths: 1–3 things the student already does well, each with a short example of the student's own correct text or an understood sentence. Empty if there is nothing.
-- focus_areas: 2–3 most useful next steps. For each: title (short), why (one encouraging sentence), example (a correct ${langName} example), prompt_hint (in English, a short description of the pattern for generating practice material).
+- focus_areas: 2–3 most useful next steps for a ${input.understandingSublevel} student, using the misread sentences and the text. For each: title (short), why (one encouraging sentence), example (a correct ${langName} example), prompt_hint (in English, a short description of the pattern for generating practice material).
 - about_me: a short profile of the student in ${uiLang}, written in the first person, 1–6 short sentences (max 600 characters): name, where they live and are from, work or study, family, hobbies, languages, why they learn — only what they actually said.
-  ${input.aboutMe ? `The current profile is below. Revise it: keep everything still true (the student may have edited it themselves), update what changed, add new facts. Never drop facts just because this essay doesn't mention them.
+  ${input.aboutMe ? `The current profile is below. Revise it: keep everything still true (the student may have edited it themselves), update what changed, add new facts. Never drop facts just because this text doesn't mention them.
   Current profile: "${input.aboutMe}"` : 'There is no profile yet.'}
-  ${input.essay ? '' : 'There is no essay: return the current profile unchanged (or an empty string).'}
+  ${input.essay ? '' : 'There is no text: return the current profile unchanged (or an empty string).'}
 
 Remember: all text in ${uiLang}.`
 }
@@ -539,8 +516,6 @@ Remember: all text in ${uiLang}.`
 export const PLACEMENT_SCHEMA = {
   type: 'object',
   properties: {
-    translation_verdicts: { type: 'array', items: { type: 'string', enum: ['accurate', 'partial', 'wrong'] } },
-    understanding_level: { type: 'string', enum: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] },
     writing_level: { type: 'string', enum: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] },
     confidence: { type: 'string', enum: ['low', 'medium', 'high'] },
     comment: { type: 'string' },
@@ -567,5 +542,5 @@ export const PLACEMENT_SCHEMA = {
     },
     about_me: { type: 'string' },
   },
-  required: ['translation_verdicts', 'understanding_level', 'writing_level', 'confidence', 'comment', 'strengths', 'focus_areas', 'about_me'],
+  required: ['writing_level', 'confidence', 'comment', 'strengths', 'focus_areas', 'about_me'],
 }

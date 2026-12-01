@@ -7,7 +7,7 @@ import { getPlacementTest, gradePlacement, placementsLastDay } from '@/lib/serve
 // Building the sentence bank (first test of a language pair) or grading takes 10–40 s
 export const maxDuration = 120
 
-/** The test: one sentence per level to understand and three to translate */
+/** The test: sentences of every sublevel; the page picks them adaptively */
 export async function GET(request: NextRequest) {
   try {
     const supabase = await createClient()
@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
     const { language, interface_lang } = parsed.data
 
     const test = await getPlacementTest(supabase, { userId: user.id, language, interfaceLanguage: interface_lang })
-    if (test.understand.length === 0) {
+    if (test.items.some((list) => list.length === 0)) {
       return NextResponse.json({ error: 'Test unavailable', code: 'unavailable' }, { status: 503 })
     }
     return NextResponse.json(test)
@@ -48,8 +48,7 @@ export async function POST(request: NextRequest) {
       userId: user.id,
       language: body.language,
       interfaceLanguage: body.interface_language,
-      understand: body.understand,
-      translations: body.translations,
+      answers: body.answers,
       essay: body.essay ? body.essay.slice(0, LIMITS.essayMaxChars) : null,
     })
     return NextResponse.json(result)
