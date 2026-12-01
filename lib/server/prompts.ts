@@ -231,14 +231,27 @@ export function backTranslationPrompt({
 2. The student translated it into ${uiLang}: "${forward}"
 3. A day later, without seeing the original, the student translated their own ${uiLang} text back into ${langName}: "${attempt}"
 
-Compare the attempt (3) with the original (1) and help the student learn from the differences. Write all explanations in ${uiLang}.
+Compare the attempt (3) with the original (1) and help the student learn from the differences.
+Write all explanations in ${uiLang}, in plain everyday words, addressing the student informally (like a friendly tutor: "ты" in Russian, "du" in German, "tú" in Spanish).
+The student must understand each explanation without knowing grammar terms: if you use a term, explain it in a few words.
 
 Rules:
 - A different wording that is correct, natural and keeps the meaning is NOT a mistake. Mention how the original says it as an alternative, and keep the score high.
-- corrections: only real errors (grammar, vocabulary, word order, gender/agreement, accents and other spelling) or places where the meaning drifted. 0–4 items. "yours" is the exact fragment from the attempt, "better" is how the original says it, "why" is one short sentence.
+- corrections: only real errors (grammar, vocabulary, word order, gender/agreement, accents and other spelling) or places where the meaning drifted. 0–4 items, ONE error per item.
+  - "yours": only the few words from the attempt that differ (exact text). "better": the same place as the original says it.
+  - "why": 1–2 short sentences that say what is wrong and how it works, with the meaning of the words in ${uiLang}.
+    Examples of the style (Spanish → Russian; write yours about this sentence, in ${uiLang}):
+    "tener — это «иметь» вообще. Про себя говорят tengo — «у меня есть»."
+    "casa — слово женского рода, поэтому la casa, а не el casa."
+    "tamben — наверное, опечатка в también («тоже»)."
+    Bad: vague or general claims ("в испанском обычно используется…", "не имеет смысла", "так правильнее").
+  - Explain the real reason. Never invent a rule; if you are not sure why the original says it so, just say how the original says it and what it means.
+  - If a word looks like a typo of a real word, say which word was probably meant.
+  - A missing word that matters is an error too: "yours" is the student's words around the gap, "better" the same place with the word, and "why" says what the missing word means.
 - If the student's translation in step 2 already changed the meaning, say so in one of the tips.
-- tips: 1–2 short, practical tips about the patterns in this sentence that are worth remembering.
-- praise: one sentence of specific, genuine praise about the attempt.
+- tips: 0–2 short tips about something useful in THIS sentence (a pattern, a word, a construction), each with a tiny example in ${langName} and its meaning in ${uiLang}.
+  No generic advice ("не забывай про артикли", "порядок слов бывает гибким"), no repeating the corrections, no tips just to fill the list.
+- praise: one sentence of specific, genuine praise about what the student did right in the attempt.
 - score: 10 = identical or equally correct; 7–9 = small slips; 4–6 = meaning kept but several errors; 1–3 = meaning lost.
 - verdict: "exact" (same as the original, ignoring punctuation), "close" (correct or nearly correct, different wording or small slips), "different" (meaning changed or many errors).`
 }
