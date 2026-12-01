@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Check, ChevronRight, PartyPopper } from 'lucide-react'
+import { ArrowRight, Check } from 'lucide-react'
 import { useT } from '@/hooks/use-t'
 import { useUser } from '@/hooks/use-user'
 import { DAILY_GOALS } from '@/lib/daily-goals'
@@ -46,41 +46,24 @@ export function NextTask({ current, done: currentDone = false, note }: {
 
   const next = ORDER.find((s) => !done[s.task])
 
-  if (!next) {
-    return (
-      <section className="space-y-3 rounded-2xl border border-green-500/20 bg-green-500/10 p-5 text-center animate-in fade-in duration-500">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-green-500/15">
-          <PartyPopper className="h-6 w-6 text-green-600 dark:text-green-400" />
-        </div>
-        <div className="space-y-1">
-          <p className="text-lg font-semibold text-green-700 dark:text-green-400">{ui.allDoneTitle}</p>
-          <p className="text-sm text-foreground/80">{ui.allDoneText}</p>
-        </div>
-        <div className="flex flex-wrap justify-center gap-1.5">
-          {ORDER.map(({ task }) => (
-            <span key={task} className="flex items-center gap-1 rounded-full bg-background/70 px-2.5 py-1 text-xs font-medium text-green-700 dark:text-green-400">
-              <Check className="h-3 w-3" /> {t.home.plan[task]}
-            </span>
-          ))}
-        </div>
-        {note && <p className="text-xs text-muted-foreground">{note}</p>}
-      </section>
-    )
-  }
-
   return (
-    <section className="space-y-3 rounded-2xl border border-green-500/20 bg-green-500/10 p-4 animate-in fade-in duration-500">
-      <div className="space-y-0.5">
-        <p className="flex items-center gap-2 text-sm font-semibold text-green-700 dark:text-green-400">
-          <Check className="h-4 w-4" /> {ui.done[current]}
-        </p>
-        {note && <p className="text-xs text-muted-foreground">{note}</p>}
+    <section className="space-y-3.5 animate-in fade-in duration-500">
+      <div className="flex items-center gap-3">
+        <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-green-600 text-white">
+          <Check className="h-[18px] w-[18px]" strokeWidth={2.8} />
+        </span>
+        <div className="min-w-0">
+          <p className="text-[15px] font-semibold">{next ? ui.done[current] : ui.allDoneTitle}</p>
+          {(note || !next) && <p className="text-[13px] text-muted-foreground">{next ? note : ui.allDoneText}</p>}
+        </div>
       </div>
-      <Button asChild className="h-12 w-full text-base">
-        <Link href={next.href}>
-          {ui.goTo[next.task]} <ChevronRight className="ml-1 h-4 w-4" />
-        </Link>
-      </Button>
+      {next && (
+        <Button asChild className="h-14 w-full text-base font-semibold">
+          <Link href={next.href}>
+            {ui.goTo[next.task]} <ArrowRight className="ml-1 h-5 w-5" />
+          </Link>
+        </Button>
+      )}
     </section>
   )
 }

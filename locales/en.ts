@@ -21,10 +21,10 @@ export const en: Messages = {
   },
 
   dayFlow: {
-    done: { sentences: 'Sentences done for today', backT: 'Back-translation done for today', essay: 'Essay done for today' },
-    goTo: { sentences: 'Go to sentences', backT: 'Go to back-translation', essay: 'Go to the essay' },
-    allDoneTitle: 'Congratulations!',
-    allDoneText: 'All of today’s tasks are done. Come back tomorrow for new ones.',
+    done: { sentences: 'Sentences done for today', backT: 'Round trip done for today', essay: 'Essay done for today' },
+    goTo: { sentences: 'Next: sentences', backT: 'Next: round trip', essay: 'Next: essay' },
+    allDoneTitle: 'Day complete',
+    allDoneText: 'All 3 tasks done. A new set tomorrow.',
   },
 
   levels: {
@@ -135,7 +135,7 @@ export const en: Messages = {
 
   sentences: {
     title: 'Sentences',
-    setLabel: (n: number) => `Current set · ${n}`,
+    setLabel: (level: string) => `Today's set · ${level}`,
     skipSet: 'Skip set',
     skipConfirmTitle: 'Skip this set?',
     skipConfirmText: 'New sentences will replace these. Your progress on the current ones is kept.',
@@ -144,11 +144,16 @@ export const en: Messages = {
     setComplete: 'New sentences tomorrow.',
     train: 'Start training',
     trainAgain: 'Train again',
-    addMore: '+ Add one more',
-    showBreakdown: 'Show breakdown',
-    hint: "Read each part. Mark the ones you understand without translation — even if you don't use them yet. That's already passive memory — a great start!",
-    allUnderstood: 'All clear',
-    lowLevelEncouragement: "At beginner level it's normal not to understand everything — every ✓ is progress! 🎉",
+    addMore: 'Add a sentence',
+    showBreakdown: 'Show the parts',
+    hint: 'Mark the parts you understand without translation.',
+    allUnderstood: 'I understand it all',
+    lowLevelEncouragement: 'At beginner level it’s normal not to understand everything — every check counts',
+    fullyUnderstood: 'Fully understood',
+    trainHint: 'One sentence at a time: mark the parts you understand',
+    understood: 'understood',
+    understoodParts: (n: number, total: number) => `${n} of ${total} understood`,
+    more: 'More',
     next: 'Next sentence',
     finish: 'Finish',
     generating: 'Generating sentences for you...',

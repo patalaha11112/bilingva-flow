@@ -21,10 +21,10 @@ export const de: Messages = {
   },
 
   dayFlow: {
-    done: { sentences: 'Sätze für heute erledigt', backT: 'Rückübersetzung für heute erledigt', essay: 'Aufsatz für heute erledigt' },
-    goTo: { sentences: 'Zu den Sätzen', backT: 'Zur Rückübersetzung', essay: 'Zum Aufsatz' },
-    allDoneTitle: 'Glückwunsch!',
-    allDoneText: 'Alle Aufgaben für heute sind erledigt. Komm morgen für neue wieder.',
+    done: { sentences: 'Sätze für heute erledigt', backT: 'Hin und zurück für heute erledigt', essay: 'Aufsatz für heute erledigt' },
+    goTo: { sentences: 'Weiter: Sätze', backT: 'Weiter: Hin und zurück', essay: 'Weiter: Aufsatz' },
+    allDoneTitle: 'Tag geschafft',
+    allDoneText: 'Alle 3 Aufgaben erledigt. Morgen gibt es ein neues Set.',
   },
 
   levels: {
@@ -135,7 +135,7 @@ export const de: Messages = {
 
   sentences: {
     title: 'Sätze',
-    setLabel: (n: number) => `Aktuelles Set · ${n}`,
+    setLabel: (level: string) => `Set für heute · ${level}`,
     skipSet: 'Set überspringen',
     skipConfirmTitle: 'Dieses Set überspringen?',
     skipConfirmText: 'Neue Sätze ersetzen diese. Dein Fortschritt bei den aktuellen bleibt erhalten.',
@@ -144,11 +144,16 @@ export const de: Messages = {
     setComplete: 'Neue Sätze gibt es morgen.',
     train: 'Üben',
     trainAgain: 'Noch einmal üben',
-    addMore: '+ Noch einen',
-    showBreakdown: 'Aufschlüsselung zeigen',
-    hint: 'Lies jeden Teil. Markiere die, die du ohne Übersetzung verstehst — auch wenn du sie selbst noch nicht benutzt. Das ist schon passiver Wortschatz — ein toller Anfang!',
-    allUnderstood: 'Alles klar',
-    lowLevelEncouragement: 'Als Anfänger ist es normal, nicht alles zu verstehen — jedes ✓ ist ein Fortschritt! 🎉',
+    addMore: 'Satz hinzufügen',
+    showBreakdown: 'Teile zeigen',
+    hint: 'Markiere die Teile, die du ohne Übersetzung verstehst.',
+    allUnderstood: 'Ich verstehe alles',
+    lowLevelEncouragement: 'Als Anfänger ist es normal, nicht alles zu verstehen – jedes Häkchen zählt',
+    fullyUnderstood: 'Ganz verstanden',
+    trainHint: 'Ein Satz nach dem anderen: markiere die Teile, die du verstehst',
+    understood: 'verstanden',
+    understoodParts: (n: number, total: number) => `${n} von ${total} verstanden`,
+    more: 'Mehr',
     next: 'Nächster Satz',
     finish: 'Fertig',
     generating: 'Wir erstellen Sätze für dich...',

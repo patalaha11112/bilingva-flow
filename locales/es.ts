@@ -21,10 +21,10 @@ export const es: Messages = {
   },
 
   dayFlow: {
-    done: { sentences: 'Frases listas por hoy', backT: 'Doble traducción lista por hoy', essay: 'Redacción lista por hoy' },
-    goTo: { sentences: 'Ir a las frases', backT: 'Ir a la doble traducción', essay: 'Ir a la redacción' },
-    allDoneTitle: '¡Enhorabuena!',
-    allDoneText: 'Has hecho todas las tareas de hoy. Vuelve mañana por más.',
+    done: { sentences: 'Oraciones listas por hoy', backT: 'Ida y vuelta lista por hoy', essay: 'Ensayo listo por hoy' },
+    goTo: { sentences: 'Siguiente: oraciones', backT: 'Siguiente: ida y vuelta', essay: 'Siguiente: ensayo' },
+    allDoneTitle: 'Día completado',
+    allDoneText: 'Las 3 tareas hechas. Mañana, un conjunto nuevo.',
   },
 
   levels: {
@@ -135,7 +135,7 @@ export const es: Messages = {
 
   sentences: {
     title: 'Oraciones',
-    setLabel: (n: number) => `Conjunto actual · ${n}`,
+    setLabel: (level: string) => `Conjunto de hoy · ${level}`,
     skipSet: 'Saltar conjunto',
     skipConfirmTitle: '¿Saltar este conjunto?',
     skipConfirmText: 'Llegarán oraciones nuevas en lugar de estas. Tu progreso en las actuales se guarda.',
@@ -144,11 +144,16 @@ export const es: Messages = {
     setComplete: 'Oraciones nuevas mañana.',
     train: 'Entrenar',
     trainAgain: 'Practicar otra vez',
-    addMore: '+ Añadir una más',
-    showBreakdown: 'Ver análisis',
-    hint: 'Lee cada parte. Marca las que entiendes sin traducción — aunque aún no las uses. Eso ya es memoria pasiva — ¡un gran comienzo!',
-    allUnderstood: 'Todo claro',
-    lowLevelEncouragement: 'En nivel inicial es normal no entenderlo todo — ¡cada ✓ es progreso! 🎉',
+    addMore: 'Añadir una oración',
+    showBreakdown: 'Ver las partes',
+    hint: 'Marca las partes que entiendes sin traducción.',
+    allUnderstood: 'Lo entiendo todo',
+    lowLevelEncouragement: 'En nivel inicial es normal no entenderlo todo: cada marca cuenta',
+    fullyUnderstood: 'Entendidas del todo',
+    trainHint: 'Una oración a la vez: marca las partes que entiendes',
+    understood: 'entendida',
+    understoodParts: (n: number, total: number) => `${n} de ${total} entendidas`,
+    more: 'Más',
     next: 'Siguiente oración',
     finish: 'Finalizar',
     generating: 'Generando oraciones para ti...',
