@@ -66,6 +66,8 @@ const PARTS: { kind: Kind; subs: number[] }[] = (['understand', 'translate'] as 
 const FIRST_COPIES = 2
 /** AI calls at once (the free tier limits requests per minute) */
 const CONCURRENCY = 4
+/** In the background fewer, to leave room for the checks of the running test */
+const BACKGROUND_CONCURRENCY = 1
 
 type Part = (typeof PARTS)[number]
 
@@ -135,7 +137,7 @@ async function ensureItems(language: LearningLang, interfaceLanguage: InterfaceL
   if (missing.length) {
     after(() => runLimited(
       missing.map((part) => () => buildPart(language, interfaceLanguage, part, FIRST_COPIES, SUBLEVEL_COPIES)),
-      CONCURRENCY
+      BACKGROUND_CONCURRENCY
     ))
   }
   return items
@@ -177,17 +179,20 @@ export async function checkPlacementTranslation(opts: {
     .maybeSingle()
   const item = data as ItemRow | null
   if (!item) return null
-  const verdict = await generateJson<{ verdict: TranslationVerdict }>(
-    AI_MODELS.placement,
-    placementCheckPrompt({
-      language: opts.language,
-      interfaceLanguage: opts.interfaceLanguage,
-      sentence: item.sentence_text,
-      reference: item.translation,
-      attempt: sanitizePromptText(opts.text, 1000),
-    }),
-    PLACEMENT_CHECK_SCHEMA
-  )
+  const prompt = placementCheckPrompt({
+    language: opts.language,
+    interfaceLanguage: opts.interfaceLanguage,
+    sentence: item.sentence_text,
+    reference: item.translation,
+    attempt: sanitizePromptText(opts.text, 1000),
+  })
+  // The student is waiting mid-test: one more try after a pause before giving up
+  const check = () => generateJson<{ verdict: TranslationVerdict }>(AI_MODELS.placement, prompt, PLACEMENT_CHECK_SCHEMA)
+  const verdict = await check().catch(async (err) => {
+    console.error('[placement] check failed, retrying:', err instanceof Error ? err.message : err)
+    await new Promise((r) => setTimeout(r, 4_000))
+    return check()
+  })
   return verdict.verdict in VERDICT_SHARE ? verdict.verdict : 'none'
 }
 
