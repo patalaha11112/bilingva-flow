@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { Volume2, ArrowRight, Check, ChevronLeft, Loader2, MoreHorizontal, Plus } from 'lucide-react'
+import { Volume2, ArrowRight, Check, ChevronLeft, ChevronRight, Loader2, MoreHorizontal, Plus } from 'lucide-react'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -38,6 +38,8 @@ export default function SentencesPage() {
   const [trainIndex, setTrainIndex] = useState(0)
   // Went through the whole set in this visit: today's goal is met even before the server count arrives
   const [trainedNow, setTrainedNow] = useState(false)
+  // Training opened on one sentence (not from the start) doesn't count as going through the set
+  const [fromStart, setFromStart] = useState(true)
 
   useEffect(() => {
     if (!userLoading && !user) router.push('/login')
@@ -87,7 +89,7 @@ export default function SentencesPage() {
           } else {
             setMode('list')
             setTrainIndex(0)
-            setTrainedNow(true)
+            if (fromStart) setTrainedNow(true)
             refetchUser({ silent: true })
           }
         }}
@@ -113,6 +115,12 @@ export default function SentencesPage() {
       limitReached={limitReached}
       onStartTrain={() => {
         setTrainIndex(0)
+        setFromStart(true)
+        setMode('train')
+      }}
+      onOpen={(i) => {
+        setTrainIndex(i)
+        setFromStart(i === 0)
         setMode('train')
       }}
       onAddMore={addMoreSentences}
@@ -137,6 +145,7 @@ function ListView({
   trainedNow,
   limitReached,
   onStartTrain,
+  onOpen,
   onAddMore,
   onSkip,
 }: {
@@ -151,6 +160,8 @@ function ListView({
   trainedNow: boolean
   limitReached: boolean
   onStartTrain: () => void
+  /** Opens one sentence of the set in training */
+  onOpen: (index: number) => void
   onAddMore: () => void
   onSkip: () => void
 }) {
@@ -229,7 +240,8 @@ function ListView({
         {/* The set */}
         <ul className="rounded-2xl border border-border bg-card px-4 py-1">
           {rows.map(({ sentence, understood, total, full }, i) => (
-            <li key={sentence.id} className="flex items-center gap-3.5 border-t border-border/60 py-3.5 first:border-t-0">
+            <li key={sentence.id} className="border-t border-border/60 first:border-t-0">
+              <button onClick={() => onOpen(i)} className="-mx-1 flex w-[calc(100%+0.5rem)] items-center gap-3.5 rounded-xl px-1 py-3.5 text-left transition-colors hover:bg-accent/50">
               {full ? (
                 <span className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-green-600 text-white">
                   <Check className="h-3.5 w-3.5" strokeWidth={3} />
@@ -255,6 +267,8 @@ function ListView({
                   </div>
                 )}
               </div>
+              <ChevronRight className="h-[18px] w-[18px] flex-shrink-0 text-muted-foreground/60" />
+              </button>
             </li>
           ))}
         </ul>

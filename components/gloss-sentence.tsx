@@ -15,6 +15,7 @@ export function GlossSentence({
   showGloss = true,
   lang,
   glossLang,
+  highlight,
   className,
 }: {
   chunks: GlossChunk[]
@@ -23,13 +24,15 @@ export function GlossSentence({
   lang?: string
   /** BCP 47 code of the translations */
   glossLang?: string
+  /** Chunks to mark (e.g. where a back translation differs) */
+  highlight?: boolean[]
   className?: string
 }) {
   return (
     <p lang={lang} className={cn('flex flex-wrap items-start gap-x-[0.4em] gap-y-2 leading-tight', className)}>
       {chunks.map((c, i) => (
         <span key={i} className="inline-flex flex-col items-start">
-          <span className="text-[17px] font-semibold text-foreground">{c.text}</span>
+          <span className={cn('text-[17px] font-semibold text-foreground', highlight?.[i] && 'rounded bg-green-600/15 px-0.5 -mx-0.5')}>{c.text}</span>
           {showGloss && (
             <span lang={glossLang} className="mt-0.5 max-w-[18ch] text-[11px] italic leading-snug text-muted-foreground">
               {c.translation}

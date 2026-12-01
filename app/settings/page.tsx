@@ -1,15 +1,14 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ChevronRight, ClipboardCheck, Globe, LogOut, Moon, RotateCcw } from 'lucide-react'
+import { Check, ChevronRight, ClipboardCheck, Globe, LogOut, Moon, RotateCcw } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
 import { useUser } from '@/hooks/use-user'
 import { useT } from '@/hooks/use-t'
 import { useShownLevel } from '@/hooks/use-home-extras'
 import { LEVELS } from '@/core/constants'
-import { Button } from '@/components/ui/button'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -412,37 +411,61 @@ function LevelChip({
 function AboutMe({ initial, onSave }: { initial: string; onSave: (text: string) => Promise<boolean> }) {
   const { t } = useT()
   const [text, setText] = useState(initial)
-  const [state, setState] = useState<'idle' | 'saving' | 'saved'>('idle')
-  const changed = text.trim() !== initial.trim()
+  const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle')
+  // What the server has, and what is waiting to be saved
+  const savedRef = useRef(initial.trim())
+  const pendingRef = useRef<string | null>(null)
 
-  const save = async (value: string) => {
+  const save = useCallback(async (value: string) => {
+    pendingRef.current = null
+    if (value.trim() === savedRef.current) return
     setState('saving')
     const ok = await onSave(value)
-    setState(ok ? 'saved' : 'idle')
-  }
+    if (ok) savedRef.current = value.trim()
+    setState(ok ? 'saved' : 'failed')
+  }, [onSave])
+
+  // Saves a second after typing stops
+  useEffect(() => {
+    if (text.trim() === savedRef.current) return
+    pendingRef.current = text
+    const timer = setTimeout(() => save(text), 1000)
+    return () => clearTimeout(timer)
+  }, [text, save])
+
+  // Leaving the page doesn't lose the last words
+  useEffect(() => () => {
+    if (pendingRef.current !== null) onSave(pendingRef.current)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const status = state === 'saving' ? t.settings.saving
+    : state === 'saved' ? t.settings.saved
+    : state === 'failed' ? t.common.saveFailed
+    : t.settings.autoSave
 
   return (
     <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
       <p className="text-sm leading-relaxed text-foreground/80">{t.settings.aboutMeHint}</p>
       <textarea
         value={text}
-        onChange={(e) => { setText(e.target.value); setState('idle') }}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => { if (pendingRef.current !== null) save(text) }}
         placeholder={t.settings.aboutMePlaceholder}
         rows={5}
         maxLength={2000}
         aria-label={t.settings.aboutMe}
         className="w-full resize-y rounded-xl border border-border bg-background px-3.5 py-3 text-base leading-relaxed outline-none focus:ring-2 focus:ring-primary/30"
       />
-      <div className="flex items-center gap-2">
-        <Button disabled={!changed || state === 'saving'} onClick={() => save(text)}>
-          {t.settings.save}
-        </Button>
-        {text && (
-          <Button variant="ghost" disabled={state === 'saving'} onClick={() => { setText(''); save('') }}>
+      <div className="flex items-center justify-between gap-2">
+        {text ? (
+          <button onClick={() => setText('')} className="h-10 text-sm font-medium text-muted-foreground hover:text-foreground">
             {t.settings.clear}
-          </Button>
-        )}
-        {state === 'saved' && !changed && <span className="text-xs text-green-600 dark:text-green-400">✓ {t.settings.saved}</span>}
+          </button>
+        ) : <span />}
+        <span className={cn('flex items-center gap-1 text-[13px]', state === 'failed' ? 'text-destructive' : state === 'saved' ? 'text-green-700 dark:text-green-400' : 'text-muted-foreground')}>
+          {state === 'saved' && <Check className="h-3.5 w-3.5" strokeWidth={2.8} />}
+          {status}
+        </span>
       </div>
     </section>
   )

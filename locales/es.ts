@@ -136,6 +136,8 @@ export const es: Messages = {
     aboutMePlaceholder: 'Por ejemplo: me llamo Ana, vivo en Valencia, soy diseñadora, me encanta la montaña…',
     save: 'Guardar',
     saved: 'Guardado',
+    saving: 'Guardando…',
+    autoSave: 'Se guarda solo',
     clear: 'Borrar',
   },
 
@@ -238,6 +240,7 @@ export const es: Messages = {
     },
     corrections: 'Qué corregir',
     tips: 'Recuerda',
+    diffHint: 'Resaltado donde tu versión difiere del original',
     review: 'Análisis',
     hideReview: 'Ocultar análisis',
     errors: {

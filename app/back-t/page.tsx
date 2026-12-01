@@ -18,6 +18,7 @@ import type { BackTDone, BackTDue, BackTState, BackTToday } from '@/types/back-t
 import { AiStepText } from '@/components/ai-progress'
 import { NextTask } from '@/components/next-task'
 import { PageHeader } from '@/components/page-header'
+import { matchWords, tokenize } from '@/lib/word-diff'
 
 const HOW_SEEN_KEY = 'backt-how-seen'
 
@@ -369,6 +370,14 @@ function ResultCard({ item, openAtStart = false }: { item: BackTDone; openAtStar
   const hasReview = !!feedback.praise || feedback.corrections.length > 0 || feedback.tips.length > 0
   const [open, setOpen] = useState(openAtStart && feedback.corrections.length > 0)
 
+  // Where the attempt and the original differ: words of the attempt, chunks of the original
+  const showDiff = feedback.verdict !== 'exact'
+  const mine = tokenize(item.back_text)
+  const chunkTokens = item.sentence.chunks.map(c => tokenize(c.text))
+  const match = matchWords(mine, chunkTokens.flat())
+  let k = 0
+  const chunkDiffers = chunkTokens.map(tokens => tokens.map(() => !match.b[k++]).some(Boolean))
+
   const tone = {
     exact: 'bg-green-600/12 text-green-800 dark:text-green-300',
     close: 'bg-primary/12 text-primary',
@@ -388,7 +397,16 @@ function ResultCard({ item, openAtStart = false }: { item: BackTDone; openAtStar
       <div className="space-y-2.5">
         <div className="space-y-1">
           <Label>{t.backT.yourVersion}</Label>
-          <p className="text-base">{item.back_text}</p>
+          <p className="text-base">
+            {showDiff
+              ? mine.map((w, i) => (
+                  <span key={i}>
+                    {i > 0 && ' '}
+                    <span className={cn(!match.a[i] && 'rounded bg-red-600/15 px-0.5 -mx-0.5')}>{w.text}</span>
+                  </span>
+                ))
+              : item.back_text}
+          </p>
         </div>
         <div className="space-y-1">
           <Label>{t.backT.original}</Label>
@@ -398,11 +416,19 @@ function ResultCard({ item, openAtStart = false }: { item: BackTDone; openAtStar
                 chunks={item.sentence.chunks}
                 lang={getLearningLanguage(learningLang).ttsLocale}
                 glossLang={getInterfaceLanguage(lang).locale}
+                highlight={showDiff ? chunkDiffers : undefined}
               />
             </div>
             <ListenButton label={t.common.listen} onClick={() => speak(item.sentence.sentence_text, learningLang)} />
           </div>
         </div>
+        {showDiff && chunkDiffers.some(Boolean) && (
+          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span className="h-3 w-3 rounded-sm bg-red-600/15" aria-hidden="true" />
+            <span className="h-3 w-3 rounded-sm bg-green-600/15" aria-hidden="true" />
+            {t.backT.diffHint}
+          </p>
+        )}
         <p className="text-[13px] text-muted-foreground">{t.backT.yourTranslation}: «{item.forward_text}»</p>
       </div>
 
