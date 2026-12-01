@@ -20,7 +20,8 @@ export interface ReportContent {
   level_comment: string
   strengths: { title: string; example: string }[]
   known: string[]
-  focus_areas: { title: string; why: string; example: string; prompt_hint: string }[]
+  /** `mistake`: the wrong form; older reports don't have it */
+  focus_areas: { title: string; why: string; example: string; mistake?: string; prompt_hint: string }[]
   encouragement: string
 }
 

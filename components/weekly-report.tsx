@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { CalendarDays, ChevronRight, Sparkles, Target } from 'lucide-react'
+import { CalendarDays, Check, ChevronRight, Sparkles, X } from 'lucide-react'
+import { splitExample } from '@/lib/focus'
 import { cn } from '@/lib/utils'
 import { useT } from '@/hooks/use-t'
 import { useUser } from '@/hooks/use-user'
@@ -149,68 +150,91 @@ export function ReportBody({ report, onAnswered }: { report: WeeklyReport; onAns
   const r = report.report
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       {r ? (
         <>
-          <p className="text-base font-semibold leading-snug">{r.headline}</p>
-
+          {/* Headline and level */}
           <Card>
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <Label>{t.report.levelNow}</Label>
-                <p className="text-xs text-muted-foreground">{t.report.levelChosen(report.level_set)}</p>
-              </div>
+            <p className="text-[17px] font-semibold leading-snug">{r.headline}</p>
+            <div className="flex items-center gap-3.5 border-t border-border/60 pt-3.5">
               {report.level_estimate && <LevelBadge level={report.level_estimate} large />}
+              <div className="min-w-0">
+                <p className="text-[15px] font-semibold">{t.report.levelNow}</p>
+                <p className="text-[13px] text-muted-foreground">{t.report.levelChosen(report.level_set)}</p>
+              </div>
             </div>
-            <p className="text-sm leading-relaxed text-foreground/80">{r.level_comment}</p>
-            {r.confidence === 'low' && <p className="text-xs text-muted-foreground">{t.report.lowConfidence}</p>}
+            <p className="text-[15px] leading-relaxed text-foreground/85">{r.level_comment}</p>
+            {r.confidence === 'low' && <p className="text-[13px] text-muted-foreground">{t.report.lowConfidence}</p>}
             {onAnswered && <LevelSuggestion report={report} onAnswered={onAnswered} />}
           </Card>
 
+          <StatsGrid stats={report.stats} />
+
           {r.strengths.length > 0 && (
             <Card>
-              <Label>{t.report.strengths}</Label>
+              <Title>{t.report.strengths}</Title>
               {r.strengths.map((s, i) => (
-                <div key={i} className="space-y-0.5">
-                  <p className="text-sm font-medium">✨ {s.title}</p>
-                  <p className="text-xs italic text-muted-foreground">{s.example}</p>
+                <div key={i} className="flex items-start gap-2.5">
+                  <Check className="mt-1 h-4 w-4 flex-shrink-0 text-green-700 dark:text-green-400" strokeWidth={2.8} />
+                  <span className="space-y-0.5">
+                    <span className="block text-[15px] font-medium">{s.title}</span>
+                    <span className="block text-sm italic text-muted-foreground">{s.example}</span>
+                  </span>
                 </div>
               ))}
             </Card>
           )}
 
           {r.focus_areas.length > 0 && (
-            <Card className="border border-primary/20">
-              <Label>{t.report.focus}</Label>
-              {r.focus_areas.map((f, i) => (
-                <div key={i} className="space-y-0.5">
-                  <p className="flex items-center gap-1.5 text-sm font-semibold text-primary">
-                    <Target className="h-3.5 w-3.5" /> {f.title}
-                  </p>
-                  <p className="text-sm leading-relaxed text-foreground/80">{f.why}</p>
-                  <p className="text-xs italic text-muted-foreground">{f.example}</p>
-                </div>
-              ))}
-              <p className="text-xs text-muted-foreground">{t.report.focusHint}</p>
-            </Card>
+            <section className="rounded-2xl border border-border bg-card px-5 pt-5 pb-2">
+              <Title>{t.report.focus}</Title>
+              <p className="mb-1.5 text-[13px] text-muted-foreground">{t.report.focusHint}</p>
+              {r.focus_areas.map((f, i) => {
+                const { wrong, right } = splitExample(f)
+                return (
+                  <div key={i} className="space-y-1.5 border-t border-border/60 py-3">
+                    <p className="text-[15px] font-semibold">{f.title}</p>
+                    {f.why && <p className="text-sm leading-relaxed text-foreground/80">{f.why}</p>}
+                    {wrong && (
+                      <p className="flex items-start gap-2 text-sm text-muted-foreground">
+                        <X className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-red-600 dark:text-red-400" strokeWidth={2.6} />
+                        <span className="line-through decoration-red-600/70">{wrong}</span>
+                      </p>
+                    )}
+                    <p className="flex items-start gap-2 text-sm font-medium">
+                      <Check className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-green-700 dark:text-green-400" strokeWidth={2.8} />
+                      <span>{right}</span>
+                    </p>
+                  </div>
+                )
+              })}
+            </section>
           )}
 
           {r.known.length > 0 && (
             <Card>
-              <Label>{t.report.known}</Label>
-              <ul className="space-y-1">
-                {r.known.map((k, i) => <li key={i} className="text-sm text-foreground/80">✓ {k}</li>)}
-              </ul>
+              <Title>{t.report.known}</Title>
+              <div className="flex flex-wrap gap-2">
+                {r.known.map((k, i) => (
+                  <span key={i} className="rounded-full bg-green-600/10 px-3 py-1.5 text-sm text-green-900 dark:text-green-200">{k}</span>
+                ))}
+              </div>
             </Card>
+          )}
+
+          {r.encouragement && (
+            <p className="flex gap-2.5 px-1 pt-1 text-sm leading-relaxed text-foreground/80">
+              <Sparkles className="mt-0.5 h-[18px] w-[18px] flex-shrink-0 text-primary" />
+              {r.encouragement}
+            </p>
           )}
         </>
       ) : (
-        <Card><p className="text-sm text-muted-foreground">{t.report.insufficient}</p></Card>
+        <>
+          <p className="rounded-2xl bg-muted/70 px-4 py-3.5 text-sm leading-relaxed text-muted-foreground">{t.report.insufficient}</p>
+          <StatsGrid stats={report.stats} />
+        </>
       )}
-
-      <StatsGrid stats={report.stats} />
-
-      {r?.encouragement && <p className="text-sm leading-relaxed text-foreground/80">💪 {r.encouragement}</p>}
     </div>
   )
 }
@@ -220,12 +244,12 @@ function StatsGrid({ stats }: { stats: WeeklyStats }) {
   const keys = ['days_active', 'days_complete', 'sets_completed', 'back_translations', 'back_translation_avg', 'essays', 'essay_avg'] as const
   return (
     <Card>
-      <Label>{t.report.stats}</Label>
-      <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+      <Title>{t.report.stats}</Title>
+      <div className="grid grid-cols-2 gap-2">
         {keys.map(k => (
-          <div key={k} className="flex items-baseline gap-1.5">
-            <span className="text-base font-bold tabular-nums">{stats[k] ?? '—'}</span>
-            <span className="text-xs text-muted-foreground">{t.report.statLabels[k]}</span>
+          <div key={k} className="rounded-xl bg-muted/60 px-3 py-2.5">
+            <p className="text-xl font-bold tabular-nums">{stats[k] ?? '—'}</p>
+            <p className="text-xs leading-snug text-muted-foreground">{t.report.statLabels[k]}</p>
           </div>
         ))}
       </div>
@@ -236,7 +260,7 @@ function StatsGrid({ stats }: { stats: WeeklyStats }) {
 function LevelBadge({ level, large }: { level: string; large?: boolean }) {
   return (
     <span className={cn(
-      'rounded-xl bg-primary text-primary-foreground font-black tracking-tight',
+      'flex-shrink-0 rounded-xl bg-primary text-primary-foreground font-bold tracking-tight',
       large ? 'px-3 py-1.5 text-2xl' : 'px-2.5 py-1 text-base'
     )}>
       {level}
@@ -245,9 +269,9 @@ function LevelBadge({ level, large }: { level: string; large?: boolean }) {
 }
 
 function Card({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <section className={cn('rounded-2xl bg-card shadow-sm p-4 space-y-3', className)}>{children}</section>
+  return <section className={cn('space-y-3 rounded-2xl border border-border bg-card p-5', className)}>{children}</section>
 }
 
-function Label({ children }: { children: React.ReactNode }) {
-  return <p className="text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground/60">{children}</p>
+function Title({ children }: { children: React.ReactNode }) {
+  return <h2 className="text-[17px] font-semibold">{children}</h2>
 }

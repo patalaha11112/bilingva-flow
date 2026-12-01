@@ -16,8 +16,8 @@ export default function ReportPage() {
 
   return (
     <>
-      <PageHeader title={t.report.title} back />
-      <div className="mx-auto max-w-lg space-y-5 px-4 py-6">
+      <PageHeader title={t.report.title} subtitle={latest ? weekRange(locale, latest.week_start) : undefined} back />
+      <div className="mx-auto max-w-lg space-y-3 px-4 pt-3 pb-8">
         {loading ? (
           <div className="space-y-4">
             <Skeleton className="h-6 w-2/3 rounded-lg" />
@@ -28,14 +28,11 @@ export default function ReportPage() {
           <p className="py-16 text-center text-sm text-muted-foreground">{t.report.noReports}</p>
         ) : (
           <>
-            <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
-              {weekRange(locale, latest.week_start)}
-            </p>
             <ReportBody report={latest} onAnswered={markAnswered} />
 
             {older.length > 0 && (
-              <section className="space-y-2 pt-2">
-                <h2 className="text-sm font-medium text-muted-foreground">{t.report.history}</h2>
+              <section className="space-y-2 pt-4">
+                <h2 className="px-1 text-[17px] font-semibold">{t.report.history}</h2>
                 {older.map(r => <HistoryItem key={r.id} report={r} />)}
               </section>
             )}
@@ -51,16 +48,16 @@ function HistoryItem({ report }: { report: WeeklyReport }) {
   const [open, setOpen] = useState(false)
 
   return (
-    <div className="rounded-2xl bg-card shadow-sm">
-      <button onClick={() => setOpen(o => !o)} className="flex w-full items-center gap-3 p-4 text-left">
-        <span className="rounded-lg bg-muted px-2 py-0.5 text-sm font-bold">{report.level_estimate ?? '—'}</span>
-        <div className="flex-1 min-w-0">
-          <p className="text-xs text-muted-foreground">{weekRange(locale, report.week_start)}</p>
-          {report.report && <p className="truncate text-sm">{report.report.headline}</p>}
+    <div className="rounded-2xl border border-border bg-card">
+      <button onClick={() => setOpen(o => !o)} aria-expanded={open} className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left">
+        <span className="flex h-10 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-primary/12 text-base font-bold text-primary">{report.level_estimate ?? '—'}</span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] text-muted-foreground">{weekRange(locale, report.week_start)}</p>
+          {report.report && <p className="truncate text-[15px]">{report.report.headline}</p>}
         </div>
-        <ChevronDown className={cn('h-4 w-4 text-muted-foreground transition-transform', open && 'rotate-180')} />
+        <ChevronDown className={cn('h-[18px] w-[18px] text-muted-foreground transition-transform', open && 'rotate-180')} />
       </button>
-      {open && <div className="px-4 pb-4"><ReportBody report={report} /></div>}
+      {open && <div className="px-3 pb-3"><ReportBody report={report} /></div>}
     </div>
   )
 }
