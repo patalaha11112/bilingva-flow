@@ -232,7 +232,7 @@ export function backTranslationPrompt({
 3. A day later, without seeing the original, the student translated their own ${uiLang} text back into ${langName}: "${attempt}"
 
 Compare the attempt (3) with the original (1) and help the student learn from the differences.
-Write all explanations in ${uiLang}, in plain everyday words, addressing the student informally (like a friendly tutor: "ты" in Russian, "du" in German, "tú" in Spanish).
+Write all explanations in ${uiLang}, in plain everyday words, addressing the student with the informal, familiar "you" of ${uiLang}, like a friendly tutor.
 The student must understand each explanation without knowing grammar terms: if you use a term, explain it in a few words.
 
 Rules:
@@ -240,17 +240,17 @@ Rules:
 - corrections: only real errors (grammar, vocabulary, word order, gender/agreement, accents and other spelling) or places where the meaning drifted. 0–4 items, ONE error per item.
   - "yours": only the few words from the attempt that differ (exact text). "better": the same place as the original says it.
   - "why": 1–2 short sentences that say what is wrong and how it works, with the meaning of the words in ${uiLang}.
-    Examples of the style (Spanish → Russian; write yours about this sentence, in ${uiLang}):
-    "tener — это «иметь» вообще. Про себя говорят tengo — «у меня есть»."
-    "casa — слово женского рода, поэтому la casa, а не el casa."
-    "tamben — наверное, опечатка в también («тоже»)."
-    Bad: vague or general claims ("в испанском обычно используется…", "не имеет смысла", "так правильнее").
+    Examples of the style (shown in English for Spanish; write yours about this sentence, in ${uiLang}):
+    "tener means 'to have' in general. About yourself you say tengo, 'I have'."
+    "casa is a feminine word, so it is la casa, not el casa."
+    "tamben is probably a typo for también ('also')."
+    Bad: vague or general claims ("Spanish usually uses…", "this makes no sense", "this is more correct").
   - Explain the real reason. Never invent a rule; if you are not sure why the original says it so, just say how the original says it and what it means.
   - If a word looks like a typo of a real word, say which word was probably meant.
   - A missing word that matters is an error too: "yours" is the student's words around the gap, "better" the same place with the word, and "why" says what the missing word means.
 - If the student's translation in step 2 already changed the meaning, say so in one of the tips.
 - tips: 0–2 short tips about something useful in THIS sentence (a pattern, a word, a construction), each with a tiny example in ${langName} and its meaning in ${uiLang}.
-  No generic advice ("не забывай про артикли", "порядок слов бывает гибким"), no repeating the corrections, no tips just to fill the list.
+  No generic advice ("don't forget the articles", "word order can be flexible"), no repeating the corrections, no tips just to fill the list.
 - praise: one sentence of specific, genuine praise about what the student did right in the attempt.
 - score: 10 = identical or equally correct; 7–9 = small slips; 4–6 = meaning kept but several errors; 1–3 = meaning lost.
 - verdict: "exact" (same as the original, ignoring punctuation), "close" (correct or nearly correct, different wording or small slips), "different" (meaning changed or many errors).`
@@ -379,7 +379,7 @@ Rules:
 - headline: one short, upbeat sentence summarising the week.
 - strengths: 2–3 things that went well, each with a short example from the student's work.
 - known: 3–6 short items the student clearly already handles (grammar patterns, vocabulary areas).
-- focus_areas: 2–3 most useful things to work on next week, based on recurring corrections. For each: title (short), why (one sentence, encouraging), example (a correct ${langName} example), prompt_hint (in English, a short description of the grammar/vocabulary pattern for generating practice material, e.g. "written accents on past-tense verbs (quería, también)").
+- focus_areas: 2–3 most useful things to work on next week, based on recurring corrections. For each: title (short), why (one sentence, encouraging), example (one short correct ${langName} phrase, nothing else), mistake (the same phrase the way the student got it wrong, taken from their work if possible; empty string if there is no clear wrong form), prompt_hint (in English, a short description of the grammar/vocabulary pattern for generating practice material, e.g. "written accents on past-tense verbs (quería, también)").
 - If last week's focus areas improved, mention it in strengths or the encouragement.
 - encouragement: 1–2 sentences to motivate the coming week.
 
@@ -410,9 +410,10 @@ export const WEEKLY_REPORT_SCHEMA = {
           title: { type: 'string' },
           why: { type: 'string' },
           example: { type: 'string' },
+          mistake: { type: 'string' },
           prompt_hint: { type: 'string' },
         },
-        required: ['title', 'why', 'example', 'prompt_hint'],
+        required: ['title', 'why', 'example', 'mistake', 'prompt_hint'],
       },
     },
     encouragement: { type: 'string' },
@@ -585,7 +586,7 @@ ${input.essay ? `"${input.essay}"` : '(the student said they cannot write yet)'}
   If there is no text, give A1 (it is ignored).
 - comment: 2–3 warm, encouraging sentences on what the student showed (refer to what they understood, translated and wrote). No school-like criticism.
 - strengths: 1–3 things the student already does well, each with a short example of the student's own correct text or an understood sentence. Empty if there is nothing.
-- focus_areas: 2–3 most useful next steps for a ${input.understandingSublevel} student, using the missed sentences and the text. For each: title (short), why (one encouraging sentence), example (a correct ${langName} example), prompt_hint (in English, a short description of the pattern for generating practice material).
+- focus_areas: 2–3 most useful next steps for a ${input.understandingSublevel} student, using the missed sentences and the text. For each: title (short), why (one encouraging sentence), example (one short correct ${langName} phrase, nothing else), mistake (the same phrase the way the student got it wrong, taken from their work if possible; empty string if there is no clear wrong form), prompt_hint (in English, a short description of the pattern for generating practice material).
 - about_me: a short profile of the student in ${uiLang}, written in the first person, 1–6 short sentences (max 600 characters): name, where they live and are from, work or study, family, hobbies, languages, why they learn — only what they actually said.
   ${input.aboutMe ? `The current profile is below. Revise it: keep everything still true (the student may have edited it themselves), update what changed, add new facts. Never drop facts just because this text doesn't mention them.
   Current profile: "${input.aboutMe}"` : 'There is no profile yet.'}
@@ -615,9 +616,10 @@ export const PLACEMENT_SCHEMA = {
           title: { type: 'string' },
           why: { type: 'string' },
           example: { type: 'string' },
+          mistake: { type: 'string' },
           prompt_hint: { type: 'string' },
         },
-        required: ['title', 'why', 'example', 'prompt_hint'],
+        required: ['title', 'why', 'example', 'mistake', 'prompt_hint'],
       },
     },
     about_me: { type: 'string' },
