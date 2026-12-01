@@ -114,10 +114,11 @@ export const PlacementCheckBody = z.object({
 export const PlacementBody = z.object({
   language: learningLang,
   interface_language: interfaceLang,
-  /** Step 1 in the order asked; choice = the meaning picked, null = "I don't know" */
+  /** Step 1 in the order asked: parts marked as understood */
   answers: z.array(z.object({
     id: z.string().uuid(),
-    choice: z.string().trim().max(1000).nullable(),
+    understood: z.number().int().min(0).max(20),
+    total: z.number().int().min(1).max(20),
   })).max(30),
   /** Step 2 in the order asked; text null = "I don't know"; right = the check's verdict */
   translations: z.array(z.object({

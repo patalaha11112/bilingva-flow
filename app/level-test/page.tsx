@@ -2,7 +2,8 @@
 
 import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ArrowLeft, ChevronRight, Sparkles, Target, Volume2 } from 'lucide-react'
+import { ArrowLeft, Check, ChevronRight, Sparkles, Target, Volume2 } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { useUser } from '@/hooks/use-user'
 import { useT } from '@/hooks/use-t'
 import { speak } from '@/lib/speech'
@@ -12,14 +13,14 @@ import { LevelList } from '@/components/level-list'
 import type { LearningLang, Level } from '@/types/database'
 import type { PlacementResult, PlacementTest } from '@/types/placement'
 import { AiProgress, AiStepText } from '@/components/ai-progress'
-import { ladderStep } from '@/core/placement-ladder'
+import { isUnderstood, ladderStep } from '@/core/placement-ladder'
 
 type Phase = 'intro' | 'loading' | 'understand' | 'translate' | 'essay' | 'analyzing' | 'result' | 'error'
 
 /** Usual number of sentences in a step, for the progress bar */
 const TYPICAL_ANSWERS = { understand: 6, translate: 4 }
 
-type Answer = { id: string; sub: number; choice: string | null; right: boolean }
+type Answer = { id: string; sub: number; understood: number; total: number; right: boolean }
 type Translation = { id: string; sub: number; text: string | null; right: boolean }
 
 export default function LevelTestPage() {
@@ -47,6 +48,7 @@ function LevelTest() {
 
   // Step 1: answers in the order asked; the ladder picks the next sublevel
   const [answers, setAnswers] = useState<Answer[]>([])
+  const [selected, setSelected] = useState<Set<number>>(new Set())
   // Step 2: the same ladder, starting where step 1 ended
   const [translations, setTranslations] = useState<Translation[]>([])
   const [draft, setDraft] = useState('')
@@ -73,6 +75,7 @@ function LevelTest() {
       const data = await res.json() as PlacementTest
       setTest(data)
       setAnswers([])
+      setSelected(new Set())
       setTranslations([])
       setDraft('')
       setPhase('understand')
@@ -103,11 +106,13 @@ function LevelTest() {
     return step.done ? null : pick(test.translate, step.sub, translations)
   }
 
-  const answer = (choice: string | null) => {
+  const answer = (understood: number) => {
     const item = currentUnderstand()
     if (!item) return
-    const next = [...answers, { id: item.id, sub: item.sub, choice, right: choice !== null && choice === item.options[item.answer] }]
+    const total = item.parts.length
+    const next = [...answers, { id: item.id, sub: item.sub, understood, total, right: isUnderstood(understood, total) }]
     setAnswers(next)
+    setSelected(new Set())
     if (ladderStep(next.map((a) => a.right)).done) setPhase('translate')
   }
 
@@ -155,7 +160,7 @@ function LevelTest() {
         body: JSON.stringify({
           language,
           interface_language: interfaceLang,
-          answers: answers.map(({ id, choice }) => ({ id, choice })),
+          answers: answers.map(({ id, understood, total }) => ({ id, understood, total })),
           translations: translations.map(({ id, text, right }) => ({ id, text, right })),
           essay: withEssay ? essay.trim() || null : null,
         }),
@@ -232,11 +237,12 @@ function LevelTest() {
   if (phase === 'understand') {
     const item = currentUnderstand()
     if (!item) return null
+    const allSelected = selected.size === item.parts.length
     return (
       <Screen onBack={exit} backLabel={ui.exit} step={1} progress={Math.min(answers.length / TYPICAL_ANSWERS.understand, 0.95)}>
         <StepTitle step={ui.step(1)} title={ui.understandTitle} hint={ui.understandHint} />
-        <div key={item.id} className="space-y-4 animate-in fade-in duration-300">
-          <div className="flex items-start justify-between gap-3 rounded-2xl bg-card p-5 shadow-sm">
+        <div key={item.id} className="space-y-4 rounded-2xl bg-card p-5 shadow-sm animate-in fade-in duration-300">
+          <div className="flex items-start justify-between gap-3">
             <p className="text-xl font-semibold leading-snug tracking-tight">{item.sentence_text}</p>
             <button
               onClick={() => speak(item.sentence_text, language)}
@@ -246,22 +252,47 @@ function LevelTest() {
               <Volume2 className="h-4 w-4" />
             </button>
           </div>
-          <p className="text-sm font-medium text-muted-foreground">{ui.whatItSays}</p>
-          <div className="space-y-2">
-            {item.options.map((option, i) => (
-              <button
-                key={i}
-                onClick={() => answer(option)}
-                className="w-full rounded-2xl border border-border bg-background px-4 py-3 text-left text-sm leading-relaxed transition-all hover:border-primary/50 active:scale-[0.98]"
-              >
-                {option}
-              </button>
-            ))}
+          <div className="flex flex-wrap gap-2">
+            {item.parts.map((part, i) => {
+              const on = selected.has(i)
+              return (
+                <button
+                  key={i}
+                  onClick={() => setSelected((s) => {
+                    const next = new Set(s)
+                    if (next.has(i)) next.delete(i)
+                    else next.add(i)
+                    return next
+                  })}
+                  className={cn(
+                    'flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-medium transition-all active:scale-[0.97]',
+                    on ? 'border-green-500/40 bg-green-500/10 text-green-700 dark:text-green-400' : 'border-border bg-background'
+                  )}
+                >
+                  {on && <Check className="h-3.5 w-3.5" />}
+                  {part}
+                </button>
+              )
+            })}
           </div>
-          <Button variant="ghost" className="w-full" onClick={() => answer(null)}>
-            {ui.dontKnow}
-          </Button>
+          <div className="flex">
+            <button
+              onClick={() => setSelected(allSelected ? new Set() : new Set(item.parts.map((_, i) => i)))}
+              className="ml-auto flex items-center gap-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <span className={cn(
+                'flex h-4 w-4 items-center justify-center rounded border transition-colors',
+                allSelected ? 'border-green-500 bg-green-500 text-white' : 'border-muted-foreground/40'
+              )}>
+                {allSelected && <Check className="h-3 w-3" />}
+              </span>
+              {ui.selectAll}
+            </button>
+          </div>
         </div>
+        <Button className="h-12 w-full text-base" onClick={() => answer(selected.size)}>
+          {ui.next} <ChevronRight className="ml-1 h-4 w-4" />
+        </Button>
       </Screen>
     )
   }

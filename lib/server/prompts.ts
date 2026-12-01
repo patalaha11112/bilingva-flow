@@ -441,7 +441,7 @@ export function placementItemsPrompt({
   const langName = getLearningLanguage(language).prompt.name
   const uiLang = getInterfaceLanguage(interfaceLanguage).promptName
   const task = kind === 'understand'
-    ? `The learner reads a sentence and picks which of three meanings in ${uiLang} is right.`
+    ? `The learner reads a sentence split into parts and marks the parts they understand.`
     : `The learner translates a sentence into ${uiLang}; the translation is checked for the meaning only.`
 
   return `You are an experienced ${langName} examiner (CEFR). Create sentences for an adaptive placement test for a learner whose native language is ${uiLang}.
@@ -457,11 +457,9 @@ Give exactly ${copies} items for each sublevel (copy 0…${copies - 1}), ${copie
 - sentence_text: the sentence in ${langName}.
 - meaning: a natural translation of its meaning into ${uiLang}.
 ${kind === 'understand'
-    ? `- wrong_meanings: two wrong meanings in ${uiLang}, as natural and as long as the right one, that differ from it in ONE important detail
-  a learner who misread the sentence would get wrong (who does what, negation, time, cause, condition, a key word, the attitude or the implied meaning).
-  For C-levels the difference may be in nuance or implication, but it must be clearly wrong to someone who understood the sentence.
-  Never make a wrong meaning obviously absurd, and never let the right one stand out by its length or style.`
-    : '- wrong_meanings: an empty array.'}`
+    ? `- parts: the sentence split into 2–5 meaningful chunks (subject, verb phrase, object, adverbial…); chunks joined with spaces give the sentence.
+  Each with a natural translation into ${uiLang}.`
+    : '- parts: an empty array.'}`
 }
 
 export function placementItemsSchema(kind: 'understand' | 'translate', sublevels: string[], copies: number) {
@@ -474,9 +472,16 @@ export function placementItemsSchema(kind: 'understand' | 'translate', sublevels
         copy: { type: 'integer', enum: Array.from({ length: copies }, (_, i) => i) },
         sentence_text: { type: 'string' },
         meaning: { type: 'string' },
-        wrong_meanings: { type: 'array', items: { type: 'string' } },
+        parts: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: { text: { type: 'string' }, translation: { type: 'string' } },
+            required: ['text', 'translation'],
+          },
+        },
       },
-      required: ['sublevel', 'copy', 'sentence_text', 'meaning', 'wrong_meanings'],
+      required: ['sublevel', 'copy', 'sentence_text', 'meaning', 'parts'],
     },
   }
 }
@@ -514,8 +519,8 @@ export const PLACEMENT_CHECK_SCHEMA = {
 export interface PlacementInput {
   language: LearningLang
   interfaceLanguage: InterfaceLang
-  /** Step 1 in the order asked; choice null = "I don't know" */
-  understanding: { sublevel: string; sentence: string; meaning: string; choice: string | null; right: boolean }[]
+  /** Step 1 in the order asked; share = the part of the sentence the student says they understood */
+  understanding: { sublevel: string; sentence: string; meaning: string; share: number }[]
   /** Step 2 in the order asked; attempt null = "I don't know" */
   translations: { sublevel: string; sentence: string; reference: string; attempt: string | null; right: boolean }[]
   /** Already computed from steps 1 and 2 by the app */
@@ -531,7 +536,7 @@ export function placementPrompt(input: PlacementInput): string {
   const uiLang = getInterfaceLanguage(input.interfaceLanguage).promptName
 
   const understanding = input.understanding
-    .map((u) => `- [${u.sublevel}] "${u.sentence}" (means: "${u.meaning}") — ${u.right ? 'understood' : u.choice ? `misread as "${u.choice}"` : "said: I don't know"}`)
+    .map((u) => `- [${u.sublevel}] "${u.sentence}" (means: "${u.meaning}") — student says they understood ${Math.round(u.share * 100)}%`)
     .join('\n') || '(none)'
   const translations = input.translations
     .map((t) => `- [${t.sublevel}] "${t.sentence}" (means: "${t.reference}") — ${t.attempt ? `student: "${t.attempt}" — ${t.right ? 'meaning understood' : 'meaning missed'}` : "said: I don't know"}`)
@@ -541,7 +546,7 @@ export function placementPrompt(input: PlacementInput): string {
 This is NOT a school exam: the level only picks material for the student.
 IMPORTANT: write every text field in ${uiLang}. Only examples are in ${langName}.
 
-## Step 1 — understanding (an adaptive test: the student picked the meaning of each sentence)
+## Step 1 — understanding (adaptive; the student marked the parts of each sentence they understand)
 ${understanding}
 
 ## Step 2 — translation into ${uiLang} (adaptive, judged by the meaning only)

@@ -3,16 +3,14 @@ import type { Sublevel } from '@/core/placement-ladder'
 
 // Level test shapes (shared by client and server)
 
-/** Step 1: what does the sentence say? One of three meanings is right */
+/** Step 1: the student marks the parts of the sentence they understand */
 export interface PlacementItem {
   id: string
   /** Index in SUBLEVELS */
   sub: number
   sentence_text: string
-  /** Meanings in the interface language, shuffled */
-  options: string[]
-  /** Index of the right meaning (the test only sorts the user, so it may be known) */
-  answer: number
+  /** Chunks to tap; their translations are not sent */
+  parts: string[]
 }
 
 /** Step 2: a sentence to translate (the reference stays on the server) */

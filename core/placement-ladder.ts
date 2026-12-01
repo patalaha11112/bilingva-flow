@@ -15,7 +15,8 @@ import type { Level } from '@/types/database'
 //    one of two right counts as passed — when in doubt, higher.
 // 3. Between the highest passed level and the failed one, the sublevel in
 //    the middle decides the plus.
-// Step 1 starts at A2, step 2 at the step 1 result. 3–8 sentences a step.
+// Step 1 (the student marks the parts they understand) starts at A2,
+// step 2 at the step 1 result. 3–8 sentences a step.
 // ============================================
 
 export const SUBLEVELS = ['A1', 'A1+', 'A2', 'A2+', 'B1', 'B1+', 'B2', 'B2+', 'C1', 'C1+', 'C2'] as const
@@ -27,6 +28,11 @@ export const SUBLEVEL_COPIES = 6
 /** Where step 1 starts: A2 */
 export const LADDER_START = 2
 const TOP = SUBLEVELS.length - 1
+
+/** Step 1: a sentence counts as understood when the student marked this share of its parts */
+export const UNDERSTOOD_SHARE = 2 / 3
+
+export const isUnderstood = (understood: number, total: number) => total > 0 && understood / total >= UNDERSTOOD_SHARE - 1e-9
 
 export type LadderStep = { done: false; sub: number } | { done: true; sub: number }
 
