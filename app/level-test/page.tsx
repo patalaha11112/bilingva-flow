@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ArrowLeft, Check, ChevronRight, Sparkles, Target, Volume2 } from 'lucide-react'
+import { ArrowRight, Check, ShieldCheck, Volume2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useUser } from '@/hooks/use-user'
 import { useT } from '@/hooks/use-t'
@@ -13,7 +13,9 @@ import { LevelList } from '@/components/level-list'
 import type { LearningLang, Level } from '@/types/database'
 import type { PlacementResult, PlacementTest } from '@/types/placement'
 import { AiProgress, AiStepText } from '@/components/ai-progress'
-import { STEP_TRANSLATE, STEP_UNDERSTAND, VERDICT_SHARE, nextStep, partsShare, type Evidence, type TranslationVerdict } from '@/core/placement-ladder'
+import { POINTS, STEP_TRANSLATE, STEP_UNDERSTAND, VERDICT_SHARE, nextStep, partsShare, type Evidence, type TranslationVerdict } from '@/core/placement-ladder'
+import { LEVELS } from '@/core/constants'
+import { splitExample } from '@/lib/focus'
 
 type Phase = 'intro' | 'loading' | 'understand' | 'translate' | 'essay' | 'analyzing' | 'result' | 'error'
 
@@ -200,24 +202,36 @@ function LevelTest() {
   // ── Intro ──────────────────────────────────
   if (phase === 'intro' || phase === 'error') {
     return (
-      <Screen onBack={exit} backLabel={ui.exit}>
-        <div className="space-y-2">
-          <h1 className="text-2xl font-semibold tracking-tight">{ui.introTitle}</h1>
+      <Screen
+        onBack={exit}
+        backLabel={ui.exit}
+        footer={
+          <Button className="h-14 w-full text-base font-semibold" onClick={start}>
+            {phase === 'error' ? t.common.tryAgain : ui.start} <ArrowRight className="ml-1 h-5 w-5" />
+          </Button>
+        }
+      >
+        <div className="space-y-2.5">
+          <span className="inline-block rounded-full bg-primary/12 px-3 py-1 text-[13px] font-semibold text-primary">{ui.introBadge}</span>
+          <h1 className="text-[30px] font-bold leading-tight tracking-tight">{ui.introTitle}</h1>
+          <p className="text-base leading-relaxed text-foreground/80">{ui.introLead}</p>
         </div>
-        <ol className="space-y-3">
-          {ui.intro.map((line, i) => (
-            <li key={i} className="flex gap-3 rounded-2xl bg-card p-4 shadow-sm">
-              <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">{i + 1}</span>
-              <span className="text-sm leading-relaxed">{line}</span>
+        <ol className="rounded-2xl border border-border bg-card">
+          {ui.introSteps.map((step, i) => (
+            <li key={i} className="flex gap-3.5 border-t border-border/60 px-4 py-4 first:border-t-0">
+              <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-primary/12 text-[15px] font-bold text-primary">{i + 1}</span>
+              <span className="space-y-0.5">
+                <span className="block text-base font-semibold">{step.title}</span>
+                <span className="block text-sm leading-snug text-muted-foreground">{step.text}</span>
+              </span>
             </li>
           ))}
         </ol>
-        <p className="text-sm leading-relaxed text-muted-foreground">{ui.introNote}</p>
+        <p className="flex gap-2.5 text-sm leading-relaxed text-muted-foreground">
+          <ShieldCheck className="mt-0.5 h-[18px] w-[18px] flex-shrink-0 text-primary" />
+          {ui.introNote}
+        </p>
         {phase === 'error' && <p className="text-sm text-destructive">{errorText}</p>}
-        <Button className="h-12 w-full text-base" onClick={start}>
-          {phase === 'error' ? t.common.tryAgain : ui.start}
-          <ChevronRight className="ml-1 h-4 w-4" />
-        </Button>
       </Screen>
     )
   }
@@ -242,25 +256,27 @@ function LevelTest() {
     if (!item) return null
     const allSelected = selected.size === item.parts.length
     return (
-      <Screen onBack={exit} backLabel={ui.exit} step={1} progress={Math.min(answers.length / STEP_UNDERSTAND.max, 0.95)}>
-        <StepTitle step={ui.step(1)} title={ui.understandTitle} hint={ui.understandHint} />
-        <div key={item.id} className="space-y-4 rounded-2xl bg-card p-5 shadow-sm animate-in fade-in duration-300">
-          <div className="flex items-start justify-between gap-3">
-            <p className="text-xl font-semibold leading-snug tracking-tight">{item.sentence_text}</p>
-            <button
-              onClick={() => speak(item.sentence_text, language)}
-              aria-label={t.common.listen}
-              className="mt-1 text-muted-foreground transition-colors hover:text-primary"
-            >
-              <Volume2 className="h-4 w-4" />
-            </button>
-          </div>
-          <div className="flex flex-wrap gap-2">
+      <Screen
+        onBack={exit}
+        backLabel={ui.exit}
+        step={1}
+        progress={Math.min(answers.length / STEP_UNDERSTAND.max, 0.95)}
+        footer={
+          <Button className="h-14 w-full text-base font-semibold" onClick={() => answer(selected.size)}>
+            {ui.next} <ArrowRight className="ml-1 h-5 w-5" />
+          </Button>
+        }
+      >
+        <StepTitle step={`${ui.step(1)} · ${ui.understandTitle}`} title={ui.understandQuestion} hint={ui.understandHint} />
+        <section key={item.id} className="space-y-4 rounded-2xl border border-border bg-card p-5 animate-in fade-in duration-300">
+          <SentenceLine text={item.sentence_text} onListen={() => speak(item.sentence_text, language)} listenLabel={t.common.listen} />
+          <div className="space-y-2">
             {item.parts.map((part, i) => {
               const on = selected.has(i)
               return (
                 <button
                   key={i}
+                  aria-pressed={on}
                   onClick={() => setSelected((s) => {
                     const next = new Set(s)
                     if (next.has(i)) next.delete(i)
@@ -268,34 +284,31 @@ function LevelTest() {
                     return next
                   })}
                   className={cn(
-                    'flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-medium transition-all active:scale-[0.97]',
-                    on ? 'border-green-500/40 bg-green-500/10 text-green-700 dark:text-green-400' : 'border-border bg-background'
+                    'flex min-h-[52px] w-full items-center gap-3 rounded-[14px] border-[1.5px] px-4 py-2.5 text-left text-[17px] font-medium transition-colors',
+                    on ? 'border-green-600/45 bg-green-600/[0.08] text-green-900 dark:text-green-200' : 'border-border bg-background'
                   )}
                 >
-                  {on && <Check className="h-3.5 w-3.5" />}
+                  <span className={cn(
+                    'flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full border-2 transition-colors',
+                    on ? 'border-green-600 bg-green-600 text-white' : 'border-muted-foreground/35'
+                  )}>
+                    {on && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+                  </span>
                   {part}
                 </button>
               )
             })}
           </div>
-          <div className="flex">
+          <div className="flex items-center justify-between">
             <button
               onClick={() => setSelected(allSelected ? new Set() : new Set(item.parts.map((_, i) => i)))}
-              className="ml-auto flex items-center gap-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+              className="h-10 text-[15px] font-semibold text-primary"
             >
-              <span className={cn(
-                'flex h-4 w-4 items-center justify-center rounded border transition-colors',
-                allSelected ? 'border-green-500 bg-green-500 text-white' : 'border-muted-foreground/40'
-              )}>
-                {allSelected && <Check className="h-3 w-3" />}
-              </span>
-              {ui.selectAll}
+              {allSelected ? ui.clearAll : ui.selectAll}
             </button>
+            <span className="text-sm text-muted-foreground">{ui.understoodCount(selected.size, item.parts.length)}</span>
           </div>
-        </div>
-        <Button className="h-12 w-full text-base" onClick={() => answer(selected.size)}>
-          {ui.next} <ChevronRight className="ml-1 h-4 w-4" />
-        </Button>
+        </section>
       </Screen>
     )
   }
@@ -305,37 +318,40 @@ function LevelTest() {
     const item = currentTranslate()
     if (!item) return null
     return (
-      <Screen onBack={exit} backLabel={ui.exit} step={2} progress={Math.min(translations.length / STEP_TRANSLATE.max, 0.95)}>
-        <StepTitle step={ui.step(2)} title={ui.translateTitle} hint={ui.translateHint} />
-        <div key={item.id} className="space-y-3 rounded-2xl bg-card p-5 shadow-sm animate-in fade-in duration-300">
-          <div className="flex items-start justify-between gap-3">
-            <p className="text-xl font-semibold leading-snug tracking-tight">{item.sentence_text}</p>
-            <button
-              onClick={() => speak(item.sentence_text, language)}
-              aria-label={t.common.listen}
-              className="mt-1 text-muted-foreground transition-colors hover:text-primary"
-            >
-              <Volume2 className="h-4 w-4" />
-            </button>
+      <Screen
+        onBack={exit}
+        backLabel={ui.exit}
+        step={2}
+        progress={Math.min(translations.length / STEP_TRANSLATE.max, 0.95)}
+        footer={
+          <div className="grid grid-cols-[1fr_2fr] gap-2.5">
+            <Button variant="outline" className="h-14 text-base font-semibold" disabled={checking} onClick={() => answerTranslate(null)}>
+              {ui.dontKnow}
+            </Button>
+            <Button className="h-14 text-base font-semibold" disabled={!draft.trim() || checking} onClick={() => answerTranslate(draft.trim())}>
+              {checking ? <AiStepText steps={ui.checkingSteps} /> : <>{ui.next} <ArrowRight className="ml-1 h-5 w-5" /></>}
+            </Button>
           </div>
-          <textarea
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            placeholder={ui.translatePlaceholder}
-            rows={3}
-            maxLength={1000}
-            autoFocus
-            disabled={checking}
-            className="w-full resize-none rounded-xl border border-border bg-background px-3 py-2.5 text-sm outline-none focus:border-primary disabled:opacity-60"
-          />
-        </div>
+        }
+      >
+        <StepTitle step={`${ui.step(2)} · ${ui.translateTitle}`} title={ui.translateQuestion} hint={ui.translateHint} />
+        <section key={item.id} className="space-y-4 rounded-2xl border border-border bg-card p-5 animate-in fade-in duration-300">
+          <SentenceLine text={item.sentence_text} onListen={() => speak(item.sentence_text, language)} listenLabel={t.common.listen} />
+          <label className="block space-y-2">
+            <span className="block text-sm font-semibold text-foreground/80">{ui.translateLabel}</span>
+            <textarea
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder={ui.translatePlaceholder}
+              rows={3}
+              maxLength={1000}
+              autoFocus
+              disabled={checking}
+              className="w-full resize-none rounded-[14px] border-[1.5px] border-border bg-background px-3.5 py-3 text-[17px] leading-relaxed outline-none focus:border-primary disabled:opacity-60"
+            />
+          </label>
+        </section>
         {errorText && <p className="text-sm text-destructive">{errorText}</p>}
-        <Button className="h-12 w-full text-base" disabled={!draft.trim() || checking} onClick={() => answerTranslate(draft.trim())}>
-          {checking ? <AiStepText steps={ui.checkingSteps} /> : <>{ui.next} <ChevronRight className="ml-1 h-4 w-4" /></>}
-        </Button>
-        <Button variant="ghost" className="w-full" disabled={checking} onClick={() => answerTranslate(null)}>
-          {ui.dontKnow}
-        </Button>
       </Screen>
     )
   }
@@ -344,34 +360,44 @@ function LevelTest() {
   if (phase === 'essay') {
     const words = essay.trim() ? essay.trim().split(/\s+/).length : 0
     return (
-      <Screen onBack={exit} backLabel={ui.exit} step={3}>
-        <StepTitle step={ui.step(3)} title={ui.essayTitle} hint={ui.essayHint} />
-        <ul className="flex flex-wrap gap-1.5">
-          {ui.essayQuestions.map((q, i) => (
-            <li key={i} className="rounded-lg bg-muted px-2.5 py-1 text-xs text-muted-foreground">{q}</li>
-          ))}
-        </ul>
-        <div className="space-y-1.5">
+      <Screen
+        onBack={exit}
+        backLabel={ui.exit}
+        step={3}
+        footer={
+          <div className="grid grid-cols-[1fr_2fr] gap-2.5">
+            <Button variant="outline" className="h-14 text-base font-semibold" onClick={() => { setErrorText(''); submit(false) }}>
+              {ui.cantWrite}
+            </Button>
+            <Button className="h-14 text-base font-semibold" disabled={words === 0} onClick={() => { setErrorText(''); submit(true) }}>
+              {ui.finish}
+            </Button>
+          </div>
+        }
+      >
+        <StepTitle step={`${ui.step(3)} · ${ui.essayTitle}`} title={ui.essayQuestion} hint={ui.essayHint} />
+        <section className="space-y-2 rounded-2xl bg-muted/70 px-4 py-3.5">
+          <p className="text-[13px] font-semibold text-foreground/80">{ui.essayIdeas}</p>
+          <ul className="grid list-disc grid-cols-2 gap-x-5 gap-y-1 pl-4 text-sm leading-snug text-foreground/80">
+            {ui.essayQuestions.map((q, i) => <li key={i}>{q}</li>)}
+          </ul>
+        </section>
+        <label className="block space-y-2">
+          <span className="block text-sm font-semibold text-foreground/80">{ui.essayLabel}</span>
           <textarea
             value={essay}
             onChange={(e) => setEssay(e.target.value)}
             placeholder={ui.essayPlaceholder}
-            rows={8}
+            rows={7}
             maxLength={5000}
-            className="w-full resize-none rounded-2xl border border-border bg-card px-4 py-3 text-sm leading-relaxed shadow-sm outline-none focus:border-primary"
+            className="w-full resize-none rounded-[14px] border-[1.5px] border-border bg-card px-3.5 py-3 text-[17px] leading-relaxed outline-none focus:border-primary"
           />
-          <div className="flex justify-between text-xs text-muted-foreground">
-            <span>{ui.essayGoal}</span>
-            <span className="tabular-nums">{ui.words(words)}</span>
-          </div>
+        </label>
+        <div className="flex justify-between text-[13px] text-muted-foreground">
+          <span>{ui.essayGoal}</span>
+          <span className="tabular-nums">{ui.words(words)}</span>
         </div>
         {errorText && <p className="text-sm text-destructive">{errorText}</p>}
-        <Button className="h-12 w-full text-base" disabled={words === 0} onClick={() => { setErrorText(''); submit(true) }}>
-          {ui.finish} <ChevronRight className="ml-1 h-4 w-4" />
-        </Button>
-        <Button variant="ghost" className="w-full" onClick={() => { setErrorText(''); submit(false) }}>
-          {ui.cantWrite}
-        </Button>
       </Screen>
     )
   }
@@ -379,54 +405,99 @@ function LevelTest() {
   // ── Result ────────────────────────────────
   if (!result) return null
   const sameLevel = !fromWelcome && result.level === currentLevel && activeLanguage?.learning_language === language
+  const sub = result.sublevel ?? result.level
+  const point = Math.max(0, POINTS.indexOf(sub as (typeof POINTS)[number]))
+  const nextLevel = LEVELS[LEVELS.indexOf(result.level) + 1]
+  const levelLine = sub.endsWith('+') && nextLevel
+    ? ui.levelPlus(t.levels[result.level], nextLevel)
+    : sub.endsWith('-') ? ui.levelMinus(t.levels[result.level]) : t.levels[result.level]
 
   return (
-    <div className="mx-auto max-w-lg space-y-4 px-4 py-8">
-      <section className="space-y-3 rounded-2xl bg-card p-5 text-center shadow-sm">
-        <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">{ui.resultTitle}</p>
-        <p className="text-5xl font-black tracking-tight text-primary">{shownLevel(result.sublevel ?? result.level)}</p>
-        <p className="text-sm font-medium">{t.levels[result.level]}</p>
-        {result.sublevel && result.sublevel !== result.level && (
-          <p className="text-xs text-muted-foreground">{ui.materialFor(result.level)}</p>
-        )}
+    <Screen onBack={exit} backLabel={ui.exit}>
+      <section className="space-y-5 rounded-3xl border border-border bg-card px-5 pt-6 pb-5">
+        <div className="space-y-1 text-center">
+          <p className="text-sm font-semibold text-muted-foreground">{ui.resultTitle}</p>
+          <p className="text-[64px] font-bold leading-none tracking-tight text-primary">{shownLevel(sub)}</p>
+          <p className="text-[17px] font-semibold">{levelLine}</p>
+          {sub !== result.level && <p className="text-sm text-muted-foreground">{ui.materialFor(result.level)}</p>}
+        </div>
+
+        {/* Where it sits on the whole scale */}
+        <div role="img" aria-label={ui.scaleLabel(shownLevel(sub))} className="space-y-2">
+          <div className="relative h-2.5 rounded-full bg-muted">
+            <span className="absolute inset-y-0 left-0 rounded-full bg-primary/60" style={{ width: `${((point + 0.5) / POINTS.length) * 100}%` }} />
+            <span
+              className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-card bg-primary shadow"
+              style={{ left: `${((point + 0.5) / POINTS.length) * 100}%` }}
+            />
+          </div>
+          <div className="grid grid-cols-6 text-center text-xs text-muted-foreground">
+            {LEVELS.map((l) => (
+              <span key={l} className={cn(l === result.level && 'font-bold text-primary')}>{l}</span>
+            ))}
+          </div>
+        </div>
+
         {result.steps?.translate && (
-          <p className="text-xs text-muted-foreground">{ui.stepsLine(shownLevel(result.steps.understand), shownLevel(result.steps.translate))}</p>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-xl bg-muted/70 px-3 py-2.5">
+              <p className="text-xs text-muted-foreground">{ui.understandTitle}</p>
+              <p className="text-[17px] font-bold">{shownLevel(result.steps.understand)}</p>
+            </div>
+            <div className="rounded-xl bg-muted/70 px-3 py-2.5">
+              <p className="text-xs text-muted-foreground">{ui.translateTitle}</p>
+              <p className="text-[17px] font-bold">{shownLevel(result.steps.translate)}</p>
+            </div>
+          </div>
         )}
-        <p className="text-sm leading-relaxed text-foreground/80">{result.comment}</p>
-        {result.confidence === 'low' && <p className="text-xs text-muted-foreground">{ui.lowConfidence}</p>}
+
+        <p className="text-[15px] leading-relaxed">{result.comment}</p>
+        {result.confidence === 'low' && <p className="text-[13px] text-muted-foreground">{ui.lowConfidence}</p>}
       </section>
 
       {result.strengths.length > 0 && (
-        <section className="space-y-3 rounded-2xl bg-card p-4 shadow-sm">
-          <Label>{ui.strengths}</Label>
+        <section className="space-y-2.5 rounded-2xl border border-border bg-card p-5">
+          <h2 className="text-[17px] font-semibold">{ui.strengths}</h2>
           {result.strengths.map((s, i) => (
-            <div key={i} className="space-y-0.5">
-              <p className="text-sm font-medium">✨ {s.title}</p>
-              <p className="text-xs italic text-muted-foreground">{s.example}</p>
+            <div key={i} className="flex items-start gap-2.5">
+              <Check className="mt-1 h-4 w-4 flex-shrink-0 text-green-700 dark:text-green-400" strokeWidth={2.8} />
+              <span className="space-y-0.5">
+                <span className="block text-[15px] font-medium">{s.title}</span>
+                <span className="block text-sm italic text-muted-foreground">{s.example}</span>
+              </span>
             </div>
           ))}
         </section>
       )}
 
       {result.focus_areas.length > 0 && (
-        <section className="space-y-3 rounded-2xl border border-primary/20 bg-card p-4 shadow-sm">
-          <Label>{ui.focus}</Label>
-          {result.focus_areas.map((f, i) => (
-            <div key={i} className="space-y-0.5">
-              <p className="flex items-center gap-1.5 text-sm font-semibold text-primary">
-                <Target className="h-3.5 w-3.5" /> {f.title}
-              </p>
-              <p className="text-sm leading-relaxed text-foreground/80">{f.why}</p>
-              <p className="text-xs italic text-muted-foreground">{f.example}</p>
-            </div>
-          ))}
-          <p className="text-xs text-muted-foreground">{ui.focusHint}</p>
+        <section className="rounded-2xl border border-border bg-card px-5 pt-5 pb-2">
+          <h2 className="text-[17px] font-semibold">{ui.focus}</h2>
+          <p className="mb-1.5 text-[13px] text-muted-foreground">{ui.focusHint}</p>
+          {result.focus_areas.map((f, i) => {
+            const { wrong, right } = splitExample(f)
+            return (
+              <div key={i} className="space-y-1.5 border-t border-border/60 py-3">
+                <p className="text-[15px] font-semibold">{f.title}</p>
+                {wrong && (
+                  <p className="flex items-start gap-2 text-sm text-muted-foreground">
+                    <X className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-red-600 dark:text-red-400" strokeWidth={2.6} />
+                    <span className="line-through decoration-red-600/70">{wrong}</span>
+                  </p>
+                )}
+                <p className="flex items-start gap-2 text-sm font-medium">
+                  <Check className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-green-700 dark:text-green-400" strokeWidth={2.8} />
+                  <span>{right}</span>
+                </p>
+              </div>
+            )
+          })}
         </section>
       )}
 
       {result.about_me && (
-        <section className="space-y-2 rounded-2xl bg-card p-4 shadow-sm">
-          <Label>{ui.aboutMe}</Label>
+        <section className="space-y-1.5 rounded-2xl bg-muted/70 px-4 py-3.5">
+          <p className="text-sm font-semibold">{ui.aboutMe}</p>
           <p className="text-sm leading-relaxed text-foreground/80">{result.about_me}</p>
           <p className="text-xs text-muted-foreground">{ui.aboutMeHint}</p>
         </section>
@@ -437,20 +508,20 @@ function LevelTest() {
       {choosing ? (
         <LevelList onChoose={applyLevel} disabled={saving} current={result.level} />
       ) : sameLevel ? (
-        <Button className="h-12 w-full text-base" onClick={() => router.replace('/settings')}>
+        <Button className="h-14 w-full text-base font-semibold" onClick={() => router.replace('/settings')}>
           {ui.done}
         </Button>
       ) : (
-        <div className="space-y-2">
-          <Button className="h-12 w-full text-base" disabled={saving} onClick={() => applyLevel(result.level)}>
-            <Sparkles className="mr-1.5 h-4 w-4" /> {ui.startWith(result.level)}
+        <div className="space-y-1">
+          <Button className="h-14 w-full text-base font-semibold" disabled={saving} onClick={() => applyLevel(result.level)}>
+            {ui.startWith(result.level)}
           </Button>
-          <Button variant="outline" className="w-full" disabled={saving} onClick={() => setChoosing(true)}>
+          <Button variant="ghost" className="h-11 w-full text-[15px] font-semibold text-primary" disabled={saving} onClick={() => setChoosing(true)}>
             {ui.chooseOther}
           </Button>
         </div>
       )}
-    </div>
+    </Screen>
   )
 }
 
@@ -458,28 +529,30 @@ function LevelTest() {
 // Layout pieces
 // ─────────────────────────────────────────────
 
-function Screen({ onBack, backLabel, step, progress, children }: {
+/** A focused screen: close, three step bars, content, and the actions fixed at the bottom */
+function Screen({ onBack, backLabel, step, progress, footer, children }: {
   onBack: () => void
   backLabel: string
   step?: number
   /** Progress inside the step, 0–1 */
   progress?: number
+  footer?: React.ReactNode
   children: React.ReactNode
 }) {
   return (
-    <div className="mx-auto max-w-lg space-y-5 px-4 py-6">
-      <div className="flex items-center gap-3">
+    <div className={cn('mx-auto max-w-lg px-4', footer ? 'pb-36' : 'pb-10')}>
+      <header className="flex items-center gap-2.5 pt-3.5 pb-2">
         <button
           onClick={onBack}
           aria-label={backLabel}
-          className="flex h-9 w-9 items-center justify-center rounded-xl bg-muted text-muted-foreground transition-colors hover:text-foreground"
+          className="-ml-2.5 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl transition-colors hover:bg-accent"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <X className="h-[22px] w-[22px]" />
         </button>
         {step && (
-          <div className="flex flex-1 gap-1.5">
+          <div className="grid flex-1 grid-cols-3 gap-1.5" aria-hidden="true">
             {[1, 2, 3].map((s) => (
-              <span key={s} className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
+              <span key={s} className="h-1.5 overflow-hidden rounded-full bg-muted">
                 <span
                   className="block h-full rounded-full bg-primary transition-all duration-500"
                   style={{ width: s < step ? '100%' : s === step ? `${Math.max(progress ?? 1, 0.1) * 100}%` : '0%' }}
@@ -488,22 +561,38 @@ function Screen({ onBack, backLabel, step, progress, children }: {
             ))}
           </div>
         )}
-      </div>
-      {children}
+      </header>
+      <div className="space-y-5 pt-3">{children}</div>
+      {footer && (
+        <div className="fixed inset-x-0 bottom-0 z-40 bg-background/95 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+          <div className="mx-auto max-w-lg px-4">{footer}</div>
+        </div>
+      )}
     </div>
   )
 }
 
 function StepTitle({ step, title, hint }: { step: string; title: string; hint: string }) {
   return (
-    <div>
-      <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">{step}</p>
-      <h1 className="mt-1 text-2xl font-semibold tracking-tight">{title}</h1>
-      <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{hint}</p>
+    <div className="space-y-1.5">
+      <p className="text-[13px] font-semibold text-primary">{step}</p>
+      <h1 className="text-2xl font-bold leading-tight tracking-tight">{title}</h1>
+      <p className="text-[15px] leading-relaxed text-muted-foreground">{hint}</p>
     </div>
   )
 }
 
-function Label({ children }: { children: React.ReactNode }) {
-  return <p className="text-[0.65rem] font-semibold uppercase tracking-widest text-muted-foreground/60">{children}</p>
+function SentenceLine({ text, onListen, listenLabel }: { text: string; onListen: () => void; listenLabel: string }) {
+  return (
+    <div className="flex items-start gap-3">
+      <p className="flex-1 text-[23px] font-bold leading-snug tracking-tight">{text}</p>
+      <button
+        onClick={onListen}
+        aria-label={listenLabel}
+        className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full border border-border bg-card text-primary transition-colors hover:bg-accent"
+      >
+        <Volume2 className="h-5 w-5" />
+      </button>
+    </div>
+  )
 }

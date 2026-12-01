@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useUser } from '@/hooks/use-user'
 import { useT } from '@/hooks/use-t'
 import { cacheGet, cacheKey, cacheSet } from '@/lib/client-cache'
-import { getCurrentFocus, type CurrentFocus, type FocusArea } from '@/lib/focus'
+import { getCurrentFocus, splitExample, type CurrentFocus } from '@/lib/focus'
 
 type Focus = CurrentFocus | null
 
@@ -59,12 +59,4 @@ export function FocusCard() {
       </ul>
     </section>
   )
-}
-
-/** The wrong and the right form: from `mistake`, or from an older "wrong → right" example */
-function splitExample(area: FocusArea): { wrong: string | null; right: string } {
-  if (area.mistake?.trim()) return { wrong: area.mistake.trim(), right: area.example.trim() }
-  const parts = area.example.split(/\s*(?:→|->)\s*/)
-  if (parts.length === 2 && parts[0] && parts[1]) return { wrong: parts[0].trim(), right: parts[1].trim() }
-  return { wrong: null, right: area.example.trim() }
 }

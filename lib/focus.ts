@@ -29,3 +29,11 @@ export async function getCurrentFocus(supabase: SupabaseClient, userId: string, 
   candidates.sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
   return candidates[0] ?? null
 }
+
+/** The wrong and the right form: from `mistake`, or from an older "wrong → right" example */
+export function splitExample(area: Pick<FocusArea, 'example' | 'mistake'>): { wrong: string | null; right: string } {
+  if (area.mistake?.trim()) return { wrong: area.mistake.trim(), right: area.example.trim() }
+  const parts = area.example.split(/\s*(?:→|->)\s*/)
+  if (parts.length === 2 && parts[0] && parts[1]) return { wrong: parts[0].trim(), right: parts[1].trim() }
+  return { wrong: null, right: area.example.trim() }
+}
