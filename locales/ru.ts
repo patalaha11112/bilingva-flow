@@ -122,6 +122,12 @@ export const ru = {
   },
 
   settings: {
+    groupLearning: 'Учёба',
+    groupApp: 'Приложение',
+    groupAccount: 'Аккаунт',
+    learningRow: 'Изучаю',
+    levelRowHint: 'Тест уровня или выбрать вручную',
+    resetHint: 'Спросим ещё раз перед удалением',
     title: 'Настройки',
     interfaceLanguage: 'Язык интерфейса',
     learningLanguage: 'Язык',

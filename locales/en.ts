@@ -111,6 +111,12 @@ export const en: Messages = {
   },
 
   settings: {
+    groupLearning: 'Learning',
+    groupApp: 'App',
+    groupAccount: 'Account',
+    learningRow: 'Learning',
+    levelRowHint: 'Level test or choose yourself',
+    resetHint: 'We will ask again before deleting',
     title: 'Settings',
     interfaceLanguage: 'Interface language',
     learningLanguage: 'Language',

@@ -111,6 +111,12 @@ export const es: Messages = {
   },
 
   settings: {
+    groupLearning: 'Aprendizaje',
+    groupApp: 'Aplicación',
+    groupAccount: 'Cuenta',
+    learningRow: 'Aprendo',
+    levelRowHint: 'Prueba de nivel o elegir a mano',
+    resetHint: 'Te preguntaremos otra vez antes de borrar',
     title: 'Ajustes',
     interfaceLanguage: 'Idioma de la interfaz',
     learningLanguage: 'Idioma',

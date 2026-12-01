@@ -3,10 +3,11 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { ChevronRight, ClipboardCheck, LogOut, Sun, Moon } from 'lucide-react'
+import { ChevronRight, ClipboardCheck, Globe, LogOut, Moon, RotateCcw } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
 import { useUser } from '@/hooks/use-user'
 import { useT } from '@/hooks/use-t'
+import { useShownLevel } from '@/hooks/use-home-extras'
 import { LEVELS } from '@/core/constants'
 import { Button } from '@/components/ui/button'
 import {
@@ -38,6 +39,10 @@ export default function SettingsPage() {
   const router = useRouter()
   const { profile, interfaceLang: lang, learningLang, level, updateProfile, updateLevel, setActiveLanguage, isLoading, refetch } = useUser()
   const { t } = useT()
+  const shownLevel = useShownLevel()
+  // One picker open at a time, right under its row
+  const [openRow, setOpenRow] = useState<'learning' | 'level' | 'interface' | null>(null)
+  const toggleRow = (row: 'learning' | 'level' | 'interface') => setOpenRow(r => (r === row ? null : row))
 
   const [isDark, setIsDark] = useState(false)
   const [mounted, setMounted] = useState(false)
@@ -108,144 +113,177 @@ export default function SettingsPage() {
     <>
       <PageHeader title={t.settings.title} back />
 
-      <div className="mx-auto max-w-lg px-4 py-6 space-y-4">
+      <div className="mx-auto max-w-lg px-4 pt-2 pb-8">
 
-        {/* Interface Language */}
-        <section className="rounded-2xl bg-card shadow-sm p-4 space-y-3">
-          <p className="text-sm font-medium">{t.settings.interfaceLanguage}</p>
-          <div className="flex flex-wrap gap-2">
-            {INTERFACE_LANG_CODES.map((value) => (
-              <OptionChip
-                key={value}
-                selected={lang === value}
-                onClick={() => updateProfile({ interface_language: value })}
-              >
-                <span>{INTERFACE_LANGUAGES[value].flag}</span>
-                <span>{INTERFACE_LANGUAGES[value].nativeName}</span>
-              </OptionChip>
-            ))}
-          </div>
-        </section>
-
-        {/* Learning Language */}
-        <section className="rounded-2xl bg-card shadow-sm p-4 space-y-3">
-          <p className="text-sm font-medium">{t.settings.learningLanguage}</p>
-          <div className="flex flex-wrap gap-2">
-            {LEARNING_CHOICES.map((choice) => {
-              const current = choice.codes.includes(learningLang)
-              return (
-                <OptionChip
-                  key={choice.id}
-                  selected={openFamily ? openFamily.id === choice.id : current}
-                  onClick={() => {
-                    if (choice.codes.length > 1) setOpenFamily(current ? null : choice)
-                    else switchLanguage(choice.codes[0])
-                  }}
-                >
-                  <span>{choice.flag}</span>
-                  <span>{choice.name[lang]}</span>
-                </OptionChip>
-              )
-            })}
-          </div>
-          {(() => {
-            // Variants of the chosen (or just opened) language
-            const family = openFamily ?? LEARNING_CHOICES.find((c) => c.codes.length > 1 && c.codes.includes(learningLang))
-            if (!family) return null
-            return (
-              <div className="space-y-2 rounded-xl bg-muted/50 p-3">
-                <p className="text-xs font-medium text-muted-foreground">{t.welcome.variantTitle}</p>
-                <div className="flex flex-wrap gap-2">
-                  {family.codes.map((code) => (
+        {/* LEARNING */}
+        <GroupTitle>{t.settings.groupLearning}</GroupTitle>
+        <section className="overflow-hidden rounded-2xl border border-border bg-card">
+          <Row
+            icon={<span className="text-xl leading-none">{getLearningLanguage(learningLang).flag}</span>}
+            label={t.settings.learningRow}
+            value={getLearningLanguage(learningLang).name[lang]}
+            open={openRow === 'learning'}
+            onClick={() => toggleRow('learning')}
+          />
+          {openRow === 'learning' && (
+            <div className="space-y-3 px-4 pb-4">
+              <div className="flex flex-wrap gap-2">
+                {LEARNING_CHOICES.map((choice) => {
+                  const current = choice.codes.includes(learningLang)
+                  return (
                     <OptionChip
-                      key={code}
-                      selected={!openFamily && learningLang === code}
-                      onClick={() => switchLanguage(code)}
+                      key={choice.id}
+                      selected={openFamily ? openFamily.id === choice.id : current}
+                      onClick={() => {
+                        if (choice.codes.length > 1) setOpenFamily(current ? null : choice)
+                        else switchLanguage(choice.codes[0])
+                      }}
                     >
-                      <span>{LEARNING_LANGUAGES[code].flag}</span>
-                      <span>{getLearningLanguage(code).variant?.label[lang]}</span>
+                      <span>{choice.flag}</span>
+                      <span>{choice.name[lang]}</span>
                     </OptionChip>
-                  ))}
-                </div>
+                  )
+                })}
               </div>
-            )
-          })()}
-          {langFailed && <p className="text-xs text-destructive">{t.common.saveFailed}</p>}
+              {(() => {
+                // Variants of the chosen (or just opened) language
+                const family = openFamily ?? LEARNING_CHOICES.find((c) => c.codes.length > 1 && c.codes.includes(learningLang))
+                if (!family) return null
+                return (
+                  <div className="space-y-2 rounded-xl bg-muted/60 p-3">
+                    <p className="text-xs font-medium text-muted-foreground">{t.welcome.variantTitle}</p>
+                    <div className="flex flex-wrap gap-2">
+                      {family.codes.map((code) => (
+                        <OptionChip
+                          key={code}
+                          selected={!openFamily && learningLang === code}
+                          onClick={() => switchLanguage(code)}
+                        >
+                          <span>{LEARNING_LANGUAGES[code].flag}</span>
+                          <span>{getLearningLanguage(code).variant?.label[lang]}</span>
+                        </OptionChip>
+                      ))}
+                    </div>
+                  </div>
+                )
+              })()}
+              {langFailed && <p className="text-xs text-destructive">{t.common.saveFailed}</p>}
+            </div>
+          )}
+
+          <Row
+            divider
+            icon={<span className="flex h-[26px] w-[26px] items-center justify-center rounded-lg bg-primary/12 text-[11px] font-bold text-primary">{level}</span>}
+            label={t.settings.level}
+            hint={t.settings.levelRowHint}
+            value={<span className="font-semibold text-primary">{shownLevel}</span>}
+            open={openRow === 'level'}
+            onClick={() => toggleRow('level')}
+          />
+          {openRow === 'level' && (
+            <div className="space-y-3 px-4 pb-4">
+              <Link
+                href={`/level-test?language=${learningLang}`}
+                className="flex items-center gap-3 rounded-xl border border-primary/25 bg-primary/5 px-3 py-3 transition-colors hover:bg-primary/10"
+              >
+                <ClipboardCheck className="h-5 w-5 flex-shrink-0 text-primary" />
+                <span className="flex-1">
+                  <span className="block text-sm font-semibold">{t.settings.levelTest}</span>
+                  <span className="block text-xs text-muted-foreground">{t.settings.levelTestHint}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 text-primary" />
+              </Link>
+              <div className="grid grid-cols-3 gap-2">
+                {LEVELS.map((lvl) => (
+                  <LevelChip
+                    key={lvl}
+                    level={lvl}
+                    description={t.levels[lvl]}
+                    selected={level === lvl}
+                    onClick={() => updateLevel(learningLang, lvl)}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
         </section>
 
-        {/* Level */}
-        <section className="rounded-2xl bg-card shadow-sm p-4 space-y-3">
-          <p className="text-sm font-medium">{t.settings.level}</p>
-          <div className="grid grid-cols-3 gap-2">
-            {LEVELS.map((lvl) => (
-              <LevelChip
-                key={lvl}
-                level={lvl}
-                description={t.levels[lvl]}
-                selected={level === lvl}
-                onClick={() => updateLevel(learningLang, lvl)}
-              />
-            ))}
-          </div>
-          <Link
-            href={`/level-test?language=${learningLang}`}
-            className="flex items-center gap-3 rounded-xl border border-primary/25 bg-primary/5 px-3 py-3 transition-colors hover:bg-primary/10"
-          >
-            <ClipboardCheck className="h-5 w-5 flex-shrink-0 text-primary" />
-            <span className="flex-1">
-              <span className="block text-sm font-medium">{t.settings.levelTest}</span>
-              <span className="block text-xs text-muted-foreground">{t.settings.levelTestHint}</span>
-            </span>
-            <ChevronRight className="h-4 w-4 text-primary" />
-          </Link>
-        </section>
-
-        {/* About me */}
+        {/* ABOUT ME */}
+        <GroupTitle>{t.settings.aboutMe}</GroupTitle>
         <AboutMe
           key={profile?.id}
           initial={profile?.about_me ?? ''}
           onSave={(text) => updateProfile({ about_me: text.trim() || null })}
         />
 
-        {/* Theme */}
-        <section className="rounded-2xl bg-card shadow-sm p-4 space-y-3">
-          <p className="text-sm font-medium">{t.settings.theme}</p>
-          {mounted ? (
-            <div className="flex gap-2">
-              <OptionChip selected={!isDark} onClick={() => applyTheme(false)}>
-                <Sun className="h-4 w-4" />
-                <span>{t.settings.themeLight}</span>
-              </OptionChip>
-              <OptionChip selected={isDark} onClick={() => applyTheme(true)}>
-                <Moon className="h-4 w-4" />
-                <span>{t.settings.themeDark}</span>
-              </OptionChip>
-            </div>
-          ) : (
-            <div className="flex gap-2">
-              <div className="h-11 flex-1 rounded-xl bg-muted animate-pulse" />
-              <div className="h-11 flex-1 rounded-xl bg-muted animate-pulse" />
+        {/* APP */}
+        <GroupTitle>{t.settings.groupApp}</GroupTitle>
+        <section className="overflow-hidden rounded-2xl border border-border bg-card">
+          <Row
+            icon={<Globe className="h-[22px] w-[22px] text-muted-foreground" />}
+            label={t.settings.interfaceLanguage}
+            value={INTERFACE_LANGUAGES[lang].nativeName}
+            open={openRow === 'interface'}
+            onClick={() => toggleRow('interface')}
+          />
+          {openRow === 'interface' && (
+            <div className="flex flex-wrap gap-2 px-4 pb-4">
+              {INTERFACE_LANG_CODES.map((value) => (
+                <OptionChip
+                  key={value}
+                  selected={lang === value}
+                  onClick={() => updateProfile({ interface_language: value })}
+                >
+                  <span>{INTERFACE_LANGUAGES[value].flag}</span>
+                  <span>{INTERFACE_LANGUAGES[value].nativeName}</span>
+                </OptionChip>
+              ))}
             </div>
           )}
+          <div className="flex min-h-16 items-center gap-3 border-t border-border/60 px-4">
+            <Moon className="h-[22px] w-[22px] text-muted-foreground" />
+            <span className="flex-1 text-base">{t.settings.theme}</span>
+            {mounted ? (
+              <div role="group" aria-label={t.settings.theme} className="flex rounded-[10px] bg-muted p-[3px]">
+                {[false, true].map((dark) => (
+                  <button
+                    key={String(dark)}
+                    aria-pressed={isDark === dark}
+                    onClick={() => applyTheme(dark)}
+                    className={cn(
+                      'h-9 rounded-lg px-3.5 text-sm transition-colors',
+                      isDark === dark ? 'bg-card font-semibold shadow-sm' : 'font-medium text-muted-foreground'
+                    )}
+                  >
+                    {dark ? t.settings.themeDark : t.settings.themeLight}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="h-[42px] w-40 animate-pulse rounded-[10px] bg-muted" />
+            )}
+          </div>
         </section>
 
-        {/* Logout */}
-        <button
-          onClick={handleLogout}
-          className="w-full flex items-center justify-center gap-2 rounded-2xl border border-border bg-card shadow-sm px-4 py-3.5 text-sm font-medium text-muted-foreground hover:text-foreground hover:border-border/70 transition-all active:scale-[0.98]"
-        >
-          <LogOut className="h-4 w-4" />
-          {t.settings.logout}
-        </button>
-
-        {/* Reset progress */}
-        <section className="rounded-2xl bg-card shadow-sm p-4 space-y-3 border border-destructive/25">
-          <p className="text-sm font-medium text-destructive">{t.settings.resetProgress}</p>
+        {/* ACCOUNT */}
+        <GroupTitle>{t.settings.groupAccount}</GroupTitle>
+        <section className="overflow-hidden rounded-2xl border border-border bg-card">
+          <button onClick={handleLogout} className="flex min-h-14 w-full items-center gap-3 px-4 text-left text-base transition-colors hover:bg-accent/60">
+            <LogOut className="h-[22px] w-[22px] text-muted-foreground" />
+            {t.settings.logout}
+          </button>
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="destructive" className="w-full" disabled={resetting}>
-                {resetting ? t.common.loading : t.settings.reset}
-              </Button>
+              <button
+                disabled={resetting}
+                className="flex min-h-16 w-full items-center gap-3 border-t border-border/60 px-4 py-2.5 text-left text-destructive transition-colors hover:bg-destructive/5 disabled:opacity-50"
+              >
+                <RotateCcw className="h-[22px] w-[22px]" />
+                <span>
+                  <span className="block text-base font-medium">{resetting ? t.common.loading : t.settings.resetProgress}</span>
+                  <span className="block text-[13px] text-muted-foreground">{t.settings.resetHint}</span>
+                </span>
+              </button>
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>
@@ -257,16 +295,53 @@ export default function SettingsPage() {
               <AlertDialogFooter>
                 <AlertDialogCancel>{t.common.cancel}</AlertDialogCancel>
                 <AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={handleReset}>
-                  {t.common.confirm}
+                  {t.settings.reset}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
-          {resetError && <p className="text-sm text-destructive">{t.common.error}</p>}
         </section>
+        {resetError && <p className="mt-2 text-sm text-destructive">{t.common.error}</p>}
 
       </div>
     </>
+  )
+}
+
+// ─────────────────────────────────────────────
+// Rows
+// ─────────────────────────────────────────────
+
+function GroupTitle({ children }: { children: React.ReactNode }) {
+  return <h2 className="mx-2 mt-5 mb-1.5 text-[13px] font-semibold text-muted-foreground first:mt-2">{children}</h2>
+}
+
+function Row({ icon, label, hint, value, open, onClick, divider }: {
+  icon: React.ReactNode
+  label: string
+  hint?: string
+  value: React.ReactNode
+  open: boolean
+  onClick: () => void
+  divider?: boolean
+}) {
+  return (
+    <button
+      onClick={onClick}
+      aria-expanded={open}
+      className={cn(
+        'flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-accent/60',
+        divider && 'border-t border-border/60'
+      )}
+    >
+      <span className="flex w-[26px] justify-center">{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-base">{label}</span>
+        {hint && <span className="block text-[13px] text-muted-foreground">{hint}</span>}
+      </span>
+      <span className="text-[15px] text-muted-foreground">{value}</span>
+      <ChevronRight className={cn('h-[18px] w-[18px] text-muted-foreground/70 transition-transform', open && 'rotate-90')} />
+    </button>
   )
 }
 
@@ -347,25 +422,23 @@ function AboutMe({ initial, onSave }: { initial: string; onSave: (text: string) 
   }
 
   return (
-    <section className="rounded-2xl bg-card shadow-sm p-4 space-y-3">
-      <div>
-        <p className="text-sm font-medium">{t.settings.aboutMe}</p>
-        <p className="mt-0.5 text-xs leading-relaxed text-muted-foreground">{t.settings.aboutMeHint}</p>
-      </div>
+    <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
+      <p className="text-sm leading-relaxed text-foreground/80">{t.settings.aboutMeHint}</p>
       <textarea
         value={text}
         onChange={(e) => { setText(e.target.value); setState('idle') }}
         placeholder={t.settings.aboutMePlaceholder}
         rows={5}
         maxLength={2000}
-        className="w-full resize-y rounded-xl border border-border bg-background px-3 py-2.5 text-sm leading-relaxed outline-none focus:border-primary"
+        aria-label={t.settings.aboutMe}
+        className="w-full resize-y rounded-xl border border-border bg-background px-3.5 py-3 text-base leading-relaxed outline-none focus:ring-2 focus:ring-primary/30"
       />
       <div className="flex items-center gap-2">
-        <Button size="sm" disabled={!changed || state === 'saving'} onClick={() => save(text)}>
+        <Button disabled={!changed || state === 'saving'} onClick={() => save(text)}>
           {t.settings.save}
         </Button>
         {text && (
-          <Button size="sm" variant="ghost" disabled={state === 'saving'} onClick={() => { setText(''); save('') }}>
+          <Button variant="ghost" disabled={state === 'saving'} onClick={() => { setText(''); save('') }}>
             {t.settings.clear}
           </Button>
         )}
