@@ -6,7 +6,7 @@ import { checkPlacementTranslation, placementsLastDay } from '@/lib/server/place
 
 export const maxDuration = 60
 
-/** Level test, step 2: is one translation right by its meaning? */
+/** Level test, step 2: how much of the meaning one translation got */
 export async function POST(request: NextRequest) {
   try {
     const supabase = await createClient()
@@ -22,14 +22,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Daily limit reached', code: 'limit_reached' }, { status: 429 })
     }
 
-    const understood = await checkPlacementTranslation({
+    const verdict = await checkPlacementTranslation({
       language: body.language,
       interfaceLanguage: body.interface_language,
       id: body.id,
       text: body.text,
     })
-    if (understood === null) return NextResponse.json({ error: 'Not found' }, { status: 404 })
-    return NextResponse.json({ understood })
+    if (verdict === null) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+    return NextResponse.json({ verdict })
   } catch (err) {
     console.error('[placement] check error:', err)
     return NextResponse.json({ error: 'Check failed', code: 'ai_failed' }, { status: 502 })

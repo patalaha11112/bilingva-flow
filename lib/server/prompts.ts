@@ -411,18 +411,23 @@ export const WEEKLY_REPORT_SCHEMA = {
 // Level test (placement)
 // ─────────────────────────────────────────────
 
-const SUBLEVEL_GUIDE: Record<string, string> = {
-  'A1': '4–7 very common words, present tense.',
-  'A1+': 'a short sentence with a common verb in past or future, or two simple facts joined by "and".',
-  'A2': 'one simple clause or two joined by "and/but/because", everyday words, past or future.',
-  'A2+': 'an everyday situation with a time clause or a comparison, a few less common everyday words.',
-  'B1': 'an everyday situation, one subordinate clause, common phrasal verbs or set phrases.',
-  'B1+': 'opinions and reasons, relative clauses, conditionals of real situations, 12–18 words.',
-  'B2': 'what one reads in a news article or a blog: abstract topics, opinions, conditionals, passive, 12–20 words.',
-  'B2+': 'a denser article sentence: hypothetical conditionals, nuance of attitude, less frequent but standard vocabulary.',
-  'C1': 'a natural sentence from a quality magazine or a book: some idiomatic or less frequent words, nuance, complex syntax.',
-  'C1+': 'literary or essay style: idioms, implied meaning, inversion or long embedded clauses.',
-  'C2': 'how an educated native speaker writes: idioms, subtle meaning, rich vocabulary — natural, never archaic, obscure or a tongue-twister.',
+const LEVEL_GUIDE: Record<string, string> = {
+  A1: '4–7 very common words, present tense.',
+  A2: 'one simple clause or two joined by "and/but/because", everyday words, past or future.',
+  B1: 'an everyday situation, one subordinate clause, common phrasal verbs or set phrases.',
+  B2: 'what one reads in a news article or a blog: abstract topics, opinions, conditionals, passive, 12–20 words.',
+  C1: 'a natural sentence from a quality magazine or a book: some idiomatic or less frequent words, nuance, complex syntax.',
+  C2: 'how an educated native speaker writes: idioms, subtle meaning, rich vocabulary — natural, never archaic, obscure or a tongue-twister.',
+}
+
+/** "B1-" = the easy end of B1, "B1+" = the hard end, approaching B2 */
+function pointGuide(point: string) {
+  const level = point.slice(0, 2)
+  const sign = point.slice(2)
+  const base = LEVEL_GUIDE[level]
+  if (sign === '-') return `the EASY end of ${level} (a learner who has just reached ${level} reads it): ${base}`
+  if (sign === '+') return `the HARD end of ${level}, close to the next level: ${base}`
+  return `a typical ${level} sentence: ${base}`
 }
 
 export function placementItemsPrompt({
@@ -447,13 +452,13 @@ export function placementItemsPrompt({
   return `You are an experienced ${langName} examiner (CEFR). Create sentences for an adaptive placement test for a learner whose native language is ${uiLang}.
 ${task}
 
-Sublevels ("+" = a strong learner of that level, halfway to the next one):
-${sublevels.map((l) => `- ${l}: ${SUBLEVEL_GUIDE[l]}`).join('\n')}
-Each sentence must be TYPICAL of its sublevel — what a learner at that level reads comfortably — not the hardest possible example.
-Each sublevel must be clearly harder than the one before. The ${copies} sentences of a sublevel must be equally hard but on different topics and with different grammar,
+Points of the scale ("-" = the easy end of a level, "+" = the hard end, close to the next level):
+${sublevels.map((l) => `- ${l}: ${pointGuide(l)}`).join('\n')}
+Each sentence must fit its point — what a learner at that point reads comfortably — not the hardest possible example.
+Each point must be a little harder than the one before. The ${copies} sentences of a point must be equally hard but on different topics and with different grammar,
 so that any of them can be given. Everyday, neutral topics (no names of real people, no politics). All sentences different.
 
-Give exactly ${copies} items for each sublevel (copy 0…${copies - 1}), ${copies * sublevels.length} in total. For each:
+Give exactly ${copies} items for each point (copy 0…${copies - 1}), ${copies * sublevels.length} in total. For each:
 - sentence_text: the sentence in ${langName}.
 - meaning: a natural translation of its meaning into ${uiLang}.
 ${kind === 'understand'
@@ -497,23 +502,25 @@ export function placementCheckPrompt(input: {
   const langName = getLearningLanguage(input.language).prompt.name
   const uiLang = getInterfaceLanguage(input.interfaceLanguage).promptName
   return `A ${langName} learner translated a sentence into ${uiLang}, their native language, to show they understand it.
-Decide only one thing: did they understand the MEANING? This is not a translation exam — be generous.
+Decide only how much of the MEANING they understood. This is not a translation exam — be generous.
 
 Sentence (${langName}): "${input.sentence}"
 Reference meaning (${uiLang}): "${input.reference}"
 Student's translation: "${input.attempt}"
 
-understood = true when the main meaning is there. All of these are still true: typos and spelling or grammar mistakes in ${uiLang},
-other word order, synonyms, looser or simpler wording, a word-for-word or clumsy translation, a missed or slightly wrong minor detail
-(an adjective, an adverb, a tense nuance, singular/plural), the translation written in another language the student knows.
-understood = false only when the main idea is lost or clearly different (who does what, negation, the key fact, cause or condition reversed),
-when most of the sentence is missing, or when the answer is unrelated, a guess from one or two words, or a copy of the sentence.`
+verdict:
+- "full": the main meaning is there. All of these are still "full": typos and spelling or grammar mistakes in ${uiLang},
+  other word order, synonyms, looser or simpler wording, a word-for-word or clumsy translation, a missed or slightly wrong minor detail
+  (an adjective, an adverb, a tense nuance, singular/plural), the translation written in another language the student knows.
+- "partial": the student clearly got part of the meaning, but an important part is missing or wrong.
+- "none": the main idea is lost or clearly different (who does what, negation, the key fact, cause or condition reversed),
+  or the answer is unrelated, a guess from one or two words, or a copy of the sentence.`
 }
 
 export const PLACEMENT_CHECK_SCHEMA = {
   type: 'object',
-  properties: { understood: { type: 'boolean' } },
-  required: ['understood'],
+  properties: { verdict: { type: 'string', enum: ['full', 'partial', 'none'] } },
+  required: ['verdict'],
 }
 
 export interface PlacementInput {
@@ -522,7 +529,7 @@ export interface PlacementInput {
   /** Step 1 in the order asked; share = the part of the sentence the student says they understood */
   understanding: { sublevel: string; sentence: string; meaning: string; share: number }[]
   /** Step 2 in the order asked; attempt null = "I don't know" */
-  translations: { sublevel: string; sentence: string; reference: string; attempt: string | null; right: boolean }[]
+  translations: { sublevel: string; sentence: string; reference: string; attempt: string | null; verdict: 'full' | 'partial' | 'none' }[]
   /** Already computed from steps 1 and 2 by the app */
   understandingSublevel: string
   /** null = "I can't write yet" */
@@ -539,7 +546,7 @@ export function placementPrompt(input: PlacementInput): string {
     .map((u) => `- [${u.sublevel}] "${u.sentence}" (means: "${u.meaning}") — student says they understood ${Math.round(u.share * 100)}%`)
     .join('\n') || '(none)'
   const translations = input.translations
-    .map((t) => `- [${t.sublevel}] "${t.sentence}" (means: "${t.reference}") — ${t.attempt ? `student: "${t.attempt}" — ${t.right ? 'meaning understood' : 'meaning missed'}` : "said: I don't know"}`)
+    .map((t) => `- [${t.sublevel}] "${t.sentence}" (means: "${t.reference}") — ${t.attempt ? `student: "${t.attempt}" — meaning understood: ${t.verdict}` : "said: I don't know"}`)
     .join('\n') || '(skipped)'
 
   return `You are a warm, friendly ${langName} teacher meeting a new student. The student's native language is ${uiLang}.
@@ -563,7 +570,6 @@ ${input.essay ? `"${input.essay}"` : '(the student said they cannot write yet)'}
   Judge what the student manages to express: grammar range, connectors, vocabulary, and whether a reader understands them. Errors are normal for learners;
   a text that gets ideas across with varied structures despite mistakes is B1–B2, a fluent natural text is B2 or higher even on everyday topics.
   If there is no text, give A1 (it is ignored).
-- confidence: "high" when steps 1 and 2 agree and the text fits, "medium" usually, "low" when they are far apart or there is little to go on.
 - comment: 2–3 warm, encouraging sentences on what the student showed (refer to what they understood, translated and wrote). No school-like criticism.
 - strengths: 1–3 things the student already does well, each with a short example of the student's own correct text or an understood sentence. Empty if there is nothing.
 - focus_areas: 2–3 most useful next steps for a ${input.understandingSublevel} student, using the missed sentences and the text. For each: title (short), why (one encouraging sentence), example (a correct ${langName} example), prompt_hint (in English, a short description of the pattern for generating practice material).
@@ -579,7 +585,6 @@ export const PLACEMENT_SCHEMA = {
   type: 'object',
   properties: {
     writing_level: { type: 'string', enum: ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] },
-    confidence: { type: 'string', enum: ['low', 'medium', 'high'] },
     comment: { type: 'string' },
     strengths: {
       type: 'array',
@@ -604,5 +609,5 @@ export const PLACEMENT_SCHEMA = {
     },
     about_me: { type: 'string' },
   },
-  required: ['writing_level', 'confidence', 'comment', 'strengths', 'focus_areas', 'about_me'],
+  required: ['writing_level', 'comment', 'strengths', 'focus_areas', 'about_me'],
 }

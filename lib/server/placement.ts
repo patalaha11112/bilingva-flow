@@ -6,23 +6,23 @@ import { sanitizePromptText } from '@/lib/server/access'
 import { LEVELS } from '@/core/constants'
 import type { InterfaceLang, LearningLang, Level } from '@/types/database'
 import type { PlacementResult, PlacementTest } from '@/types/placement'
-import { SUBLEVELS, SUBLEVEL_COPIES, combineSteps, combineSublevels, isUnderstood, ladderStep, sublevelToLevel, type Sublevel } from '@/core/placement-ladder'
+import { POINTS, SUBLEVEL_COPIES, VERDICT_SHARE, estimate, partsShare, pointToLevel, withWriting, type Evidence, type Sublevel, type TranslationVerdict } from '@/core/placement-ladder'
 
 // ============================================
 // Level test. The sentence bank (placement_items) is shared content, built by
 // the AI once per language pair and kept. Steps 1 (mark the parts you understand) and 2
-// (translate) are adaptive ladders over sublevels (core/placement-ladder.ts)
-// and count the same; the essay moves the level by one sublevel at most. Results are written with the service role.
+// (translate) form one adaptive test over 17 points A1−…C2 (core/placement-ladder.ts);
+// the essay moves the level by one point at most. Results are written with the service role.
 // ============================================
 
 /**
- * Sentences are kept with variant = BANK + copy * 2 + plus, so a sublevel fits
- * the table (level A2 + plus = A2+). kind 'understand' (step 1): parts = the
+ * Sentences are kept with variant = BANK + copy * 3 + sign (0 = minus, 1 = plain,
+ * 2 = plus), so a point fits the table (level A2 + sign 2 = A2+). kind 'understand' (step 1): parts = the
  * chunks to tap, [{text, translation}], only the text is sent. kind 'translate' (step 2):
  * translation = the reference, never sent to the page. Rows of older banks
  * (variants below BANK) are ignored; the new bank is built on the next test.
  */
-const BANK = 30
+const BANK = 40
 
 type Kind = 'understand' | 'translate'
 
@@ -38,8 +38,8 @@ type ItemRow = {
 
 const ITEM_FIELDS = 'id, kind, level, variant, sentence_text, translation, parts'
 
-const subOf = (row: ItemRow) => LEVELS.indexOf(row.level) * 2 + ((row.variant - BANK) % 2)
-const copyOf = (row: ItemRow) => Math.floor((row.variant - BANK) / 2)
+const subOf = (row: ItemRow) => LEVELS.indexOf(row.level) * 3 + ((row.variant - BANK) % 3)
+const copyOf = (row: ItemRow) => Math.floor((row.variant - BANK) / 3)
 const chunksOf = (row: ItemRow) =>
   (Array.isArray(row.parts) ? row.parts : []).filter((p): p is { text: string; translation: string } => typeof p?.text === 'string' && !!p.text.trim())
 
@@ -51,14 +51,15 @@ async function loadItems(language: LearningLang, interfaceLanguage: InterfaceLan
     .eq('interface_language', interfaceLanguage)
     .gte('variant', BANK)
   return ((data ?? []) as ItemRow[])
-    .filter((r) => SUBLEVELS[subOf(r)] && copyOf(r) < SUBLEVEL_COPIES)
+    .filter((r) => POINTS[subOf(r)] && copyOf(r) < SUBLEVEL_COPIES)
     .filter((r) => r.kind === 'translate' || chunksOf(r).length >= 2)
 }
 
-/** The bank is built in four parts (kind × easy/hard half) so each AI answer stays small */
+/** The bank is built in six parts (kind × A, B, C) so each AI answer stays small */
 const PARTS: { kind: Kind; subs: number[] }[] = (['understand', 'translate'] as const).flatMap((kind) => [
   { kind, subs: [0, 1, 2, 3, 4, 5] },
-  { kind, subs: [6, 7, 8, 9, 10] },
+  { kind, subs: [6, 7, 8, 9, 10, 11] },
+  { kind, subs: [12, 13, 14, 15, 16] },
 ])
 
 const hasPart = (items: ItemRow[], part: (typeof PARTS)[number]) =>
@@ -71,19 +72,19 @@ type GeneratedItem = { sublevel: string; copy: number; sentence_text: string; me
 async function buildPart(language: LearningLang, interfaceLanguage: InterfaceLang, part: (typeof PARTS)[number]) {
   const generated = await generateJson<GeneratedItem[]>(
     AI_MODELS.placementItems,
-    placementItemsPrompt({ language, interfaceLanguage, kind: part.kind, sublevels: part.subs.map((s) => SUBLEVELS[s]), copies: SUBLEVEL_COPIES }),
-    placementItemsSchema(part.kind, part.subs.map((s) => SUBLEVELS[s]), SUBLEVEL_COPIES)
+    placementItemsPrompt({ language, interfaceLanguage, kind: part.kind, sublevels: part.subs.map((s) => POINTS[s]), copies: SUBLEVEL_COPIES }),
+    placementItemsSchema(part.kind, part.subs.map((s) => POINTS[s]), SUBLEVEL_COPIES)
   )
   const rows = generated
     .filter((g) => g.sentence_text?.trim() && g.meaning?.trim() && g.copy >= 0 && g.copy < SUBLEVEL_COPIES)
-    .map((g) => ({ ...g, sub: SUBLEVELS.indexOf(g.sublevel as Sublevel), chunks: (g.parts ?? []).filter((p) => p?.text?.trim()).map((p) => ({ text: p.text.trim(), translation: p.translation?.trim() ?? '' })) }))
+    .map((g) => ({ ...g, sub: POINTS.indexOf(g.sublevel as Sublevel), chunks: (g.parts ?? []).filter((p) => p?.text?.trim()).map((p) => ({ text: p.text.trim(), translation: p.translation?.trim() ?? '' })) }))
     .filter((g) => part.subs.includes(g.sub) && (part.kind === 'translate' || g.chunks.length >= 2))
     .map((g) => ({
       language,
       interface_language: interfaceLanguage,
       kind: part.kind,
-      level: sublevelToLevel(g.sub),
-      variant: BANK + g.copy * 2 + (g.sub % 2),
+      level: pointToLevel(g.sub),
+      variant: BANK + g.copy * 3 + (g.sub % 3),
       sentence_text: g.sentence_text.trim(),
       translation: g.meaning.trim(),
       parts: part.kind === 'understand' ? g.chunks : [],
@@ -119,19 +120,19 @@ export async function getPlacementTest(opts: { language: LearningLang; interface
   const of = (kind: Kind, sub: number) => shuffle(rows.filter((r) => r.kind === kind && subOf(r) === sub))
 
   return {
-    understand: SUBLEVELS.map((_, sub) => of('understand', sub)
+    understand: POINTS.map((_, sub) => of('understand', sub)
       .map((r) => ({ id: r.id, sub, sentence_text: r.sentence_text, parts: chunksOf(r).map((p) => p.text) }))),
-    translate: SUBLEVELS.map((_, sub) => of('translate', sub).map((r) => ({ id: r.id, sub, sentence_text: r.sentence_text }))),
+    translate: POINTS.map((_, sub) => of('translate', sub).map((r) => ({ id: r.id, sub, sentence_text: r.sentence_text }))),
   }
 }
 
-/** Step 2: did the student get the meaning of a translation sentence? */
+/** Step 2: how much of the meaning did a translation get? */
 export async function checkPlacementTranslation(opts: {
   language: LearningLang
   interfaceLanguage: InterfaceLang
   id: string
   text: string
-}): Promise<boolean | null> {
+}): Promise<TranslationVerdict | null> {
   const { data } = await createAdminClient()
     .from('placement_items')
     .select(ITEM_FIELDS)
@@ -140,7 +141,7 @@ export async function checkPlacementTranslation(opts: {
     .maybeSingle()
   const item = data as ItemRow | null
   if (!item) return null
-  const verdict = await generateJson<{ understood: boolean }>(
+  const verdict = await generateJson<{ verdict: TranslationVerdict }>(
     AI_MODELS.placement,
     placementCheckPrompt({
       language: opts.language,
@@ -151,7 +152,7 @@ export async function checkPlacementTranslation(opts: {
     }),
     PLACEMENT_CHECK_SCHEMA
   )
-  return !!verdict.understood
+  return verdict.verdict in VERDICT_SHARE ? verdict.verdict : 'none'
 }
 
 /** Grades a finished test, keeps the result and the revised "about me" */
@@ -163,8 +164,8 @@ export async function gradePlacement(
     interfaceLanguage: InterfaceLang
     /** Step 1 in the order asked: how many parts the student marked as understood */
     answers: { id: string; understood: number; total: number }[]
-    /** Step 2 in the order asked; text null = "I don't know"; right = the check's verdict */
-    translations: { id: string; text: string | null; right: boolean }[]
+    /** Step 2 in the order asked; text null = "I don't know"; verdict = the check's */
+    translations: { id: string; text: string | null; verdict: TranslationVerdict }[]
     essay: string | null
   }
 ): Promise<PlacementResult> {
@@ -178,45 +179,44 @@ export async function gradePlacement(
 
   const asked = opts.answers.flatMap((a) => {
     const item = items.get(a.id)
-    return item?.kind === 'understand' ? [{ item, understood: a.understood, total: a.total, right: isUnderstood(a.understood, a.total) }] : []
+    return item?.kind === 'understand' ? [{ item, understood: a.understood, total: a.total, share: partsShare(a.understood, a.total) }] : []
   })
   const translated = opts.translations.flatMap((t) => {
     const item = items.get(t.id)
-    return item?.kind === 'translate' ? [{ item, text: t.text, right: !!t.text && t.right }] : []
+    return item?.kind === 'translate' ? [{ item, text: t.text, verdict: t.text ? t.verdict : 'none' as TranslationVerdict }] : []
   })
 
-  const ladderResult = (results: boolean[], start?: number) => {
-    const step = ladderStep(results, start)
-    // An unfinished ladder (should not happen): the level it was checking, minus one
-    return step.done ? step.sub : Math.max(0, step.sub - 1)
+  // Both steps feed one estimate; each sentence counts the same
+  const understandEvidence: Evidence[] = asked.map((a) => ({ point: subOf(a.item), share: a.share }))
+  const translateEvidence: Evidence[] = translated.map((t) => ({ point: subOf(t.item), share: VERDICT_SHARE[t.verdict] }))
+  const both = estimate([...understandEvidence, ...translateEvidence])
+  const byStep = {
+    understand: estimate(understandEvidence).sublevel,
+    translate: translateEvidence.length ? estimate(translateEvidence).sublevel : null,
   }
-  const understandSub = ladderResult(asked.map((a) => a.right))
-  // Step 2 starts where step 1 ended; skipped = counts as step 1
-  const translateSub = translated.length ? ladderResult(translated.map((t) => t.right), understandSub) : understandSub
-  const understandingSub = combineSteps(understandSub, translateSub)
 
   const { data: profile } = await supabase.from('user_profiles').select('about_me').eq('id', userId).maybeSingle()
   const aboutMe = (profile?.about_me as string | null)?.trim() || null
 
-  const graded = await generateJson<Omit<PlacementResult, 'level' | 'sublevel' | 'understanding_level' | 'understanding_sublevel' | 'steps'>>(
+  const graded = await generateJson<Omit<PlacementResult, 'level' | 'sublevel' | 'understanding_level' | 'understanding_sublevel' | 'steps' | 'confidence'>>(
     AI_MODELS.placement,
     placementPrompt({
       language,
       interfaceLanguage,
       understanding: asked.map((a) => ({
-        sublevel: SUBLEVELS[subOf(a.item)],
+        sublevel: POINTS[subOf(a.item)],
         sentence: a.item.sentence_text,
         meaning: a.item.translation,
         share: a.total ? a.understood / a.total : 0,
       })),
       translations: translated.map((t) => ({
-        sublevel: SUBLEVELS[subOf(t.item)],
+        sublevel: POINTS[subOf(t.item)],
         sentence: t.item.sentence_text,
         reference: t.item.translation,
         attempt: t.text,
-        right: t.right,
+        verdict: t.verdict,
       })),
-      understandingSublevel: SUBLEVELS[understandingSub],
+      understandingSublevel: both.sublevel,
       essay: opts.essay,
       aboutMe,
     }),
@@ -225,15 +225,16 @@ export async function gradePlacement(
 
   const about = graded.about_me?.trim().slice(0, 2000) || aboutMe || ''
   const writing: Level | null = opts.essay ? graded.writing_level : null
-  const finalSub = combineSublevels(understandingSub, writing)
+  const finalPoint = withWriting(both.point, writing)
   const final: PlacementResult = {
     ...graded,
     writing_level: writing,
-    understanding_level: sublevelToLevel(understandingSub),
-    understanding_sublevel: SUBLEVELS[understandingSub],
-    steps: { understand: SUBLEVELS[understandSub], translate: SUBLEVELS[translateSub] },
-    level: sublevelToLevel(finalSub),
-    sublevel: SUBLEVELS[finalSub],
+    confidence: both.confidence,
+    understanding_level: both.level,
+    understanding_sublevel: both.sublevel,
+    steps: byStep,
+    level: pointToLevel(finalPoint),
+    sublevel: POINTS[finalPoint],
     about_me: about,
   }
 
@@ -247,8 +248,8 @@ export async function gradePlacement(
     result: {
       ...final,
       answers: {
-        understand: asked.map((a) => ({ id: a.item.id, sublevel: SUBLEVELS[subOf(a.item)], understood: a.understood, total: a.total, right: a.right })),
-        translate: translated.map((t) => ({ id: t.item.id, sublevel: SUBLEVELS[subOf(t.item)], text: t.text, right: t.right })),
+        understand: asked.map((a) => ({ id: a.item.id, sublevel: POINTS[subOf(a.item)], understood: a.understood, total: a.total })),
+        translate: translated.map((t) => ({ id: t.item.id, sublevel: POINTS[subOf(t.item)], text: t.text, verdict: t.verdict })),
         essay: opts.essay,
       },
     },

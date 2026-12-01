@@ -13,15 +13,15 @@ import { LevelList } from '@/components/level-list'
 import type { LearningLang, Level } from '@/types/database'
 import type { PlacementResult, PlacementTest } from '@/types/placement'
 import { AiProgress, AiStepText } from '@/components/ai-progress'
-import { isUnderstood, ladderStep } from '@/core/placement-ladder'
+import { STEP_TRANSLATE, STEP_UNDERSTAND, VERDICT_SHARE, nextStep, partsShare, type Evidence, type TranslationVerdict } from '@/core/placement-ladder'
 
 type Phase = 'intro' | 'loading' | 'understand' | 'translate' | 'essay' | 'analyzing' | 'result' | 'error'
 
-/** Usual number of sentences in a step, for the progress bar */
-const TYPICAL_ANSWERS = { understand: 6, translate: 4 }
+/** B1- → B1− (a real minus sign) */
+const shownLevel = (sublevel: string) => sublevel.replace('-', '−')
 
-type Answer = { id: string; sub: number; understood: number; total: number; right: boolean }
-type Translation = { id: string; sub: number; text: string | null; right: boolean }
+type Answer = { id: string; sub: number; understood: number; total: number }
+type Translation = { id: string; sub: number; text: string | null; verdict: TranslationVerdict }
 
 export default function LevelTestPage() {
   return (
@@ -46,10 +46,10 @@ function LevelTest() {
   const [errorText, setErrorText] = useState('')
   const [test, setTest] = useState<PlacementTest | null>(null)
 
-  // Step 1: answers in the order asked; the ladder picks the next sublevel
+  // Step 1: answers in the order asked; the adaptive test picks the next point
   const [answers, setAnswers] = useState<Answer[]>([])
   const [selected, setSelected] = useState<Set<number>>(new Set())
-  // Step 2: the same ladder, starting where step 1 ended
+  // Step 2: the same test continues
   const [translations, setTranslations] = useState<Translation[]>([])
   const [draft, setDraft] = useState('')
   const [checking, setChecking] = useState(false)
@@ -85,42 +85,44 @@ function LevelTest() {
     }
   }
 
-  const understandStep = ladderStep(answers.map((a) => a.right))
-  const translateStart = understandStep.done ? understandStep.sub : undefined
+  const understandEvidence: Evidence[] = answers.map((a) => ({ point: a.sub, share: partsShare(a.understood, a.total) }))
+  const translateEvidence: Evidence[] = translations.map((t) => ({ point: t.sub, share: VERDICT_SHARE[t.verdict] }))
+  const evidence = [...understandEvidence, ...translateEvidence]
 
-  /** The next unused sentence of a sublevel */
-  const pick = <T,>(lists: T[][], sub: number, used: { sub: number }[]) => {
-    const list = lists[sub] ?? []
-    const n = used.filter((a) => a.sub === sub).length
+  /** The next unused sentence of a point */
+  const pick = <T,>(lists: T[][], point: number, used: { sub: number }[]) => {
+    const list = lists[point] ?? []
+    const n = used.filter((a) => a.sub === point).length
     return list.length ? list[n % list.length] : null
   }
 
   const currentUnderstand = () => {
-    if (!test || understandStep.done) return null
-    return pick(test.understand, understandStep.sub, answers)
+    if (!test) return null
+    const step = nextStep(understandEvidence, answers.length, STEP_UNDERSTAND)
+    return step.done ? null : pick(test.understand, step.point, answers)
   }
 
   const currentTranslate = () => {
-    if (!test || translateStart === undefined) return null
-    const step = ladderStep(translations.map((t) => t.right), translateStart)
-    return step.done ? null : pick(test.translate, step.sub, translations)
+    if (!test) return null
+    const step = nextStep(evidence, translations.length, STEP_TRANSLATE)
+    return step.done ? null : pick(test.translate, step.point, translations)
   }
 
   const answer = (understood: number) => {
     const item = currentUnderstand()
     if (!item) return
-    const total = item.parts.length
-    const next = [...answers, { id: item.id, sub: item.sub, understood, total, right: isUnderstood(understood, total) }]
+    const next = [...answers, { id: item.id, sub: item.sub, understood, total: item.parts.length }]
     setAnswers(next)
     setSelected(new Set())
-    if (ladderStep(next.map((a) => a.right)).done) setPhase('translate')
+    const nextEvidence = next.map((a) => ({ point: a.sub, share: partsShare(a.understood, a.total) }))
+    if (nextStep(nextEvidence, next.length, STEP_UNDERSTAND).done) setPhase('translate')
   }
 
   /** Step 2: text null = "I don't know"; a translation is checked by the AI right away */
   const answerTranslate = async (text: string | null) => {
     const item = currentTranslate()
-    if (!item || translateStart === undefined) return
-    let right = false
+    if (!item) return
+    let verdict: TranslationVerdict = 'none'
     if (text) {
       setChecking(true)
       setErrorText('')
@@ -135,7 +137,7 @@ function LevelTest() {
           const errors = ui.errors as Record<string, string>
           throw new Error((err.code && errors[err.code]) || ui.errors.generic)
         }
-        right = ((await res.json()) as { understood: boolean }).understood
+        verdict = ((await res.json()) as { verdict: TranslationVerdict }).verdict
       } catch (err) {
         setErrorText(err instanceof Error ? err.message : ui.errors.generic)
         setChecking(false)
@@ -144,10 +146,11 @@ function LevelTest() {
       setChecking(false)
     }
     setErrorText('')
-    const next = [...translations, { id: item.id, sub: item.sub, text, right }]
+    const next = [...translations, { id: item.id, sub: item.sub, text, verdict }]
     setTranslations(next)
     setDraft('')
-    if (ladderStep(next.map((t) => t.right), translateStart).done) setPhase('essay')
+    const nextEvidence = [...understandEvidence, ...next.map((t) => ({ point: t.sub, share: VERDICT_SHARE[t.verdict] }))]
+    if (nextStep(nextEvidence, next.length, STEP_TRANSLATE).done) setPhase('essay')
   }
 
   const submit = async (withEssay: boolean) => {
@@ -161,7 +164,7 @@ function LevelTest() {
           language,
           interface_language: interfaceLang,
           answers: answers.map(({ id, understood, total }) => ({ id, understood, total })),
-          translations: translations.map(({ id, text, right }) => ({ id, text, right })),
+          translations: translations.map(({ id, text, verdict }) => ({ id, text, verdict })),
           essay: withEssay ? essay.trim() || null : null,
         }),
       })
@@ -239,7 +242,7 @@ function LevelTest() {
     if (!item) return null
     const allSelected = selected.size === item.parts.length
     return (
-      <Screen onBack={exit} backLabel={ui.exit} step={1} progress={Math.min(answers.length / TYPICAL_ANSWERS.understand, 0.95)}>
+      <Screen onBack={exit} backLabel={ui.exit} step={1} progress={Math.min(answers.length / STEP_UNDERSTAND.max, 0.95)}>
         <StepTitle step={ui.step(1)} title={ui.understandTitle} hint={ui.understandHint} />
         <div key={item.id} className="space-y-4 rounded-2xl bg-card p-5 shadow-sm animate-in fade-in duration-300">
           <div className="flex items-start justify-between gap-3">
@@ -302,7 +305,7 @@ function LevelTest() {
     const item = currentTranslate()
     if (!item) return null
     return (
-      <Screen onBack={exit} backLabel={ui.exit} step={2} progress={Math.min(translations.length / TYPICAL_ANSWERS.translate, 0.95)}>
+      <Screen onBack={exit} backLabel={ui.exit} step={2} progress={Math.min(translations.length / STEP_TRANSLATE.max, 0.95)}>
         <StepTitle step={ui.step(2)} title={ui.translateTitle} hint={ui.translateHint} />
         <div key={item.id} className="space-y-3 rounded-2xl bg-card p-5 shadow-sm animate-in fade-in duration-300">
           <div className="flex items-start justify-between gap-3">
@@ -381,13 +384,13 @@ function LevelTest() {
     <div className="mx-auto max-w-lg space-y-4 px-4 py-8">
       <section className="space-y-3 rounded-2xl bg-card p-5 text-center shadow-sm">
         <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">{ui.resultTitle}</p>
-        <p className="text-5xl font-black tracking-tight text-primary">{result.sublevel ?? result.level}</p>
+        <p className="text-5xl font-black tracking-tight text-primary">{shownLevel(result.sublevel ?? result.level)}</p>
         <p className="text-sm font-medium">{t.levels[result.level]}</p>
         {result.sublevel && result.sublevel !== result.level && (
           <p className="text-xs text-muted-foreground">{ui.materialFor(result.level)}</p>
         )}
-        {result.steps && (
-          <p className="text-xs text-muted-foreground">{ui.stepsLine(result.steps.understand, result.steps.translate)}</p>
+        {result.steps?.translate && (
+          <p className="text-xs text-muted-foreground">{ui.stepsLine(shownLevel(result.steps.understand), shownLevel(result.steps.translate))}</p>
         )}
         <p className="text-sm leading-relaxed text-foreground/80">{result.comment}</p>
         {result.confidence === 'low' && <p className="text-xs text-muted-foreground">{ui.lowConfidence}</p>}

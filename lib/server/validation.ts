@@ -120,11 +120,11 @@ export const PlacementBody = z.object({
     understood: z.number().int().min(0).max(20),
     total: z.number().int().min(1).max(20),
   })).max(30),
-  /** Step 2 in the order asked; text null = "I don't know"; right = the check's verdict */
+  /** Step 2 in the order asked; text null = "I don't know"; verdict = the check's */
   translations: z.array(z.object({
     id: z.string().uuid(),
     text: z.string().trim().max(1000).nullable().transform((v) => v || null),
-    right: z.boolean(),
+    verdict: z.enum(['full', 'partial', 'none']),
   })).max(30),
   /** null = "I can't write yet" */
   essay: z.string().trim().max(5000).nullable().transform((v) => v || null),

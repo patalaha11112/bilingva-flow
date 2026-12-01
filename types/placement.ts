@@ -6,7 +6,7 @@ import type { Sublevel } from '@/core/placement-ladder'
 /** Step 1: the student marks the parts of the sentence they understand */
 export interface PlacementItem {
   id: string
-  /** Index in SUBLEVELS */
+  /** Index in POINTS (A1−…C2) */
   sub: number
   sentence_text: string
   /** Chunks to tap; their translations are not sent */
@@ -32,10 +32,10 @@ export interface PlacementResult {
   /** Final level with its plus, e.g. "B1+" */
   sublevel: Sublevel
   understanding_level: Level
-  /** Understanding from both steps, which count the same */
+  /** From steps 1 and 2 together; each sentence counts the same */
   understanding_sublevel: Sublevel
   /** What each step showed */
-  steps: { understand: Sublevel; translate: Sublevel }
+  steps: { understand: Sublevel; translate: Sublevel | null }
   /** null when the essay was skipped */
   writing_level: Level | null
   confidence: 'low' | 'medium' | 'high'
