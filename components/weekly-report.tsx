@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ChevronRight, Sparkles, Target } from 'lucide-react'
+import { CalendarDays, ChevronRight, Sparkles, Target } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useT } from '@/hooks/use-t'
 import { useUser } from '@/hooks/use-user'
@@ -73,24 +73,31 @@ export function WeeklyReportCard() {
   if (loading || !latest) return null
   const r = latest.report
 
+  // Too little work last week: one quiet line instead of a card
+  if (!r) {
+    return (
+      <section className="flex items-start gap-3 rounded-2xl bg-muted/70 px-4 py-3.5">
+        <CalendarDays className="mt-0.5 h-5 w-5 flex-shrink-0 text-muted-foreground" />
+        <div className="space-y-0.5">
+          <h2 className="text-sm font-semibold">{t.report.title} · {weekRange(locale, latest.week_start)}</h2>
+          <p className="text-[13px] leading-relaxed text-muted-foreground">{t.report.insufficient}</p>
+        </div>
+      </section>
+    )
+  }
+
   return (
-    <section className="rounded-2xl bg-card p-4 shadow-sm space-y-3">
+    <section className="rounded-2xl border border-border bg-card p-5 space-y-3">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-medium text-muted-foreground">{t.report.title}</h2>
+          <h2 className="text-[17px] font-semibold">{t.report.title}</h2>
           <p className="text-xs text-muted-foreground/70">{weekRange(locale, latest.week_start)}</p>
         </div>
         {latest.level_estimate && <LevelBadge level={latest.level_estimate} />}
       </div>
 
-      {r ? (
-        <>
-          <p className="text-sm font-medium leading-snug">{r.headline}</p>
-          <LevelSuggestion report={latest} onAnswered={markAnswered} />
-        </>
-      ) : (
-        <p className="text-sm text-muted-foreground">{t.report.insufficient}</p>
-      )}
+      <p className="text-sm font-medium leading-snug">{r.headline}</p>
+      <LevelSuggestion report={latest} onAnswered={markAnswered} />
 
       <Link href="/report" className="flex items-center gap-0.5 text-xs font-medium text-primary w-fit">
         {t.report.details} <ChevronRight className="h-3.5 w-3.5" />

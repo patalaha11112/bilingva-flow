@@ -10,31 +10,12 @@ interface WeekProgressProps {
 }
 
 export function WeekProgress({ activity }: WeekProgressProps) {
-  const { t, locale } = useT()
+  const { locale } = useT()
   const dayLabels = weekdaysShort(locale)
   return (
-    <div className="space-y-3">
-      {/* Legend */}
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-medium text-muted-foreground">{t.home.thisWeek}</h3>
-        <div className="flex items-center gap-3 text-xs text-muted-foreground">
-          <div className="flex items-center gap-1.5">
-            <div className="h-2 w-2 rounded-full bg-[var(--ring-blue)]" />
-            <span>{t.home.legend.sentences}</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <div className="h-2 w-2 rounded-full bg-[var(--ring-green)]" />
-            <span>{t.home.legend.backT}</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <div className="h-2 w-2 rounded-full bg-[var(--ring-orange)]" />
-            <span>{t.home.legend.essay}</span>
-          </div>
-        </div>
-      </div>
-
+    <div>
       {/* Rings */}
-      <div className="flex items-center justify-between gap-1">
+      <div className="flex items-center justify-between gap-0.5">
         {activity.map((day, index) => {
           const dayLabel = dayLabels[index]
           return (
@@ -107,12 +88,32 @@ function DayRing({ day }: { day: WeekActivity }) {
       />
       <circle
         cx={center} cy={center} r={innerRadius}
-        fill="none" stroke="var(--ring-orange)" strokeWidth={strokeWidth}
+        fill="none" stroke="var(--ring-purple)" strokeWidth={strokeWidth}
         strokeLinecap="round"
         strokeDasharray={circ(innerRadius)}
         strokeDashoffset={essayFill ? 0 : circ(innerRadius)}
         className="transition-all duration-700 ease-out delay-200"
       />
     </svg>
+  )
+}
+
+/** Which ring is which */
+export function WeekLegend() {
+  const { t } = useT()
+  const items = [
+    { color: 'var(--ring-blue)', label: t.home.legend.sentences },
+    { color: 'var(--ring-green)', label: t.home.legend.backT },
+    { color: 'var(--ring-purple)', label: t.home.legend.essay },
+  ]
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      {items.map((i) => (
+        <span key={i.label} className="flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full" style={{ background: i.color }} />
+          {i.label}
+        </span>
+      ))}
+    </div>
   )
 }

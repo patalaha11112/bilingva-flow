@@ -6,7 +6,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 // previous focus. Used by the home card and by the AI prompts (server).
 // ============================================
 
-export type FocusArea = { title: string; why: string; example: string; prompt_hint: string }
+/** `mistake`: the wrong form the student used (older rows don't have it; some put "wrong → right" in `example`) */
+export type FocusArea = { title: string; why: string; example: string; mistake?: string; prompt_hint: string }
 export type CurrentFocus = { source: 'test' | 'report'; created_at: string; areas: FocusArea[] }
 
 /** Rows of each kind checked for focus areas (a few "too little work" weeks in a row) */

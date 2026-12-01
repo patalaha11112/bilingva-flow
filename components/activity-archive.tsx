@@ -18,9 +18,11 @@ interface DayActivity {
 
 interface ActivityArchiveProps {
   userId: string
+  /** Text for the button; without it the button is an icon */
+  label?: string
 }
 
-export function ActivityArchive({ userId }: ActivityArchiveProps) {
+export function ActivityArchive({ userId, label }: ActivityArchiveProps) {
   const { t, locale } = useT()
   const { learningLang } = useUser()
   const [open, setOpen] = useState(false)
@@ -61,9 +63,11 @@ export function ActivityArchive({ userId }: ActivityArchiveProps) {
       {/* Archive button */}
       <button
         onClick={() => setOpen(true)}
-        className="flex h-8 w-8 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+        className={label
+          ? 'h-9 rounded-lg px-1 text-[13px] font-medium text-primary hover:underline'
+          : 'flex h-8 w-8 items-center justify-center rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition-colors'}
       >
-        <Archive className="h-4 w-4" />
+        {label ?? <Archive className="h-4 w-4" />}
       </button>
 
       {/* Backdrop */}
@@ -192,7 +196,7 @@ export function ActivityArchive({ userId }: ActivityArchiveProps) {
               done={selectedDay.back_translation_done}
             />
             <DayDetailRow
-              icon={<PenLine className="h-4 w-4 text-[var(--ring-orange)]" />}
+              icon={<PenLine className="h-4 w-4 text-[var(--ring-purple)]" />}
               label={t.activity.essay}
               done={selectedDay.essay_done}
             />
@@ -225,7 +229,7 @@ function MiniRing({ day }: { day: DayActivity }) {
       <circle cx={center} cy={center} r={r3} fill="none" stroke="currentColor" strokeWidth={stroke} className="text-muted/40" />
       {ring1 && <circle cx={center} cy={center} r={r1} fill="none" stroke="var(--ring-blue)" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c(r1)} strokeDashoffset={0} />}
       {ring2 && <circle cx={center} cy={center} r={r2} fill="none" stroke="var(--ring-green)" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c(r2)} strokeDashoffset={0} />}
-      {ring3 && <circle cx={center} cy={center} r={r3} fill="none" stroke="var(--ring-orange)" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c(r3)} strokeDashoffset={0} />}
+      {ring3 && <circle cx={center} cy={center} r={r3} fill="none" stroke="var(--ring-purple)" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c(r3)} strokeDashoffset={0} />}
     </svg>
   )
 }

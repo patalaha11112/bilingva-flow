@@ -29,6 +29,7 @@
   --ring-blue: oklch(0.6 0.2 250);
   --ring-green: oklch(0.7 0.2 145);
   --ring-orange: oklch(0.75 0.18 55);
+  --ring-purple: oklch(0.56 0.2 295);   /* essays: kept apart from the amber accent */
 
   --radius: 0.75rem;
 }
@@ -59,6 +60,7 @@
   --ring-blue: oklch(0.65 0.22 250);
   --ring-green: oklch(0.75 0.22 145);
   --ring-orange: oklch(0.80 0.19 55);
+  --ring-purple: oklch(0.70 0.17 295);
 }
 
 @theme inline {
@@ -86,6 +88,7 @@
   --color-ring-blue: var(--ring-blue);
   --color-ring-green: var(--ring-green);
   --color-ring-orange: var(--ring-orange);
+  --color-ring-purple: var(--ring-purple);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);

@@ -1,12 +1,12 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Target } from 'lucide-react'
+import { Check, X } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useUser } from '@/hooks/use-user'
 import { useT } from '@/hooks/use-t'
 import { cacheGet, cacheKey, cacheSet } from '@/lib/client-cache'
-import { getCurrentFocus, type CurrentFocus } from '@/lib/focus'
+import { getCurrentFocus, type CurrentFocus, type FocusArea } from '@/lib/focus'
 
 type Focus = CurrentFocus | null
 
@@ -30,22 +30,41 @@ export function FocusCard() {
   const ui = t.home.focus
 
   return (
-    <section className="rounded-2xl border border-primary/20 bg-card p-4 shadow-sm space-y-3">
+    <section className="rounded-2xl border border-border bg-card p-5 space-y-3">
       <div>
-        <h2 className="text-sm font-medium text-muted-foreground">{ui.title}</h2>
-        <p className="text-xs text-muted-foreground/70">{focus.source === 'test' ? ui.fromTest : ui.fromReport}</p>
+        <h2 className="text-[17px] font-semibold">{ui.title}</h2>
+        <p className="text-[13px] text-muted-foreground">{focus.source === 'test' ? ui.fromTest : ui.fromReport} · {ui.hint.toLowerCase()}</p>
       </div>
-      <ul className="space-y-2.5">
-        {focus.areas.map((a) => (
-          <li key={a.title} className="space-y-0.5">
-            <p className="flex items-center gap-1.5 text-sm font-semibold text-primary">
-              <Target className="h-3.5 w-3.5 flex-shrink-0" /> {a.title}
-            </p>
-            <p className="text-xs italic text-muted-foreground">{a.example}</p>
-          </li>
-        ))}
+      <ul>
+        {focus.areas.map((a) => {
+          const { wrong, right } = splitExample(a)
+          return (
+            <li key={a.title} className="space-y-1.5 border-t border-border/60 py-3 last:pb-0">
+              <p className="text-[15px] font-semibold">{a.title}</p>
+              {wrong && (
+                <p className="flex items-start gap-2 text-sm text-muted-foreground">
+                  <X className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-red-600 dark:text-red-400" strokeWidth={2.6} />
+                  <span className="line-through decoration-red-600/70">{wrong}</span>
+                </p>
+              )}
+              {right && (
+                <p className="flex items-start gap-2 text-sm font-medium">
+                  <Check className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-green-700 dark:text-green-400" strokeWidth={2.8} />
+                  <span>{right}</span>
+                </p>
+              )}
+            </li>
+          )
+        })}
       </ul>
-      <p className="text-xs text-muted-foreground">{ui.hint}</p>
     </section>
   )
+}
+
+/** The wrong and the right form: from `mistake`, or from an older "wrong → right" example */
+function splitExample(area: FocusArea): { wrong: string | null; right: string } {
+  if (area.mistake?.trim()) return { wrong: area.mistake.trim(), right: area.example.trim() }
+  const parts = area.example.split(/\s*(?:→|->)\s*/)
+  if (parts.length === 2 && parts[0] && parts[1]) return { wrong: parts[0].trim(), right: parts[1].trim() }
+  return { wrong: null, right: area.example.trim() }
 }

@@ -2,14 +2,15 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { BookA, ChevronRight, Lightbulb } from 'lucide-react'
+import { BookA, ChevronDown, Flame, Lightbulb, Settings, TrendingUp } from 'lucide-react'
 import Link from 'next/link'
 import { useUser } from '@/hooks/use-user'
-import { WeekProgress } from '@/components/week-progress'
+import { WeekLegend, WeekProgress } from '@/components/week-progress'
 import { useT } from '@/hooks/use-t'
 import { getLearningLanguage } from '@/lib/languages'
+import { plural } from '@/lib/format'
+import { useShownLevel, useStreak } from '@/hooks/use-home-extras'
 import { Skeleton } from '@/components/ui/skeleton'
-import { HomeTopSection } from '@/components/home-top-section'
 import { ActivityArchive } from '@/components/activity-archive'
 import { TodayPlan } from '@/components/today-plan'
 import { WeeklyReportCard } from '@/components/weekly-report'
@@ -17,8 +18,10 @@ import { FocusCard } from '@/components/focus-card'
 
 export default function Home() {
   const router = useRouter()
-  const { user, profile, interfaceLang: lang, learningLang, level, stats, weekActivity, isLoading, error, refetch } = useUser()
-  const { t } = useT()
+  const { user, profile, interfaceLang: lang, learningLang, level, weekActivity, isLoading, error, refetch } = useUser()
+  const { t, locale } = useT()
+  const shownLevel = useShownLevel()
+  const streak = useStreak()
   const [tip, setTip] = useState<string | null>(null)
 
   useEffect(() => {
@@ -51,62 +54,90 @@ export default function Home() {
     )
   }
 
-  return (
-    <div className="mx-auto max-w-lg space-y-5 px-4 py-6">
+  const language = getLearningLanguage(learningLang)
 
-      <HomeTopSection
-        learningLang={learningLang}
-        level={level}
-        stats={stats}
-      />
+  return (
+    <div className="mx-auto max-w-lg space-y-3 px-4 pb-6">
+
+      {/* Top bar: language and level are one control */}
+      <header className="flex items-center justify-between pt-3.5 pb-1">
+        <Link
+          href="/settings"
+          aria-label={t.home.switchLanguage}
+          className="flex h-11 items-center gap-2.5 rounded-full border border-border bg-card pl-2.5 pr-3.5 transition-colors hover:bg-accent"
+        >
+          <span className="text-xl leading-none" aria-hidden="true">{language.flag}</span>
+          <span className="text-[15px] font-semibold">{language.name[lang]}</span>
+          <span className="rounded-md bg-primary/12 px-1.5 py-0.5 text-[13px] font-semibold text-primary">{shownLevel}</span>
+          <ChevronDown className="h-4 w-4 text-muted-foreground" />
+        </Link>
+        <Link
+          href="/settings"
+          aria-label={t.settings.title}
+          className="flex h-11 w-11 items-center justify-center rounded-xl transition-colors hover:bg-accent"
+        >
+          <Settings className="h-[22px] w-[22px]" />
+        </Link>
+      </header>
 
       <TodayPlan />
+
+      {/* Week */}
+      <section className="rounded-2xl border border-border bg-card px-4 pt-4 pb-2 space-y-3">
+        <div className="flex items-center justify-between px-1">
+          <h2 className="text-[17px] font-semibold">{t.home.week}</h2>
+          {streak >= 2 && (
+            <span className="flex items-center gap-1.5 text-sm font-semibold text-primary">
+              <Flame className="h-4 w-4" /> {plural(locale, streak, t.home.streak)}
+            </span>
+          )}
+        </div>
+        <WeekProgress activity={weekActivity} />
+        <div className="flex items-center justify-between gap-2 px-1">
+          <WeekLegend />
+          <ActivityArchive userId={profile.id} label={t.home.pastWeeks} />
+        </div>
+      </section>
 
       <FocusCard />
 
       <WeeklyReportCard />
 
+      {/* Useful */}
+      <div className="grid grid-cols-2 gap-3">
+        {language.hasAlphabet && (
+          <Tile href="/alphabet" icon={<BookA className="h-[22px] w-[22px]" />} title={t.home.alphabetTitle} hint={t.home.alphabetSubtitle} />
+        )}
+        <Tile
+          href="/level-test"
+          icon={<TrendingUp className="h-[22px] w-[22px]" />}
+          title={t.home.levelTest}
+          hint={t.home.levelTestNow(shownLevel)}
+        />
+      </div>
 
-      {/* Week rings */}
-      <section className="rounded-2xl bg-card p-4 shadow-sm">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-medium text-muted-foreground">
-            {t.home.weekActivity}
-          </h2>
-          <ActivityArchive userId={profile.id} />
-        </div>
-        <WeekProgress activity={weekActivity} />
-      </section>
-
-      {/* Alphabet */}
-      {getLearningLanguage(learningLang).hasAlphabet && (
-        <Link
-          href="/alphabet"
-          className="flex items-center gap-3 rounded-2xl bg-card p-4 shadow-sm transition-colors hover:bg-accent active:scale-[0.99]"
-        >
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <BookA className="h-5 w-5" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold">{t.home.alphabetTitle}</p>
-            <p className="text-xs text-muted-foreground">{t.home.alphabetSubtitle}</p>
-          </div>
-          <ChevronRight className="h-4 w-4 text-muted-foreground" />
-        </Link>
-      )}
-
-      {/* Tip of the day */}
+      {/* Tip of the day: quiet */}
       {tip && (
-        <section className="rounded-2xl bg-card p-4 shadow-sm space-y-2">
-          <div className="flex items-center gap-2">
-            <Lightbulb className="h-4 w-4 text-yellow-500" />
-            <h2 className="text-sm font-medium text-muted-foreground">{t.home.tipOfDay}</h2>
-          </div>
-          <p className="text-sm leading-relaxed text-foreground/80">{tip}</p>
-        </section>
+        <p className="flex gap-2.5 px-1 pt-1 text-[13px] leading-relaxed text-muted-foreground">
+          <Lightbulb className="mt-0.5 h-4 w-4 flex-shrink-0 text-primary" />
+          <span><b className="font-semibold text-foreground">{t.home.tipOfDay}</b> {tip}</span>
+        </p>
       )}
 
     </div>
+  )
+}
+
+function Tile({ href, icon, title, hint }: { href: string; icon: React.ReactNode; title: string; hint: string }) {
+  return (
+    <Link
+      href={href}
+      className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3.5 transition-colors hover:bg-accent active:scale-[0.99]"
+    >
+      <span className="text-primary">{icon}</span>
+      <span className="text-[15px] font-semibold">{title}</span>
+      <span className="text-[13px] text-muted-foreground">{hint}</span>
+    </Link>
   )
 }
 
@@ -116,20 +147,14 @@ export default function Home() {
 
 function HomeSkeletons() {
   return (
-    <div className="mx-auto max-w-lg space-y-5 px-4 py-6">
-      <div className="flex gap-3">
-        <Skeleton className="flex-1 h-20 rounded-2xl" />
-        <Skeleton className="flex-1 h-20 rounded-2xl" />
+    <div className="mx-auto max-w-lg space-y-3 px-4 pb-6 pt-3.5">
+      <div className="flex items-center justify-between">
+        <Skeleton className="h-11 w-48 rounded-full" />
+        <Skeleton className="h-11 w-11 rounded-xl" />
       </div>
-      <div className="grid grid-cols-4 gap-2">
-        {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-20 rounded-2xl" />)}
-      </div>
+      <Skeleton className="h-72 rounded-2xl" />
+      <Skeleton className="h-36 rounded-2xl" />
       <Skeleton className="h-40 rounded-2xl" />
-      <div className="space-y-3">
-        <Skeleton className="h-4 w-24 rounded" />
-        {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16 rounded-2xl" />)}
-      </div>
-      <Skeleton className="h-12 rounded-xl" />
     </div>
   )
 }
