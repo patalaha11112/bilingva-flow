@@ -15,7 +15,10 @@ import { GoogleGenAI, ThinkingLevel } from '@google/genai'
 // available on the current (free) tier.
 // ============================================
 
-const FALLBACK_MODEL = 'gemini-2.5-flash-lite'
+// Tried in order when the primary fails. On the free tier every model has its
+// own daily limit (20 requests on 2026-12-01), so a chain of models multiplies
+// what the app can do in a day. Better models first.
+const FALLBACK_MODELS = ['gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite']
 
 export const AI_MODELS = {
   sentences: process.env.GEMINI_MODEL_SENTENCES || 'gemini-4-hydrogen',
@@ -52,30 +55,43 @@ async function callModel(model: string, prompt: string, schema: object): Promise
   return res.text ?? ''
 }
 
-/** Runs a prompt and returns the JSON response, shaped by `schema`; falls back to a lighter model on failure */
-const isOverloaded = (err: unknown) => /\b(503|429)\b|UNAVAILABLE|RESOURCE_EXHAUSTED/.test(String(err instanceof Error ? err.message : err))
+const message = (err: unknown) => String(err instanceof Error ? err.message : err)
+const isOverloaded = (err: unknown) => /\b(503|429)\b|UNAVAILABLE|RESOURCE_EXHAUSTED/.test(message(err))
+/** The model's daily limit is used up: retrying it is pointless until tomorrow */
+const isOutForToday = (err: unknown) => /PerDay|per day/i.test(message(err))
 
+/** Runs a prompt and returns the JSON response, shaped by `schema`; falls back to other models on failure */
 export async function generateJson<T>(
   model: string,
   prompt: string,
   schema: object,
-  /** false: fail instead of using the lighter model (for tasks where quality matters more than speed) */
+  /** false: fail instead of using other models (for tasks where quality matters more than speed) */
   { fallback = true }: { fallback?: boolean } = {}
 ): Promise<T> {
+  const run = async (m: string) => JSON.parse(await callModel(m, prompt, schema)) as T
+  let err: unknown
   try {
-    return JSON.parse(await callModel(model, prompt, schema)) as T
-  } catch (err) {
-    // Overload spikes are usually brief: one retry of the primary before falling back
-    if (isOverloaded(err)) {
-      await new Promise((r) => setTimeout(r, 2_000))
-      try {
-        return JSON.parse(await callModel(model, prompt, schema)) as T
-      } catch (retryErr) {
-        err = retryErr
-      }
-    }
-    if (!fallback || model === FALLBACK_MODEL) throw err
-    console.error(`[ai] ${model} failed, falling back to ${FALLBACK_MODEL}:`, err instanceof Error ? err.message : err)
-    return JSON.parse(await callModel(FALLBACK_MODEL, prompt, schema)) as T
+    return await run(model)
+  } catch (e) {
+    err = e
   }
+  // Overload spikes are usually brief: one retry of the primary before falling back
+  if (isOverloaded(err) && !isOutForToday(err)) {
+    await new Promise((r) => setTimeout(r, 2_000))
+    try {
+      return await run(model)
+    } catch (e) {
+      err = e
+    }
+  }
+  if (!fallback) throw err
+  for (const next of FALLBACK_MODELS.filter((m) => m !== model)) {
+    console.error(`[ai] ${model} failed, trying ${next}:`, message(err).slice(0, 300))
+    try {
+      return await run(next)
+    } catch (e) {
+      err = e
+    }
+  }
+  throw err
 }
