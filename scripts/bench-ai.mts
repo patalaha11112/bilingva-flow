@@ -18,13 +18,13 @@ await Promise.all(models.map(async (model) => {
         ...(thinking ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } } : {}) },
     })
     let res, note = ''
-    try { res = await call(true) } catch (e: any) { note = 'no-thinkingLevel; '; res = await call(false) }
+    try { res = await call(true) } catch { note = 'no-thinkingLevel; '; res = await call(false) }
     const data = JSON.parse(res.text ?? '')
     const u = res.usageMetadata
     out[model] = data
     writeFileSync(process.env.OUT ?? 'bench-ai.json', JSON.stringify(out, null, 1))
-    console.log(`${model.padEnd(24)} ${((Date.now() - t0) / 1000).toFixed(1)}s  sentences=${data.length} parts=${data.map((s: any) => s.parts.length).join('/')}  in=${u?.promptTokenCount} out=${u?.candidatesTokenCount} thoughts=${u?.thoughtsTokenCount ?? 0} ${note}`)
-  } catch (e: any) {
+    console.log(`${model.padEnd(24)} ${((Date.now() - t0) / 1000).toFixed(1)}s  sentences=${data.length} parts=${data.map((s: { parts: unknown[] }) => s.parts.length).join('/')}  in=${u?.promptTokenCount} out=${u?.candidatesTokenCount} thoughts=${u?.thoughtsTokenCount ?? 0} ${note}`)
+  } catch (e) {
     console.log(`${model.padEnd(24)} FAIL ${((Date.now() - t0) / 1000).toFixed(1)}s ${String(e?.message ?? e).slice(0, 160)}`)
   }
 }))

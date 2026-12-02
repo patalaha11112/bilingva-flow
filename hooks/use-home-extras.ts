@@ -13,7 +13,7 @@ import { toDateString } from '@/lib/format'
  */
 export function useShownLevel(): string {
   const { user, learningLang, level } = useUser()
-  const supabase = useRef(createClient()).current
+  const [supabase] = useState(createClient)
   const key = cacheKey(user?.id, 'sublevel', learningLang)
   const [sublevel, setSublevel] = useState<string | null | undefined>(() => cacheGet(key))
 
@@ -47,7 +47,7 @@ const STREAK_LOOKBACK = 60
  */
 export function useStreak(): number {
   const { user, learningLang, today } = useUser()
-  const supabase = useRef(createClient()).current
+  const [supabase] = useState(createClient)
   const activeToday = today.sentencesViewed >= DAILY_GOALS.sentencesViewed || today.backTranslation || today.essay
   const key = cacheKey(user?.id, 'streak', learningLang, activeToday ? 1 : 0)
   const [streak, setStreak] = useState<number>(() => cacheGet<number>(key) ?? 0)

@@ -22,7 +22,7 @@ import { getLearningLanguage, type LearningLang } from '@/lib/languages'
 import { speak } from '@/lib/speech'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { SentenceWithParts, SentencePart, Level } from '@/types/database'
+import type { SentenceWithParts, SentencePart, Level, UserSentence } from '@/types/database'
 import { AiProgress, AiStepText } from '@/components/ai-progress'
 import { NextTask, useDayTasks } from '@/components/next-task'
 import { PageHeader } from '@/components/page-header'
@@ -150,7 +150,7 @@ function ListView({
   onSkip,
 }: {
   sentences: SentenceWithParts[]
-  userProgress: Record<string, any>
+  userProgress: Record<string, Pick<UserSentence, 'understood_parts' | 'all_understood'> | undefined>
   level: Level
   language: LearningLang
   isGenerating: boolean
@@ -316,7 +316,7 @@ function TrainView({
 }: {
   sentences: SentenceWithParts[]
   currentIndex: number
-  userProgress: Record<string, any>
+  userProgress: Record<string, Pick<UserSentence, 'understood_parts' | 'all_understood'> | undefined>
   level: Level
   onMarkPart: (sentenceId: string, partId: string) => Promise<void>
   onMarkAll: (sentenceId: string) => Promise<void>

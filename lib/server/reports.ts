@@ -20,7 +20,12 @@ const MIN_EVIDENCE = 2
 
 const REPORT_FIELDS = 'id, week_start, level_set, level_estimate, report, stats, level_suggestion_answered'
 
-function toReport(row: any): WeeklyReport {
+type ReportRow = {
+  id: string; week_start: string; level_set: Level; level_estimate: Level | null
+  report: (ReportContent & { insufficient?: boolean }) | null; stats: WeeklyStats; level_suggestion_answered: boolean
+}
+
+function toReport(row: ReportRow): WeeklyReport {
   const insufficient = !!row.report?.insufficient
   return {
     id: row.id,
@@ -153,13 +158,13 @@ export async function ensureLastWeekReport(
             original: originals.get(b.sentence_id)?.sentence_text ?? '',
             attempt: b.back_text ?? '',
             score: b.ai_score ?? 0,
-            corrections: (b.ai_feedback as any)?.corrections ?? [],
+            corrections: (b.ai_feedback as { corrections?: { yours: string; better: string; why: string }[] } | null)?.corrections ?? [],
           })),
           essays: essays.slice(0, 7).map((e) => ({
             topic: e.topic,
             excerpt: String(e.content).slice(0, 400),
             score: e.ai_score,
-            improvements: (e.ai_details as any)?.improvements ?? [],
+            improvements: (e.ai_details as { improvements?: { original: string; better: string; why: string }[] } | null)?.improvements ?? [],
           })),
           previousFocus,
         }),

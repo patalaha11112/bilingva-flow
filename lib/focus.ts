@@ -23,8 +23,8 @@ export async function getCurrentFocus(supabase: SupabaseClient, userId: string, 
       .order('created_at', { ascending: false }).limit(LOOKBACK),
   ])
   const candidates: CurrentFocus[] = [
-    ...(reports ?? []).map((r) => ({ source: 'report' as const, created_at: r.created_at, areas: (r.report as any)?.focus_areas ?? [] })),
-    ...(tests ?? []).map((r) => ({ source: 'test' as const, created_at: r.created_at, areas: (r.result as any)?.focus_areas ?? [] })),
+    ...(reports ?? []).map((r) => ({ source: 'report' as const, created_at: r.created_at, areas: (r.report as { focus_areas?: FocusArea[] } | null)?.focus_areas ?? [] })),
+    ...(tests ?? []).map((r) => ({ source: 'test' as const, created_at: r.created_at, areas: (r.result as { focus_areas?: FocusArea[] } | null)?.focus_areas ?? [] })),
   ].filter((c) => c.areas.length > 0)
   candidates.sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
   return candidates[0] ?? null

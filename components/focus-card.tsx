@@ -14,7 +14,7 @@ type Focus = CurrentFocus | null
 export function FocusCard() {
   const { user, learningLang } = useUser()
   const { t } = useT()
-  const supabase = useRef(createClient()).current
+  const [supabase] = useState(createClient)
   const key = cacheKey(user?.id, 'focus', learningLang)
   const [focus, setFocus] = useState<Focus | undefined>(() => cacheGet<Focus>(key))
 

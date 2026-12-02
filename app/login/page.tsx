@@ -43,14 +43,6 @@ export default function LoginPage() {
     })
   }
 
-  async function handleApple() {
-    const supabase = createClient()
-    await supabase.auth.signInWithOAuth({
-      provider: 'apple',
-      options: { redirectTo: `${location.origin}/auth/callback` }
-    })
-  }
-
   return (
     <AuthShell title={t.auth.loginTitle} subtitle={t.auth.loginSubtitle}>
       <form

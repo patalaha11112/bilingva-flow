@@ -114,7 +114,7 @@ export async function GET(request: NextRequest) {
               language,
               interfaceLanguage: uiLang,
               level: set.level,
-              sentences: sentences.map((s: any) => ({ text: s.sentence_text, translation: s.translation })),
+              sentences: sentences.map((s) => ({ text: s.sentence_text, translation: s.translation })),
               focus: await getFocusHints(supabase, user.id, language),
               aboutMe: await aboutMeForPrompt(supabase, user.id),
             }),

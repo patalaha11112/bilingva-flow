@@ -7,7 +7,7 @@ import { getLearnerProfile } from '@/lib/server/learner-profile'
 import { sanitizePromptText } from '@/lib/server/access'
 import { localDate } from '@/lib/server/activity'
 import { getFocusHints } from '@/lib/server/reports'
-import type { GeneratedSentence, InterfaceLang, LearningLang, Level } from '@/types/database'
+import type { GeneratedSentence, InterfaceLang, LearningLang, Level, SentenceWithParts } from '@/types/database'
 import { SET_SIZE } from '@/lib/daily-goals'
 
 // ============================================
@@ -87,8 +87,8 @@ export async function loadSetSentences(supabase: SupabaseClient, userId: string,
   const ids = (rows ?? []).map((r) => r.sentence_id as string)
   if (ids.length === 0) return []
   const { data } = await supabase.from('sentences').select(SENTENCE_FIELDS).in('id', ids)
-  const byId = new Map((data ?? []).map((s) => [s.id, s]))
-  return ids.map((id) => byId.get(id)).filter(Boolean)
+  const byId = new Map(((data ?? []) as SentenceWithParts[]).map((s) => [s.id, s]))
+  return ids.map((id) => byId.get(id)).filter((s): s is SentenceWithParts => !!s)
 }
 
 /** Adds sentences to the user's set */

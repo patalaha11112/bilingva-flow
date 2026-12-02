@@ -68,7 +68,7 @@ export function useUser(): UserContextValue {
 }
 
 export function UserProvider({ children }: { children: ReactNode }) {
-  const supabase = useRef(createClient()).current
+  const [supabase] = useState(createClient)
 
   const [user, setUser] = useState<User | null>(null)
   const [profile, setProfile] = useState<UserProfile | null>(null)

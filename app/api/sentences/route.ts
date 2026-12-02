@@ -102,7 +102,7 @@ async function setPayload(
   generated: boolean
 ) {
   const sentences = await loadSetSentences(supabase, userId, set.id)
-  const userProgress = await fetchUserProgress(supabase, userId, sentences.map((s: any) => s.id))
+  const userProgress = await fetchUserProgress(supabase, userId, sentences.map((s) => s.id))
   return {
     sentences,
     userProgress,

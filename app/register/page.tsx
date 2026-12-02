@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import type { AuthError } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/client'
@@ -11,7 +10,6 @@ import { AuthShell, Field } from '@/components/auth-shell'
 import { MailCheck } from 'lucide-react'
 
 export default function RegisterPage() {
-  const router = useRouter()
   const { t } = useT()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
