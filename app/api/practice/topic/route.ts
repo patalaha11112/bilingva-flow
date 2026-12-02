@@ -6,9 +6,11 @@ import { localDate } from '@/lib/server/activity'
 import { TopicQuery, parseQuery } from '@/lib/server/validation'
 import { getCurrentSet, loadSetSentences } from '@/lib/server/sentences'
 import { AI_MODELS, generateJson } from '@/lib/server/ai'
-import { ESSAY_TOPIC_SCHEMA, essayTopicPrompt } from '@/lib/server/prompts'
+import { ESSAY_TOPIC_SCHEMA, bonusEssayTopicPrompt, essayTopicPrompt } from '@/lib/server/prompts'
+import { getLearnerProfile } from '@/lib/server/learner-profile'
 import { getFocusHints } from '@/lib/server/reports'
 import { LIMITS, sanitizePromptText } from '@/lib/server/access'
+import type { InterfaceLang, LearningLang, Level } from '@/types/database'
 
 export const maxDuration = 60
 
@@ -23,7 +25,7 @@ export async function GET(request: NextRequest) {
 
     const parsed = parseQuery(request.nextUrl.searchParams, TopicQuery)
     if (parsed.error) return parsed.error
-    const { language, interface_lang: uiLang, tz } = parsed.data
+    const { language, interface_lang: uiLang, tz, bonus } = parsed.data
 
     const today = localDate(tz)
     const [{ data: todayActivity }, { data: recentEssays }] = await Promise.all([
@@ -67,6 +69,21 @@ export async function GET(request: NextRequest) {
     let words: Word[] = []
 
     const set = await getCurrentSet(supabase, user.id, language, uiLang)
+
+    // The extra essay: its own assignment, written for this learner
+    const written = (recentEssays ?? []).filter((e) => localDate(tz, new Date(e.created_at)) === today)
+    if (bonus && set && written.length > 0) {
+      const extra = await bonusAssignment(supabase, user.id, uiLang, set.id, set.level, language, written)
+      if (extra) {
+        return NextResponse.json({
+          topic: extra.topic,
+          suggested_words: extra.words,
+          essay_done_today: todayActivity?.essay_done ?? false,
+          today_essays: todayEssays,
+        })
+      }
+    }
+
     if (set?.essay_topic) {
       topic = set.essay_topic
       words = set.essay_words ?? []
@@ -115,6 +132,60 @@ export async function GET(request: NextRequest) {
   } catch (err) {
     console.error('Topic route error:', err)
     return NextResponse.json({ error: 'Internal error' }, { status: 500 })
+  }
+}
+
+type Bonus = { topic: string; words: Word[]; created_at: string }
+type Written = { topic: string; content: string; ai_details: unknown; created_at: string }
+
+/**
+ * The extra essay's assignment, kept on the set. A new one is made only after
+ * the previous one was written, so opening the page again costs no AI call.
+ * Null (the caller falls back to the set's own words) until migration
+ * 20261202150000_bonus_essay runs, or when the AI fails.
+ */
+async function bonusAssignment(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  uiLang: InterfaceLang,
+  setId: string,
+  level: Level,
+  language: LearningLang,
+  written: Written[]
+): Promise<Bonus | null> {
+  const { data, error } = await supabase.from('sentence_sets').select('bonus_essay').eq('id', setId).maybeSingle()
+  if (error) return null
+  const stored = data?.bonus_essay as Bonus | null
+  const latest = written[0].created_at
+  if (stored?.topic && stored.created_at > latest) return stored
+
+  try {
+    const result = await generateJson<{ topic: string; words: Word[] }>(
+      AI_MODELS.essayTopic,
+      bonusEssayTopicPrompt({
+        language,
+        interfaceLanguage: uiLang,
+        level,
+        profile: await getLearnerProfile(supabase, userId, language, level),
+        todayEssays: written.slice(0, 3).map((e) => ({
+          topic: sanitizePromptText(e.topic, 200),
+          content: sanitizePromptText(e.content, 800),
+          mistakes: ((e.ai_details as { improvements?: { original: string; better: string }[] } | null)?.improvements ?? [])
+            .filter((i) => i.original && i.better)
+            .map((i) => ({ wrong: sanitizePromptText(i.original, 80), right: sanitizePromptText(i.better, 80) })),
+        })),
+      }),
+      ESSAY_TOPIC_SCHEMA
+    )
+    const topic = result.topic.trim()
+    const words = (result.words ?? []).filter((w) => w.text && w.translation).slice(0, 8)
+    if (!topic) return null
+    const next: Bonus = { topic, words, created_at: new Date().toISOString() }
+    await createAdminClient().from('sentence_sets').update({ bonus_essay: next }).eq('id', setId)
+    return next
+  } catch (err) {
+    console.error('[topic] bonus AI error:', err)
+    return null
   }
 }
 

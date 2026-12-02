@@ -371,6 +371,51 @@ ${focus.length ? `- The student is also working on: ${focus.join('; ')}. Choose 
 ` : ''}- words: 6–8 useful words or short phrases taken from the sentences above, in ${langName} exactly as they appear (verbs may be given in the form used), each with a translation into ${uiLang}. Prefer the most useful vocabulary and patterns; skip names and trivial words.`
 }
 
+/** An extra essay after the daily one: a new topic and words chosen for this learner */
+export function bonusEssayTopicPrompt({
+  language,
+  interfaceLanguage,
+  level,
+  profile,
+  todayEssays,
+}: {
+  language: LearningLang
+  interfaceLanguage: InterfaceLang
+  level: Level
+  profile: LearnerProfile
+  /** Today's essays, newest first (already sanitized) */
+  todayEssays: { topic: string; content: string; mistakes: { wrong: string; right: string }[] }[]
+}): string {
+  const langName = getLearningLanguage(language).prompt.name
+  const uiLang = getInterfaceLanguage(interfaceLanguage).promptName
+  const p = profile
+  const list = (items: string[]) => items.map((s) => `"${s}"`).join(', ')
+  const essays = todayEssays.map((e, i) => `${i === 0 ? 'Latest essay' : 'Earlier essay'} — topic: "${e.topic}"
+Text: "${e.content}"${e.mistakes.length ? `
+Mistakes in it: ${e.mistakes.map((m) => `"${m.wrong}" → "${m.right}"`).join('; ')}` : ''}`).join('\n\n')
+
+  return `A student learning ${langName} at level ${p.sublevel ?? level} (native language: ${uiLang}) has already written today's essay and wants to write one more.
+Create a NEW assignment written for this student.
+
+## The student
+${p.aboutMe ? `About them (their own words): "${p.aboutMe}"
+` : ''}${p.focus.length ? `Working on: ${p.focus.join('; ')}
+` : ''}${p.mistakes.length ? `Recent mistakes (wrong → right): ${p.mistakes.map((m) => `"${m.wrong}" → "${m.right}"`).join('; ')}
+` : ''}${p.struggles.length ? `Words they did not understand lately: ${list(p.struggles)}
+` : ''}${p.known.length ? `Words they understand: ${list(p.known)}
+` : ''}
+## Essays written today
+${essays || '(none)'}
+
+## Assignment
+- topic: one engaging topic in ${uiLang} (max 12 words), DIFFERENT from today's topics, about the student's own life or opinion. Choose it so the student naturally has to use the correct forms of their mistakes (above all those in the latest essay) and the patterns they are working on. No quotes.
+- words: ALWAYS 6–8 words or short phrases in ${langName}, each with a translation into ${uiLang}. Fill them in this order:
+  1. the correct forms of their mistakes (the "right" side, shortened to the key words);
+  2. words they did not understand lately;
+  3. then useful words for this topic at level ${level} until there are at least 6.
+  Do not repeat words the student already used correctly in today's essays. Skip names and trivial words.`
+}
+
 export const ESSAY_TOPIC_SCHEMA = {
   type: 'object',
   properties: {

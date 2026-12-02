@@ -91,6 +91,8 @@ export const TopicQuery = z.object({
   language: learningLang,
   interface_lang: interfaceLang.catch(DEFAULT_INTERFACE_LANG),
   tz: timeZone,
+  /** "1": the extra essay after the daily one, with its own topic and words */
+  bonus: z.literal('1').optional(),
 })
 
 export const TipsQuery = z.object({

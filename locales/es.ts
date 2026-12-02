@@ -179,6 +179,7 @@ export const es: Messages = {
     scoreLine: { great: 'Texto excelente', good: 'Bien, algunos detalles', ok: 'Texto claro, hay cosas que corregir', low: 'Hay trabajo por hacer' },
     bonus: 'Bono',
     suggestedWords: 'Palabras del conjunto',
+    bonusWords: 'Palabras para practicar',
     placeholder: 'Escribe aquí en el idioma que estás aprendiendo…',
     words: { one: '{n} palabra', other: '{n} palabras' },
     minHint: 'Bastan 3–5 oraciones',

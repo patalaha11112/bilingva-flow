@@ -190,6 +190,7 @@ export const ru = {
     scoreLine: { great: 'Отличный текст', good: 'Хорошо, есть мелочи', ok: 'Понятный текст, есть что поправить', low: 'Есть над чем поработать' },
     bonus: 'Бонус',
     suggestedWords: 'Слова из набора',
+    bonusWords: 'Слова для тренировки',
     placeholder: 'Пиши здесь на изучаемом языке…',
     words: { one: '{n} слово', few: '{n} слова', many: '{n} слов', other: '{n} слова' } as PluralForms,
     minHint: 'Хватит и 3–5 предложений',

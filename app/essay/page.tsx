@@ -150,9 +150,11 @@ export default function EssayPage() {
     setContent('')
     setFeedbackData(null)
     setIsBonus(true)
+    // A new assignment is written for the learner: this can take a few seconds
+    setPhase('loading')
     try {
       const res = await fetch(
-        `/api/practice/topic?language=${learningLang}&interface_lang=${lang}&tz=${encodeURIComponent(getTimeZone())}`
+        `/api/practice/topic?language=${learningLang}&interface_lang=${lang}&tz=${encodeURIComponent(getTimeZone())}&bonus=1`
       )
       if (res.ok) {
         const data = await res.json() as { topic: string; suggested_words: SuggestedWord[] }
@@ -251,7 +253,7 @@ export default function EssayPage() {
       {header}
       <div className="mx-auto max-w-lg space-y-3 px-4 pt-3 pb-6">
 
-        {/* Topic and the set's words */}
+        {/* Topic and its words: the set's, or chosen for the learner in an extra essay */}
         <section className="space-y-4 rounded-2xl border border-border bg-card p-5">
           <div className="space-y-1.5">
             <p className="text-[13px] font-semibold text-primary">{t.practice.topic}</p>
@@ -260,7 +262,7 @@ export default function EssayPage() {
           {suggestedWords.length > 0 && (
             <div className="space-y-2.5 border-t border-border/60 pt-3.5">
               <p className="text-sm font-semibold">
-                {t.practice.suggestedWords}{' '}
+                {isBonus ? t.practice.bonusWords : t.practice.suggestedWords}{' '}
                 <span className="font-normal text-muted-foreground">· {t.practice.wordsUsed(usedCount, suggestedWords.length)}</span>
               </p>
               <div className="flex flex-wrap gap-2">

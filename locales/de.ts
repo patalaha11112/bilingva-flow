@@ -179,6 +179,7 @@ export const de: Messages = {
     scoreLine: { great: 'Ausgezeichneter Text', good: 'Gut, ein paar Kleinigkeiten', ok: 'Klarer Text, einiges zu verbessern', low: 'Da gibt es noch zu tun' },
     bonus: 'Bonus',
     suggestedWords: 'Wörter aus dem Set',
+    bonusWords: 'Wörter zum Üben',
     placeholder: 'Schreib hier in der Sprache, die du lernst…',
     words: { one: '{n} Wort', other: '{n} Wörter' },
     minHint: '3–5 Sätze reichen',

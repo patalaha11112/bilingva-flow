@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
     const safeTopic = sanitizePromptText(topic, 200)
     // The set's assigned words: the review must not suggest swapping them out
     const set = await getCurrentSet(supabase, user.id, language, interface_language).catch(() => null)
-    const assignedWords = (set?.essay_words ?? [])
+    const assignedWords = ((is_bonus && set ? await bonusWords(supabase, set.id) : null) ?? set?.essay_words ?? [])
       .map((w) => sanitizePromptText(w.text, 40))
       .filter(Boolean)
 
@@ -130,4 +130,11 @@ const norm = (s: string) => s.toLowerCase().replace(/[¿?¡!.,;:«»"']/g, '').r
 function isAssignedPhrase(phrase: unknown, assigned: string[]): boolean {
   const p = norm(String(phrase ?? ''))
   return !!p && assigned.some((w) => norm(w) === p)
+}
+
+/** The extra essay's own words (null before migration 20261202150000_bonus_essay) */
+async function bonusWords(supabase: Awaited<ReturnType<typeof createClient>>, setId: string) {
+  const { data, error } = await supabase.from('sentence_sets').select('bonus_essay').eq('id', setId).maybeSingle()
+  if (error) return null
+  return (data?.bonus_essay as { words?: { text: string; translation: string }[] } | null)?.words ?? null
 }
