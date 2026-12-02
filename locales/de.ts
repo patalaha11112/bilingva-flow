@@ -258,6 +258,10 @@ export const de: Messages = {
 
   report: {
     title: 'Wochenrückblick',
+    interimTitle: 'Zwischenstand',
+    interimNote: 'Die Woche läuft noch. Die volle Bilanz kommt am Sonntag nach dem Üben oder am Montag.',
+    focusInterim: 'Fokus für den Rest der Woche',
+    levelSoFar: 'Niveau bisher',
     details: 'Details',
     levelNow: 'Niveau dieser Woche',
     levelChosen: (level: string) => `In den Einstellungen: ${level}`,
@@ -280,9 +284,9 @@ export const de: Messages = {
       essays: 'Aufsätze',
       essay_avg: 'Durchschnitt Aufsätze',
     },
-    insufficient: 'Letzte Woche gab es zu wenig geprüfte Arbeit für einen Rückblick. Mach ein paar Hin-und-zurück-Übersetzungen oder einen Aufsatz, dann bekommst du am Montag einen vollständigen Rückblick.',
+    insufficient: 'Diese Woche gab es zu wenig geprüfte Aufgaben für eine Auswertung. Mach mindestens ein paar Hin-und-zurück-Übersetzungen oder Aufsätze, dann wird die nächste Bilanz ausführlich.',
     history: 'Frühere Wochen',
-    noReports: 'Dein erster Rückblick kommt am Montag, nach einer Woche Übung.',
+    noReports: 'Mitte der Woche kommt ein Zwischenstand, die volle Bilanz am Sonntag nach dem Üben oder am Montag.',
   },
 
   welcome: {

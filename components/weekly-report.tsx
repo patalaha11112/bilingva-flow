@@ -91,8 +91,8 @@ export function WeeklyReportCard() {
     <section className="rounded-2xl border border-border bg-card p-5 space-y-3">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-[17px] font-semibold">{t.report.title}</h2>
-          <p className="text-xs text-muted-foreground/70">{weekRange(locale, latest.week_start)}</p>
+          <h2 className="text-[17px] font-semibold">{latest.interim ? t.report.interimTitle : t.report.title}</h2>
+          <p className="text-xs text-muted-foreground/70">{weekRange(locale, latest.week_start, latest.interim ? latest.through : null)}</p>
         </div>
         {latest.level_estimate && <LevelBadge level={latest.level_estimate} />}
       </div>
@@ -117,8 +117,8 @@ export function LevelSuggestion({ report, onAnswered }: { report: WeeklyReport; 
   const estimate = report.level_estimate
   const r = report.report
 
-  // Only for a confident estimate, until answered, and while the user is still on the reported level
-  if (!r || !estimate || estimate === report.level_set || r.confidence === 'low'
+  // Only in a full report, for a confident estimate, until answered, and while the user is still on the reported level
+  if (report.interim || !r || !estimate || estimate === report.level_set || r.confidence === 'low'
       || report.level_suggestion_answered || level !== report.level_set) return null
 
   const up = LEVELS.indexOf(estimate) > LEVELS.indexOf(report.level_set)
@@ -155,11 +155,12 @@ export function ReportBody({ report, onAnswered }: { report: WeeklyReport; onAns
         <>
           {/* Headline and level */}
           <Card>
+            {report.interim && <p className="text-[13px] font-medium text-primary">{t.report.interimNote}</p>}
             <p className="text-[17px] font-semibold leading-snug">{r.headline}</p>
             <div className="flex items-center gap-3.5 border-t border-border/60 pt-3.5">
               {report.level_estimate && <LevelBadge level={report.level_estimate} large />}
               <div className="min-w-0">
-                <p className="text-[15px] font-semibold">{t.report.levelNow}</p>
+                <p className="text-[15px] font-semibold">{report.interim ? t.report.levelSoFar : t.report.levelNow}</p>
                 <p className="text-[13px] text-muted-foreground">{t.report.levelChosen(report.level_set)}</p>
               </div>
             </div>
@@ -187,7 +188,7 @@ export function ReportBody({ report, onAnswered }: { report: WeeklyReport; onAns
 
           {r.focus_areas.length > 0 && (
             <section className="rounded-2xl border border-border bg-card px-5 pt-5 pb-2">
-              <Title>{t.report.focus}</Title>
+              <Title>{report.interim ? t.report.focusInterim : t.report.focus}</Title>
               <p className="mb-1.5 text-[13px] text-muted-foreground">{t.report.focusHint}</p>
               {r.focus_areas.map((f, i) => {
                 const { wrong, right } = splitExample(f)

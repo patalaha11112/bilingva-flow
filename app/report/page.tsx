@@ -16,7 +16,11 @@ export default function ReportPage() {
 
   return (
     <>
-      <PageHeader title={t.report.title} subtitle={latest ? weekRange(locale, latest.week_start) : undefined} back />
+      <PageHeader
+        title={latest?.interim ? t.report.interimTitle : t.report.title}
+        subtitle={latest ? weekRange(locale, latest.week_start, latest.interim ? latest.through : null) : undefined}
+        back
+      />
       <div className="mx-auto max-w-lg space-y-3 px-4 pt-3 pb-8">
         {loading ? (
           <div className="space-y-4">

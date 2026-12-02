@@ -258,6 +258,10 @@ export const es: Messages = {
 
   report: {
     title: 'Resumen semanal',
+    interimTitle: 'Resumen parcial',
+    interimNote: 'La semana sigue. El resumen completo llega el domingo después de practicar o el lunes.',
+    focusInterim: 'Enfoque para el resto de la semana',
+    levelSoFar: 'Nivel por ahora',
     details: 'Detalles',
     levelNow: 'Nivel de la semana',
     levelChosen: (level: string) => `En ajustes: ${level}`,
@@ -280,9 +284,9 @@ export const es: Messages = {
       essays: 'ensayos',
       essay_avg: 'nota media de ensayos',
     },
-    insufficient: 'La semana pasada hubo poco trabajo corregido para un resumen. Haz un par de traducciones de ida y vuelta o un ensayo y el lunes tendrás un resumen completo.',
+    insufficient: 'Esta semana hubo pocas tareas corregidas para un análisis. Haz al menos un par de idas y vueltas o redacciones, y el próximo resumen será detallado.',
     history: 'Semanas anteriores',
-    noReports: 'Tu primer resumen llegará el lunes, tras una semana de práctica.',
+    noReports: 'A mitad de semana aparecerá un resumen parcial, y el completo el domingo después de practicar o el lunes.',
   },
 
   welcome: {

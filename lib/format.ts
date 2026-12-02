@@ -36,10 +36,10 @@ export function dayHeading(locale: string, date: Date): string {
 }
 
 /** Monday–Sunday range of a week, e.g. "17–23 ноября" */
-export function weekRange(locale: string, mondayStr: string): string {
+export function weekRange(locale: string, mondayStr: string, throughStr?: string | null): string {
   const start = parseLocalDate(mondayStr)
-  const end = new Date(start)
-  end.setDate(start.getDate() + 6)
+  const end = throughStr ? parseLocalDate(throughStr) : new Date(start)
+  if (!throughStr) end.setDate(start.getDate() + 6)
   const fmt = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long' })
   return typeof fmt.formatRange === 'function' ? fmt.formatRange(start, end) : `${fmt.format(start)} – ${fmt.format(end)}`
 }

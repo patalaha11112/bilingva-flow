@@ -440,6 +440,8 @@ export interface WeeklyReportInput {
   backTranslations: { original: string; attempt: string; score: number; corrections: { yours: string; better: string; why: string }[] }[]
   essays: { topic: string; excerpt: string; score: number | null; improvements: { original: string; better: string; why: string }[] }[]
   previousFocus: string[]
+  /** Midweek report: the week is not over yet */
+  interim?: { daysLeft: number }
 }
 
 export function weeklyReportPrompt(input: WeeklyReportInput): string {
@@ -458,10 +460,16 @@ export function weeklyReportPrompt(input: WeeklyReportInput): string {
       (e.improvements.length ? ` | mistakes: ${e.improvements.map((c) => `"${c.original}" should be "${c.better}" (${c.why})`).join('; ')}` : ' | no mistakes found'))
     .join('\n') || '(none)'
 
+  const interim = input.interim
+    ? `
+THIS IS AN INTERIM REPORT: the week is not over, ${input.interim.daysLeft} day(s) are left. Sum up the week so far ("so far this week"), and make focus_areas what to work on in the remaining days. The encouragement should push to finish the week well.
+`
+    : ''
+
   return `You are a warm, encouraging and precise ${langName} teacher writing a weekly progress report for your student.
 The student's native language is ${uiLang}; the level chosen in the app is ${input.levelSet}.
 IMPORTANT: write every text field in ${uiLang}. Only the examples are in ${langName}.
-
+${interim}
 ## This week's numbers
 ${Object.entries(input.stats).map(([k, v]) => `- ${k}: ${v ?? '—'}`).join('\n')}
 

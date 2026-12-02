@@ -35,4 +35,8 @@ export interface WeeklyReport {
   report: ReportContent | null
   stats: WeeklyStats
   level_suggestion_answered: boolean
+  /** Midweek report: the week so far, replaced by the full one */
+  interim: boolean
+  /** Last day the report covers */
+  through: string | null
 }

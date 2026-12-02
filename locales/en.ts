@@ -258,6 +258,10 @@ export const en: Messages = {
 
   report: {
     title: 'Weekly review',
+    interimTitle: 'Week so far',
+    interimNote: 'The week is still going. The full summary comes on Sunday after your practice, or on Monday.',
+    focusInterim: 'Focus for the rest of the week',
+    levelSoFar: 'Level so far',
     details: 'Details',
     levelNow: "This week's level",
     levelChosen: (level: string) => `In settings: ${level}`,
@@ -280,9 +284,9 @@ export const en: Messages = {
       essays: 'essays',
       essay_avg: 'average essay score',
     },
-    insufficient: 'Last week had too little checked work for a review. Do a couple of round-trip translations or an essay, and on Monday you will get a full review.',
+    insufficient: 'This week had too little checked work for an analysis. Do at least a couple of round trips or essays, and the next summary will be detailed.',
     history: 'Earlier weeks',
-    noReports: 'Your first review arrives on Monday, after a week of practice.',
+    noReports: 'A summary of the week so far appears midweek, and the full one on Sunday after your practice or on Monday.',
   },
 
   welcome: {

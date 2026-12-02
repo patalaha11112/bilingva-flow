@@ -15,9 +15,10 @@ const LOOKBACK = 4
 
 export async function getCurrentFocus(supabase: SupabaseClient, userId: string, language: string): Promise<CurrentFocus | null> {
   const [{ data: reports }, { data: tests }] = await Promise.all([
-    supabase.from('weekly_reports').select('report, created_at')
+    // updated_at: an interim report is replaced by the full one later
+    supabase.from('weekly_reports').select('report, created_at:updated_at')
       .eq('user_id', userId).eq('language', language)
-      .order('created_at', { ascending: false }).limit(LOOKBACK),
+      .order('updated_at', { ascending: false }).limit(LOOKBACK),
     supabase.from('placement_results').select('result, created_at')
       .eq('user_id', userId).eq('language', language)
       .order('created_at', { ascending: false }).limit(LOOKBACK),
