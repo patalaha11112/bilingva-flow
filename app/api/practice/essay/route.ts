@@ -8,6 +8,7 @@ import { getMessages } from '@/locales'
 import { LIMITS, isAppAdmin, sanitizePromptText } from '@/lib/server/access'
 import { EssayBody, parseBody } from '@/lib/server/validation'
 import { markActivity } from '@/lib/server/activity'
+import { getCurrentSet } from '@/lib/server/sentences'
 
 function countWords(text: string): number {
   return text.trim().split(/\s+/).filter(Boolean).length
@@ -46,6 +47,11 @@ export async function POST(request: NextRequest) {
       }
     }
     const safeTopic = sanitizePromptText(topic, 200)
+    // The set's assigned words: the review must not suggest swapping them out
+    const set = await getCurrentSet(supabase, user.id, language, interface_language).catch(() => null)
+    const assignedWords = (set?.essay_words ?? [])
+      .map((w) => sanitizePromptText(w.text, 40))
+      .filter(Boolean)
 
     let aiScore = 7
     let aiFeedback = ''
@@ -60,14 +66,15 @@ export async function POST(request: NextRequest) {
         improvements: typeof aiImprovements; alternatives: typeof aiAlternatives; fun_fact: string
       }>(
         AI_MODELS.essay,
-        essayPrompt({ language, interfaceLanguage: interface_language, level, topic: safeTopic, content }),
+        essayPrompt({ language, interfaceLanguage: interface_language, level, topic: safeTopic, content, assignedWords }),
         ESSAY_SCHEMA
       )
       aiScore = Math.min(10, Math.max(1, Number(parsed.score) || 7))
       aiFeedback = String(parsed.feedback ?? '')
       wordsUsed = Array.isArray(parsed.words_used) ? parsed.words_used.map(String) : []
       aiImprovements = Array.isArray(parsed.improvements) ? parsed.improvements : []
-      aiAlternatives = Array.isArray(parsed.alternatives) ? parsed.alternatives : []
+      aiAlternatives = (Array.isArray(parsed.alternatives) ? parsed.alternatives : [])
+        .filter((a) => !isAssignedPhrase(a.phrase, assignedWords))
       aiFunFact = String(parsed.fun_fact ?? '')
     } catch (err) {
       console.error('[essay] AI error:', err)
@@ -115,4 +122,12 @@ export async function POST(request: NextRequest) {
     console.error('Essay route error:', err)
     return NextResponse.json({ error: 'Internal error' }, { status: 500 })
   }
+}
+
+const norm = (s: string) => s.toLowerCase().replace(/[¿?¡!.,;:«»"']/g, '').replace(/\s+/g, ' ').trim()
+
+/** An "alternative" that only swaps out an assigned word defeats the exercise */
+function isAssignedPhrase(phrase: unknown, assigned: string[]): boolean {
+  const p = norm(String(phrase ?? ''))
+  return !!p && assigned.some((w) => norm(w) === p)
 }

@@ -181,6 +181,7 @@ export function essayPrompt({
   level,
   topic,
   content,
+  assignedWords = [],
 }: {
   language: LearningLang
   interfaceLanguage: InterfaceLang
@@ -188,16 +189,23 @@ export function essayPrompt({
   /** Already sanitized */
   topic: string
   content: string
+  /** Words the assignment asked the student to use (already sanitized) */
+  assignedWords?: string[]
 }): string {
   const langName = getLearningLanguage(language).prompt.name
   const uiLang = getInterfaceLanguage(interfaceLanguage).promptName
+  const assigned = assignedWords.length
+    ? `Words the assignment asked the student to use: ${assignedWords.map((w) => `"${w}"`).join(', ')}
+These words are the point of the exercise. Using them is correct and good: never suggest replacing them with synonyms. You may praise how they were used.
+`
+    : ''
 
   return `You are an encouraging language teacher reviewing a student's essay written in ${langName}.
 
 Student level: ${level}
 Essay topic: "${topic}"
 Respond in: ${uiLang}
-
+${assigned}
 Essay:
 """
 ${content}
@@ -206,7 +214,7 @@ ${content}
 Return ONLY a valid JSON object, no markdown, no extra text:
 {
   "score": <integer 1-10>,
-  "feedback": "<1-2 sentences of specific genuine praise about something concrete in this text>",
+  "feedback": "<1-2 sentences in ${uiLang} of specific genuine praise about something concrete in this text>",
   "improvements": [
     {
       "original": "<exact phrase from the essay>",
@@ -226,8 +234,10 @@ Return ONLY a valid JSON object, no markdown, no extra text:
 
 Rules:
 - improvements: 1–3 items, only for real grammar or vocabulary mistakes. Empty array if no mistakes.
-- alternatives: 1–2 items showing richer ways to express what the student already wrote.
-- fun_fact: always include. Make it specific and engaging, not generic.`
+- alternatives: 0–2 items showing richer ways to express what the student already wrote.${assignedWords.length ? ' Never pick a phrase whose point is an assigned word, and never swap an assigned word out in the options. If nothing else is worth improving, return an empty array.' : ''}
+${assignedWords.length ? `- improvements: an assigned word may be corrected only for a real grammar mistake around it (wrong form, agreement), keeping the word itself.
+` : ''}- fun_fact: always include. Make it specific and engaging, not generic.
+- Write feedback, why and fun_fact in ${uiLang}; use ${langName} only for the quoted phrases.`
 }
 
 export const ESSAY_SCHEMA = {
