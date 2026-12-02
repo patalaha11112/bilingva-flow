@@ -12,6 +12,9 @@ export const DAILY_GOALS = {
   essays: 1,
 } as const
 
+/** Shorter essays are not graded: too little text for a fair score */
+export const ESSAY_MIN_WORDS = 10
+
 /** Sentences in a new set */
 export const SET_SIZE = 5
 /** Most sentences a set can grow to with "+ add one more" */

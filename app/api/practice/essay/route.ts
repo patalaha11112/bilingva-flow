@@ -6,6 +6,7 @@ import { LIMITS, isAppAdmin, sanitizePromptText } from '@/lib/server/access'
 import { EssayBody, parseBody } from '@/lib/server/validation'
 import { localDate, markActivity } from '@/lib/server/activity'
 import { getCurrentSet } from '@/lib/server/sentences'
+import { ESSAY_MIN_WORDS } from '@/lib/daily-goals'
 
 function countWords(text: string): number {
   return text.trim().split(/\s+/).filter(Boolean).length
@@ -26,6 +27,10 @@ export async function POST(request: NextRequest) {
     const parsed = await parseBody(request, EssayBody)
     if (parsed.error) return parsed.error
     const { content, topic, language, level, interface_language, is_bonus, tz } = parsed.data
+
+    if (countWords(content) < ESSAY_MIN_WORDS) {
+      return NextResponse.json({ error: 'Essay is too short', code: 'too_short' }, { status: 400 })
+    }
 
     const admin = await isAppAdmin(user.id)
     if (!admin) {

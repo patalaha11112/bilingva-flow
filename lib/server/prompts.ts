@@ -233,7 +233,17 @@ Return ONLY a valid JSON object, no markdown, no extra text:
 }
 
 Rules:
-- improvements: 1–3 items, only for real grammar or vocabulary mistakes. Empty array if no mistakes.
+- improvements: EVERY real mistake (grammar, verb form or tense, agreement, prepositions, word order, vocabulary, accents that change meaning such as el/él, si/sí, que/qué), up to 6 items, the most important first. ONE mistake per item; quote the student's words exactly in "original". Empty array only if there are really no mistakes.
+- why: one short, kind sentence that teaches the rule ("after empezar comes a: empezar a trabajar"), never blames.
+- score: judge the language honestly, the same way for every text, using mistakes per sentence against the student's level:
+  - 10 = no mistakes at all; 9 = one tiny slip;
+  - 7–8 = a few small mistakes, most sentences correct;
+  - 5–6 = understandable, but about one mistake in every other sentence, or a wrong tense or verb form;
+  - 3–4 = a mistake in almost every sentence, the meaning sometimes unclear;
+  - 1–2 = mostly not understandable, or not written in ${langName}.
+  Kindness goes into the words, never into the score.
+- feedback: warm and specific: what the student did well, quoting one of their phrases that has NO mistake (never a phrase listed in improvements). Encouraging even for a low score.
+- Address the student with the informal, familiar "you" of ${uiLang}, like a friendly tutor, never the formal one.
 - alternatives: 0–2 items showing richer ways to express what the student already wrote.${assignedWords.length ? ' Never pick a phrase whose point is an assigned word, and never swap an assigned word out in the options. If nothing else is worth improving, return an empty array.' : ''}
 ${assignedWords.length ? `- improvements: an assigned word may be corrected only for a real grammar mistake around it (wrong form, agreement), keeping the word itself.
 ` : ''}- fun_fact: always include. Make it specific and engaging, not generic.
@@ -316,6 +326,8 @@ Rules:
   No generic advice ("don't forget the articles", "word order can be flexible"), no repeating the corrections, no tips just to fill the list.
 - praise: one sentence of specific, genuine praise about what the student did right in the attempt.
 - score: 10 = identical or equally correct; 7–9 = small slips; 4–6 = meaning kept but several errors; 1–3 = meaning lost.
+  A missing word that carries meaning, or an error that changes the meaning (si "if" instead of sí "yes", a different verb), is never a small slip: at most 6.
+  Kindness goes into the words (praise, why), never into the score.
 - verdict: "exact" (same as the original, ignoring punctuation), "close" (correct or nearly correct, different wording or small slips), "different" (meaning changed or many errors).`
 }
 

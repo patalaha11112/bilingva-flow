@@ -7,6 +7,7 @@ import { useT } from '@/hooks/use-t'
 import { getTimeZone, plural } from '@/lib/format'
 import { cacheGet, cacheKey, cacheSet } from '@/lib/client-cache'
 import { cn } from '@/lib/utils'
+import { ESSAY_MIN_WORDS } from '@/lib/daily-goals'
 import { AiProgress } from '@/components/ai-progress'
 import { NextTask } from '@/components/next-task'
 import { PageHeader } from '@/components/page-header'
@@ -305,10 +306,12 @@ export default function EssayPage() {
           />
           <div className="flex items-center justify-between text-[13px] text-muted-foreground">
             <span>{plural(locale, wordCount, t.practice.words)}</span>
-            <span>{t.practice.minHint}</span>
+            <span>{wordCount > 0 && wordCount < ESSAY_MIN_WORDS
+              ? plural(locale, ESSAY_MIN_WORDS - wordCount, t.practice.moreWords)
+              : t.practice.minHint}</span>
           </div>
           {submitError && <p className="text-sm text-destructive">{submitError}</p>}
-          <Button onClick={handleSubmit} disabled={!content.trim()} className="h-14 w-full text-base font-semibold">
+          <Button onClick={handleSubmit} disabled={wordCount < ESSAY_MIN_WORDS} className="h-14 w-full text-base font-semibold">
             {t.practice.submit}
           </Button>
         </section>
