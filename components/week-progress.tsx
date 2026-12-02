@@ -15,15 +15,16 @@ export function WeekProgress({ activity }: WeekProgressProps) {
   return (
     <div>
       {/* Rings */}
-      <div className="flex items-center justify-between gap-0.5">
+      {/* Seven equal columns that shrink with the screen */}
+      <div className="grid grid-cols-7 gap-0.5">
         {activity.map((day, index) => {
           const dayLabel = dayLabels[index]
           return (
             <div
               key={day.date}
               className={cn(
-                'flex flex-col items-center gap-2 rounded-xl p-2 transition-all flex-1',
-                day.is_today && 'bg-muted'
+                'flex min-w-0 flex-col items-center gap-1.5 rounded-xl px-0.5 py-2 transition-all',
+                day.is_today && 'bg-primary/10'
               )}
             >
               <DayRing day={day} />
@@ -59,15 +60,14 @@ function DayRing({ day }: { day: WeekActivity }) {
 
   return (
     <svg
-      width={size}
-      height={size}
       viewBox={`0 0 ${size} ${size}`}
-      className="transform -rotate-90"
+      className="aspect-square w-full max-w-10 -rotate-90"
+      aria-hidden="true"
     >
       {/* Backgrounds */}
-      <circle cx={center} cy={center} r={outerRadius} fill="none" stroke="currentColor" strokeWidth={strokeWidth} className="text-muted/50" />
-      <circle cx={center} cy={center} r={middleRadius} fill="none" stroke="currentColor" strokeWidth={strokeWidth} className="text-muted/50" />
-      <circle cx={center} cy={center} r={innerRadius} fill="none" stroke="currentColor" strokeWidth={strokeWidth} className="text-muted/50" />
+      <circle cx={center} cy={center} r={outerRadius} fill="none" stroke="currentColor" strokeWidth={strokeWidth} className="text-foreground/[0.08]" />
+      <circle cx={center} cy={center} r={middleRadius} fill="none" stroke="currentColor" strokeWidth={strokeWidth} className="text-foreground/[0.08]" />
+      <circle cx={center} cy={center} r={innerRadius} fill="none" stroke="currentColor" strokeWidth={strokeWidth} className="text-foreground/[0.08]" />
 
       {/* Active */}
       <circle

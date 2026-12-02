@@ -83,7 +83,7 @@ export default function Home() {
       <TodayPlan />
 
       {/* Week */}
-      <section className="rounded-2xl border border-border bg-card px-4 pt-4 pb-2 space-y-3">
+      <section className="space-y-3 rounded-2xl border border-border bg-card px-3 pt-4 pb-2 sm:px-4">
         <div className="flex items-center justify-between px-1">
           <h2 className="text-[17px] font-semibold">{t.home.week}</h2>
           {streak >= 2 && (
