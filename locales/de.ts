@@ -180,6 +180,9 @@ export const de: Messages = {
     bonus: 'Bonus',
     suggestedWords: 'Wörter aus dem Set',
     bonusWords: 'Wörter zum Üben',
+    pendingTitle: 'Dein Text ist gespeichert',
+    pendingText: 'Die KI hat gerade nicht geantwortet. Die Korrektur erscheint, wenn du diese Seite wieder öffnest – die Aufgabe zählt schon.',
+    pendingRetry: 'Nochmal prüfen',
     placeholder: 'Schreib hier in der Sprache, die du lernst…',
     words: { one: '{n} Wort', other: '{n} Wörter' },
     minHint: '3–5 Sätze reichen',
@@ -398,7 +401,6 @@ export const de: Messages = {
   },
 
   server: {
-    essayFallbackFeedback: 'Super gemacht! Weiter so.',
     fallbackTopics: ['Mein normaler Tag', 'Meine Hobbys', 'Meine Familie', 'Essen, das ich liebe', 'Mein Lieblingsort'],
   },
 }

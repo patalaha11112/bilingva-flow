@@ -180,6 +180,9 @@ export const es: Messages = {
     bonus: 'Bono',
     suggestedWords: 'Palabras del conjunto',
     bonusWords: 'Palabras para practicar',
+    pendingTitle: 'Tu texto está guardado',
+    pendingText: 'La IA no respondió ahora. La corrección aparecerá cuando vuelvas a abrir esta página; la tarea ya cuenta.',
+    pendingRetry: 'Revisar otra vez',
     placeholder: 'Escribe aquí en el idioma que estás aprendiendo…',
     words: { one: '{n} palabra', other: '{n} palabras' },
     minHint: 'Bastan 3–5 oraciones',
@@ -398,7 +401,6 @@ export const es: Messages = {
   },
 
   server: {
-    essayFallbackFeedback: '¡Excelente trabajo! Sigue así.',
     fallbackTopics: ['Mi día típico', 'Mis pasatiempos', 'Mi familia', 'La comida que me encanta', 'Mi lugar favorito'],
   },
 }

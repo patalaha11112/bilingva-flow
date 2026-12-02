@@ -180,6 +180,9 @@ export const en: Messages = {
     bonus: 'Bonus',
     suggestedWords: 'Words from the set',
     bonusWords: 'Words to practise',
+    pendingTitle: 'Your text is saved',
+    pendingText: 'The AI did not answer just now. The review will appear when you open this page again — the task already counts.',
+    pendingRetry: 'Check again',
     placeholder: 'Write here in the language you are learning…',
     words: { one: '{n} word', other: '{n} words' },
     minHint: '3–5 sentences are enough',
@@ -398,7 +401,6 @@ export const en: Messages = {
   },
 
   server: {
-    essayFallbackFeedback: 'Great work! Keep it up.',
     fallbackTopics: ['My typical day', 'My hobbies', 'My family', 'Food I love', 'My favourite place'],
   },
 }

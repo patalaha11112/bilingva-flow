@@ -8,11 +8,13 @@ import { getCurrentSet, loadSetSentences } from '@/lib/server/sentences'
 import { AI_MODELS, generateJson } from '@/lib/server/ai'
 import { ESSAY_TOPIC_SCHEMA, bonusEssayTopicPrompt, essayTopicPrompt } from '@/lib/server/prompts'
 import { getLearnerProfile } from '@/lib/server/learner-profile'
+import { retryPendingReview } from '@/lib/server/essay-review'
 import { getFocusHints } from '@/lib/server/reports'
 import { LIMITS, sanitizePromptText } from '@/lib/server/access'
 import type { InterfaceLang, LearningLang, Level } from '@/types/database'
 
-export const maxDuration = 60
+// A waiting essay review plus a new assignment can take two AI calls
+export const maxDuration = 120
 
 type Word = { text: string; translation: string }
 
@@ -39,31 +41,46 @@ export async function GET(request: NextRequest) {
       // Today's essays with their review, to look at again (newest first)
       supabase
         .from('user_essays')
-        .select('topic, content, word_count, ai_score, ai_feedback, ai_details, is_bonus, created_at')
+        .select('id, topic, content, word_count, ai_score, ai_feedback, ai_details, is_bonus, created_at')
         .eq('user_id', user.id)
         .eq('language', language)
         .gte('created_at', new Date(Date.now() - 36 * 3_600_000).toISOString())
         .order('created_at', { ascending: false })
         .limit(LIMITS.essaysPerDay),
     ])
-    const todayEssays = (recentEssays ?? [])
-      .filter((e) => localDate(tz, new Date(e.created_at)) === today)
-      .map((e) => {
-        const details = (e.ai_details ?? {}) as { improvements?: unknown[]; alternatives?: unknown[]; fun_fact?: string }
-        return {
-          topic: e.topic,
-          content: e.content,
-          is_bonus: e.is_bonus,
-          review: {
-            score: e.ai_score ?? 0,
-            feedback: e.ai_feedback ?? '',
-            word_count: e.word_count ?? 0,
-            improvements: details.improvements ?? [],
-            alternatives: details.alternatives ?? [],
-            fun_fact: details.fun_fact ?? '',
-          },
-        }
-      })
+    const ownToday = (recentEssays ?? []).filter((e) => localDate(tz, new Date(e.created_at)) === today)
+
+    // A review that failed earlier is tried again now (one per visit; not while a new assignment is being written)
+    const waiting = bonus ? null : ownToday.find((e) => e.ai_score == null)
+    if (waiting) {
+      const review = await retryPendingReview({ ...waiting, language })
+      if (review) {
+        Object.assign(waiting, {
+          ai_score: review.score,
+          ai_feedback: review.feedback,
+          ai_details: { improvements: review.improvements, alternatives: review.alternatives, fun_fact: review.fun_fact },
+        })
+      }
+    }
+
+    const todayEssays = ownToday.map((e) => {
+      const details = (e.ai_details ?? {}) as { improvements?: unknown[]; alternatives?: unknown[]; fun_fact?: string }
+      return {
+        topic: e.topic,
+        content: e.content,
+        is_bonus: e.is_bonus,
+        // Saved, but the AI has not reviewed it yet
+        pending: e.ai_score == null,
+        review: {
+          score: e.ai_score ?? 0,
+          feedback: e.ai_feedback ?? '',
+          word_count: e.word_count ?? 0,
+          improvements: details.improvements ?? [],
+          alternatives: details.alternatives ?? [],
+          fun_fact: details.fun_fact ?? '',
+        },
+      }
+    })
 
     let topic = ''
     let words: Word[] = []
@@ -71,9 +88,8 @@ export async function GET(request: NextRequest) {
     const set = await getCurrentSet(supabase, user.id, language, uiLang)
 
     // The extra essay: its own assignment, written for this learner
-    const written = (recentEssays ?? []).filter((e) => localDate(tz, new Date(e.created_at)) === today)
-    if (bonus && set && written.length > 0) {
-      const extra = await bonusAssignment(supabase, user.id, uiLang, set.id, set.level, language, written)
+    if (bonus && set && ownToday.length > 0) {
+      const extra = await bonusAssignment(supabase, user.id, uiLang, set.id, set.level, language, ownToday)
       if (extra) {
         return NextResponse.json({
           topic: extra.topic,

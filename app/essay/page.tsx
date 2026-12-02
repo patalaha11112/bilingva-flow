@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
-import { Check, ChevronDown, Lightbulb, X } from 'lucide-react'
+import { Check, ChevronDown, Hourglass, Lightbulb, X } from 'lucide-react'
 import { useUser } from '@/hooks/use-user'
 import { useT } from '@/hooks/use-t'
 import { getTimeZone, plural } from '@/lib/format'
@@ -44,6 +44,8 @@ interface TodayEssay {
   topic: string
   content: string
   is_bonus: boolean
+  /** Saved, the AI review comes on a later visit */
+  pending?: boolean
   review: FeedbackData
 }
 
@@ -72,9 +74,9 @@ export default function EssayPage() {
     fetchTopic()
   }, [userLoading, learningLang]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const fetchTopic = async () => {
+  const fetchTopic = async (loud = false) => {
     // With a cached topic the page stays on screen and refreshes quietly
-    const quiet = !!cacheGet(key)
+    const quiet = !loud && !!cacheGet(key)
     if (!quiet) setPhase('loading')
     try {
       const res = await fetch(
@@ -121,8 +123,21 @@ export default function EssayPage() {
         throw new Error((err.code && errors[err.code]) || t.practice.errors.generic)
       }
       const data = await res.json() as {
+        pending?: boolean
         score: number; feedback: string; word_count: number
         improvements: Improvement[]; alternatives: Alternative[]; fun_fact: string
+      }
+      if (data.pending) {
+        // Saved, but the AI did not answer: the review is retried on the next visit
+        const empty: FeedbackData = { score: 0, feedback: '', word_count: data.word_count, improvements: [], alternatives: [], fun_fact: '' }
+        const essays = [{ topic, content, is_bonus: isBonus, pending: true, review: empty }, ...todayEssays]
+        setTodayEssays(essays)
+        setContent('')
+        setPhase('done_today')
+        refetchUser({ silent: true })
+        const c = cacheGet<TopicData>(key)
+        if (c) cacheSet(key, { ...c, essay_done_today: true, today_essays: essays })
+        return
       }
       const review: FeedbackData = {
         score: data.score,
@@ -202,7 +217,9 @@ export default function EssayPage() {
               </h2>
               {todayEssays.map((essay, i) => (
                 <div key={i} className={cn('space-y-3', i > 0 && 'border-t border-border/60 pt-4')}>
-                  <EssayReview review={essay.review} topic={essay.topic} content={essay.content} bonus={essay.is_bonus} />
+                  {essay.pending
+                    ? <PendingReview topic={essay.topic} content={essay.content} onRetry={() => fetchTopic(true)} />
+                    : <EssayReview review={essay.review} topic={essay.topic} content={essay.content} bonus={essay.is_bonus} />}
                 </div>
               ))}
             </>
@@ -410,6 +427,27 @@ function EssayReview({ review, topic, content, bonus }: { review: FeedbackData; 
         </p>
       )}
     </>
+  )
+}
+
+function PendingReview({ topic, content, onRetry }: { topic: string; content: string; onRetry: () => void }) {
+  const { t } = useT()
+  const ui = t.practice
+  return (
+    <section className="space-y-3 rounded-2xl border border-border bg-card p-5">
+      <div className="flex gap-3">
+        <Hourglass className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
+        <div className="space-y-1">
+          <p className="text-base font-semibold">{ui.pendingTitle}</p>
+          <p className="text-[15px] leading-relaxed text-muted-foreground">{ui.pendingText}</p>
+        </div>
+      </div>
+      <div className="space-y-1.5 border-t border-border/60 pt-3">
+        {topic && <p className="text-[13px] text-muted-foreground">{ui.topic}: {topic}</p>}
+        <p className="whitespace-pre-wrap text-base leading-relaxed">{content}</p>
+      </div>
+      <Button variant="outline" className="h-11 w-full" onClick={onRetry}>{ui.pendingRetry}</Button>
+    </section>
   )
 }
 

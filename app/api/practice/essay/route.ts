@@ -1,13 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import type { InterfaceLang, LearningLang, Level } from '@/types/database'
-import { AI_MODELS, generateJson } from '@/lib/server/ai'
-import { ESSAY_SCHEMA, essayPrompt } from '@/lib/server/prompts'
-import { getMessages } from '@/locales'
+import { reviewEssay, saveReview, type EssayReviewResult, type PendingReview } from '@/lib/server/essay-review'
 import { LIMITS, isAppAdmin, sanitizePromptText } from '@/lib/server/access'
 import { EssayBody, parseBody } from '@/lib/server/validation'
-import { markActivity } from '@/lib/server/activity'
+import { localDate, markActivity } from '@/lib/server/activity'
 import { getCurrentSet } from '@/lib/server/sentences'
 
 function countWords(text: string): number {
@@ -35,55 +32,27 @@ export async function POST(request: NextRequest) {
       if (content.length > LIMITS.essayMaxChars) {
         return NextResponse.json({ error: 'Essay is too long', code: 'too_long' }, { status: 413 })
       }
-      const dayStart = new Date()
-      dayStart.setUTCHours(0, 0, 0, 0)
-      const { count: essaysToday } = await supabase
+      // "Today" is the learner's own day, as everywhere else in the app
+      const today = localDate(tz)
+      const { data: recent } = await supabase
         .from('user_essays')
-        .select('id', { count: 'exact', head: true })
+        .select('created_at')
         .eq('user_id', user.id)
-        .gte('created_at', dayStart.toISOString())
-      if ((essaysToday ?? 0) >= LIMITS.essaysPerDay) {
+        .gte('created_at', new Date(Date.now() - 36 * 3_600_000).toISOString())
+      const essaysToday = (recent ?? []).filter((e) => localDate(tz, new Date(e.created_at)) === today).length
+      if (essaysToday >= LIMITS.essaysPerDay) {
         return NextResponse.json({ error: 'Daily essay limit reached', code: 'limit_reached' }, { status: 429 })
       }
     }
-    const safeTopic = sanitizePromptText(topic, 200)
     // The set's assigned words: the review must not suggest swapping them out
     const set = await getCurrentSet(supabase, user.id, language, interface_language).catch(() => null)
     const assignedWords = ((is_bonus && set ? await bonusWords(supabase, set.id) : null) ?? set?.essay_words ?? [])
       .map((w) => sanitizePromptText(w.text, 40))
       .filter(Boolean)
 
-    let aiScore = 7
-    let aiFeedback = ''
-    let wordsUsed: string[] = []
-    let aiImprovements: { original: string; better: string; why: string }[] = []
-    let aiAlternatives: { phrase: string; options: string[] }[] = []
-    let aiFunFact = ''
+    const pending: PendingReview = { level, interface_language, assigned: assignedWords }
 
-    try {
-      const parsed = await generateJson<{
-        score: number; feedback: string; words_used: string[]
-        improvements: typeof aiImprovements; alternatives: typeof aiAlternatives; fun_fact: string
-      }>(
-        AI_MODELS.essay,
-        essayPrompt({ language, interfaceLanguage: interface_language, level, topic: safeTopic, content, assignedWords }),
-        ESSAY_SCHEMA
-      )
-      aiScore = Math.min(10, Math.max(1, Number(parsed.score) || 7))
-      aiFeedback = String(parsed.feedback ?? '')
-      wordsUsed = Array.isArray(parsed.words_used) ? parsed.words_used.map(String) : []
-      aiImprovements = Array.isArray(parsed.improvements) ? parsed.improvements : []
-      aiAlternatives = (Array.isArray(parsed.alternatives) ? parsed.alternatives : [])
-        .filter((a) => !isAssignedPhrase(a.phrase, assignedWords))
-      aiFunFact = String(parsed.fun_fact ?? '')
-    } catch (err) {
-      console.error('[essay] AI error:', err)
-      aiFeedback = getMessages(interface_language).server.essayFallbackFeedback
-    }
-
-    const wordCount = countWords(content)
-
-    // Save essay
+    // Saved before the review: the learner's text is never lost to an AI failure
     const { data: essay, error: essayError } = await supabaseAdmin
       .from('user_essays')
       .insert({
@@ -91,45 +60,44 @@ export async function POST(request: NextRequest) {
         language,
         topic,
         content,
-        word_count: wordCount,
-        ai_feedback: aiFeedback,
-        ai_details: { improvements: aiImprovements, alternatives: aiAlternatives, fun_fact: aiFunFact },
-        ai_score: aiScore,
-        words_used: wordsUsed,
+        word_count: countWords(content),
+        ai_details: { pending },
         is_bonus: is_bonus ?? false,
       })
-      .select()
+      .select('id, word_count')
       .single()
 
     if (essayError) {
       console.error('Essay insert error:', essayError)
-      return NextResponse.json({ error: 'Failed to save essay', detail: essayError.message, code: essayError.code }, { status: 500 })
+      return NextResponse.json({ error: 'Failed to save essay', code: essayError.code }, { status: 500 })
     }
 
-    // Today's essay ring (bonus essays don't count)
+    // The essay is written, so today's ring counts it even if the review comes later (bonus essays don't count)
     if (!is_bonus) await markActivity(user.id, language, tz, { essayDone: true })
 
+    let review: EssayReviewResult | null = null
+    try {
+      review = await reviewEssay({ language, topic, content, ...pending })
+      if (!(await saveReview(essay.id, review))) review = null
+    } catch (err) {
+      console.error('[essay] AI error:', err)
+    }
+
+    // No review yet: it is retried when the essay page is opened again
+    if (!review) return NextResponse.json({ pending: true, word_count: essay.word_count })
+
     return NextResponse.json({
-      essay,
-      score: aiScore,
-      feedback: aiFeedback,
-      improvements: aiImprovements,
-      alternatives: aiAlternatives,
-      fun_fact: aiFunFact,
-      word_count: wordCount,
+      score: review.score,
+      feedback: review.feedback,
+      improvements: review.improvements,
+      alternatives: review.alternatives,
+      fun_fact: review.fun_fact,
+      word_count: essay.word_count,
     })
   } catch (err) {
     console.error('Essay route error:', err)
     return NextResponse.json({ error: 'Internal error' }, { status: 500 })
   }
-}
-
-const norm = (s: string) => s.toLowerCase().replace(/[¿?¡!.,;:«»"']/g, '').replace(/\s+/g, ' ').trim()
-
-/** An "alternative" that only swaps out an assigned word defeats the exercise */
-function isAssignedPhrase(phrase: unknown, assigned: string[]): boolean {
-  const p = norm(String(phrase ?? ''))
-  return !!p && assigned.some((w) => norm(w) === p)
 }
 
 /** The extra essay's own words (null before migration 20261202150000_bonus_essay) */

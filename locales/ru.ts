@@ -191,6 +191,9 @@ export const ru = {
     bonus: 'Бонус',
     suggestedWords: 'Слова из набора',
     bonusWords: 'Слова для тренировки',
+    pendingTitle: 'Текст сохранён',
+    pendingText: 'ИИ сейчас не ответил. Разбор появится, когда ты снова откроешь эту страницу — задание уже засчитано.',
+    pendingRetry: 'Проверить ещё раз',
     placeholder: 'Пиши здесь на изучаемом языке…',
     words: { one: '{n} слово', few: '{n} слова', many: '{n} слов', other: '{n} слова' } as PluralForms,
     minHint: 'Хватит и 3–5 предложений',
@@ -410,7 +413,6 @@ export const ru = {
 
   // Texts produced on the server (API routes)
   server: {
-    essayFallbackFeedback: 'Отличная работа! Продолжай в том же духе.',
     fallbackTopics: ['Мой обычный день', 'Мои увлечения', 'Моя семья', 'Еда, которую я люблю', 'Моё любимое место'],
   },
 }
