@@ -24,7 +24,7 @@ export const es: Messages = {
     done: { sentences: 'Oraciones listas por hoy', backT: 'Ida y vuelta lista por hoy', essay: 'Ensayo listo por hoy' },
     goTo: { sentences: 'Siguiente: oraciones', backT: 'Siguiente: ida y vuelta', essay: 'Siguiente: ensayo' },
     allDoneTitle: 'Día completado',
-    allDoneText: 'Las 3 tareas hechas. Mañana, un conjunto nuevo.',
+    allDoneText: 'Las 3 tareas hechas. Mañana, frases nuevas en lugar de las que ya entiendes.',
   },
 
   levels: {
@@ -89,7 +89,7 @@ export const es: Messages = {
       essayHint: 'Un ensayo con las palabras del conjunto',
       next: (task: string) => `Continuar: ${task.toLowerCase()}`,
       allDone: 'Día completado',
-      allDoneHint: 'Las 3 tareas · mañana un conjunto nuevo',
+      allDoneHint: 'Las 3 tareas · mañana nuevas en lugar de las entendidas',
       moreSentences: 'Más oraciones',
     },
     focus: {

@@ -53,13 +53,19 @@ export async function POST(request: NextRequest) {
     let set = await getCurrentSet(supabase, user.id, language, interface_language)
     let generated = false
 
-    const openNewSet = async () => {
-      if (remaining < 1) return false
+    /** A new set: `carry` sentences move over with their progress, new ones fill it up to the set size */
+    const openNewSet = async (carry: string[] = []) => {
+      const missing = Math.min(Math.max(0, SET_SIZE - carry.length), remaining)
+      if (carry.length === 0 && missing < 1) return false
       const next = await createSet(supabase, {
         userId: user.id, language, interfaceLanguage: interface_language, level, tz, previousSetId: set?.id,
       })
       if (!next) return false
-      const fresh = await newSentences(Math.min(SET_SIZE, remaining))
+      if (carry.length > 0) {
+        await supabase.from('user_sentences').update({ set_id: next.id, is_active: true })
+          .eq('user_id', user.id).in('sentence_id', carry)
+      }
+      const fresh = await newSentences(missing)
       await linkSentences(supabase, user.id, language, next.id, fresh.map((s) => s.id))
       set = next
       generated = fresh.length > 0
@@ -81,9 +87,18 @@ export async function POST(request: NextRequest) {
         await createAdminClient().from('sentence_sets').update({ completed_on: null }).eq('id', set.id)
         set = { ...set, completed_on: null }
       }
-    } else if (!set || (set.completed_on && set.completed_on < today)) {
-      // No set yet, or the current one was finished on an earlier day
-      if (!(await openNewSet()) && !set) return limitReached()
+    } else if (!set) {
+      if (!(await openNewSet())) return limitReached()
+    } else if (set.created_on < today) {
+      // A new day: understood sentences leave (Back-T keeps training them),
+      // the rest stay, and only the missing ones are added. Nothing understood → same set.
+      const { data: rows } = await supabase
+        .from('user_sentences')
+        .select('sentence_id, all_understood')
+        .eq('user_id', user.id)
+        .eq('set_id', set.id)
+      const stay = (rows ?? []).filter((r) => !r.all_understood).map((r) => r.sentence_id as string)
+      if (stay.length < (rows ?? []).length) await openNewSet(stay)
     }
 
     return NextResponse.json(await setPayload(supabase, user.id, set!, today, maxSize, generated))

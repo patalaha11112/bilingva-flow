@@ -24,7 +24,7 @@ export const de: Messages = {
     done: { sentences: 'Sätze für heute erledigt', backT: 'Hin und zurück für heute erledigt', essay: 'Aufsatz für heute erledigt' },
     goTo: { sentences: 'Weiter: Sätze', backT: 'Weiter: Hin und zurück', essay: 'Weiter: Aufsatz' },
     allDoneTitle: 'Tag geschafft',
-    allDoneText: 'Alle 3 Aufgaben erledigt. Morgen gibt es ein neues Set.',
+    allDoneText: 'Alle 3 Aufgaben erledigt. Morgen ersetzen neue Sätze die verstandenen.',
   },
 
   levels: {
@@ -89,7 +89,7 @@ export const de: Messages = {
       essayHint: 'Ein Aufsatz mit den Wörtern des Sets',
       next: (task: string) => `Weiter: ${task}`,
       allDone: 'Tag geschafft',
-      allDoneHint: 'Alle 3 Aufgaben · morgen ein neues Set',
+      allDoneHint: 'Alle 3 Aufgaben · morgen neue statt der verstandenen',
       moreSentences: 'Mehr Sätze',
     },
     focus: {

@@ -24,7 +24,7 @@ export const en: Messages = {
     done: { sentences: 'Sentences done for today', backT: 'Round trip done for today', essay: 'Essay done for today' },
     goTo: { sentences: 'Next: sentences', backT: 'Next: round trip', essay: 'Next: essay' },
     allDoneTitle: 'Day complete',
-    allDoneText: 'All 3 tasks done. A new set tomorrow.',
+    allDoneText: 'All 3 tasks done. Tomorrow new sentences replace the ones you understood.',
   },
 
   levels: {
@@ -89,7 +89,7 @@ export const en: Messages = {
       essayHint: "One essay with the set's words",
       next: (task: string) => `Continue: ${task.toLowerCase()}`,
       allDone: 'Day complete',
-      allDoneHint: 'All 3 tasks · a new set tomorrow',
+      allDoneHint: 'All 3 tasks · tomorrow new ones replace the understood',
       moreSentences: 'More sentences',
     },
     focus: {
