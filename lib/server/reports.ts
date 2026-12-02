@@ -225,8 +225,8 @@ async function buildReport(
           interim: mode.interim ? { daysLeft: 6 - weekday(through) } : undefined,
         }),
         WEEKLY_REPORT_SCHEMA,
-        // The light model misjudges strengths; better to retry on the next visit
-        { fallback: false }
+        // Light models misjudge strengths: only the full flash model as a fallback, else retry on the next visit
+        { fallback: ['gemini-2.5-flash'] }
       )
       report = content
       levelEstimate = content.level_estimate

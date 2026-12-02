@@ -65,8 +65,11 @@ export async function generateJson<T>(
   model: string,
   prompt: string,
   schema: object,
-  /** false: fail instead of using other models (for tasks where quality matters more than speed) */
-  { fallback = true }: { fallback?: boolean } = {}
+  /**
+   * true: the whole fallback chain; false: fail instead of using other models;
+   * a list: only these models (for tasks where quality matters more than speed)
+   */
+  { fallback = true }: { fallback?: boolean | string[] } = {}
 ): Promise<T> {
   const run = async (m: string) => JSON.parse(await callModel(m, prompt, schema)) as T
   let err: unknown
@@ -85,7 +88,8 @@ export async function generateJson<T>(
     }
   }
   if (!fallback) throw err
-  for (const next of FALLBACK_MODELS.filter((m) => m !== model)) {
+  const chain = Array.isArray(fallback) ? fallback : FALLBACK_MODELS
+  for (const next of chain.filter((m) => m !== model)) {
     console.error(`[ai] ${model} failed, trying ${next}:`, message(err).slice(0, 300))
     try {
       return await run(next)

@@ -487,6 +487,7 @@ Write the report in ${uiLang} (except examples, which are in ${langName}).
 
 Rules:
 - Tone: positive and motivating. Present weaknesses as "next steps", never as failures. Be specific, not generic.
+- Address the student with the informal "you" of ${uiLang} (as a friendly tutor would), never the formal one.
 - Base everything ONLY on the evidence above.
 - strengths and known: only things the student got RIGHT in what THEY wrote. Never cite a reference sentence, never cite a phrase listed under mistakes, and never list as "known" a pattern the student got wrong this week.
 - In strengths, the example is a correct phrase the student wrote.
