@@ -18,7 +18,9 @@ export function CampaignPopup({ preview, onClose }: { preview?: CampaignOffer; o
   const { t } = useT()
   const { user } = useUser()
   const router = useRouter()
-  const [offer, setOffer] = useState<CampaignOffer | null>(preview ?? null)
+  const [fetched, setOffer] = useState<CampaignOffer | null>(null)
+  // The editor's preview follows the form on every keystroke, so it is never copied into state
+  const offer = preview ?? fetched
   const [note, setNote] = useState('')
   const asked = useRef(false)
   const ui = t.campaign
@@ -40,9 +42,10 @@ export function CampaignPopup({ preview, onClose }: { preview?: CampaignOffer; o
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind }),
     }).catch(() => {})
   }
-  const close = () => { setOffer(null); onClose?.() }
+  const close = () => { if (preview) return; setOffer(null); onClose?.() }
 
   const act = async () => {
+    if (preview) return
     log('clicked')
     if (offer.cta_kind === 'invite' && user) {
       const url = inviteLink(user.id)
