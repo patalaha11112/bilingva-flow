@@ -10,7 +10,7 @@ import type { ContentLang, PageKey } from '@/lib/site/config'
 /** What a field is: decides its label in the admin panel */
 export type FieldKind =
   | 'eyebrow' | 'title' | 'subtitle' | 'text' | 'button' | 'link' | 'note'
-  | 'question' | 'answer' | 'seoTitle' | 'seoDescription' | 'email' | 'mock'
+  | 'question' | 'answer' | 'seoTitle' | 'seoDescription' | 'email' | 'mock' | 'price' | 'list' | 'label'
 
 export type SiteField = {
   key: string
@@ -26,6 +26,7 @@ export type SiteField = {
 export type SectionId =
   | 'header' | 'footer' | 'cta' | 'seo' | 'hero' | 'mock' | 'steps' | 'method' | 'features'
   | 'faq' | 'blogTeaser' | 'story' | 'developer' | 'app' | 'values' | 'chat' | 'email' | 'list' | 'postCta'
+  | 'plans' | 'free' | 'standard' | 'pro' | 'refugee' | 'setup' | 'cert' | 'limit' | 'next' | 'certPage'
 
 export type SiteSection = { id: SectionId; fields: SiteField[] }
 
@@ -50,6 +51,8 @@ export const SITE_PAGES: Record<PageKey, SiteSection[]> = {
       id: 'header',
       fields: [
         f('nav.method', 'link', 'How it works'),
+        f('nav.pricing', 'link', 'Pricing'),
+        f('nav.test', 'link', 'Level test'),
         f('nav.blog', 'link', 'Blog'),
         f('nav.about', 'link', 'About'),
         f('nav.contact', 'link', 'Contact'),
@@ -57,6 +60,7 @@ export const SITE_PAGES: Record<PageKey, SiteSection[]> = {
         f('header.cta', 'button', 'Try it free'),
         f('nav.menu', 'note', 'Open menu'),
         f('nav.close', 'note', 'Close menu'),
+        f('nav.skip', 'note', 'Skip to content'),
       ],
     },
     {
@@ -164,6 +168,134 @@ export const SITE_PAGES: Record<PageKey, SiteSection[]> = {
     {
       id: 'blogTeaser',
       fields: [f('blogTeaser.title', 'title', 'From the blog'), f('blogTeaser.button', 'link', 'All articles')],
+    },
+  ],
+
+  pricing: [
+    seo('Pricing: Bilingva Flow', 'Start free. Standard for 5 euros a month, Pro for 10 euros a month. Discounts of up to 70% for refugees.'),
+    {
+      id: 'hero',
+      fields: [
+        f('hero.eyebrow', 'eyebrow', 'Pricing'),
+        f('hero.title', 'title', 'Simple plans, fair prices'),
+        f('hero.subtitle', 'subtitle', 'Start free and build the habit. Upgrade when you want more practice.', { long: true }),
+      ],
+    },
+    {
+      id: 'plans',
+      fields: [
+        f('plans.period', 'label', '/ month'),
+        f('plans.popular', 'label', 'Most popular'),
+        f('plans.note', 'note', 'During early access every feature is free. Paid plans start later, and we will tell you well in advance.', { long: true }),
+      ],
+    },
+    {
+      id: 'free',
+      fields: [
+        f('free.name', 'title', 'Free'),
+        f('free.price', 'price', '€0'),
+        f('free.text', 'text', 'Try the method and build a daily habit.', { long: true }),
+        f('free.features', 'list', 'Daily set of sentences for your level\nRound trip practice\nShort essay with AI review\nLevel test', { long: true }),
+        f('free.button', 'button', 'Start free'),
+      ],
+    },
+    {
+      id: 'standard',
+      fields: [
+        f('standard.name', 'title', 'Standard'),
+        f('standard.price', 'price', '€5'),
+        f('standard.text', 'text', 'For a steady daily routine.', { long: true }),
+        f('standard.features', 'list', 'Everything in Free\nMore sentences and round trips every day\nDetailed essay reviews\nWeekly progress report', { long: true }),
+        f('standard.button', 'button', 'Choose Standard'),
+      ],
+    },
+    {
+      id: 'pro',
+      fields: [
+        f('pro.name', 'title', 'Pro'),
+        f('pro.price', 'price', '€10'),
+        f('pro.text', 'text', 'For faster progress and the most practice.', { long: true }),
+        f('pro.features', 'list', 'Everything in Standard\nExtra essays on personal topics\nHighest daily limits\nPriority support', { long: true }),
+        f('pro.button', 'button', 'Choose Pro'),
+      ],
+    },
+    {
+      id: 'refugee',
+      fields: [
+        f('refugee.title', 'title', 'Are you a refugee?'),
+        f('refugee.text', 'text', 'Learning the language of a new country matters most when life has been turned upside down. Contact us and we can give you a discount of up to 70%.', { long: true }),
+        f('refugee.button', 'button', 'Contact us'),
+      ],
+    },
+  ],
+
+  test: [
+    seo('Free language level test: find your CEFR level in 10 minutes', 'Free adaptive test for Spanish, English, German and Portuguese. Get your CEFR level from A1 to C2 and a certificate to share.'),
+    {
+      id: 'hero',
+      fields: [
+        f('hero.eyebrow', 'eyebrow', 'Free level test'),
+        f('hero.title', 'title', 'What is your real level?'),
+        f('hero.subtitle', 'subtitle', 'An adaptive test of about 10 minutes: understand, translate, write. Get your CEFR level from A1 to C2 and a certificate to share.', { long: true }),
+      ],
+    },
+    {
+      id: 'setup',
+      fields: [
+        f('setup.learn', 'label', 'Language to test'),
+        f('setup.native', 'label', 'Your language'),
+        f('setup.nativeHint', 'note', 'Translations and feedback will be in this language.'),
+        f('setup.start', 'button', 'Start the test'),
+        f('setup.note', 'note', 'No sign-up needed. It is not an exam: not understanding something is fine.', { long: true }),
+      ],
+    },
+    {
+      id: 'cert',
+      fields: [
+        f('cert.title', 'title', 'Get your certificate'),
+        f('cert.text', 'text', 'Add your name for the certificate and your email to keep your result.', { long: true }),
+        f('cert.name', 'label', 'Your name on the certificate'),
+        f('cert.email', 'label', 'Email'),
+        f('cert.consent', 'note', 'Send me my result and occasional learning tips. I can unsubscribe at any time.', { long: true }),
+        f('cert.button', 'button', 'Get my certificate'),
+        f('cert.privacy', 'note', 'We never share your email.'),
+        f('cert.error', 'note', 'Something went wrong. Please try again.'),
+      ],
+    },
+    {
+      id: 'next',
+      fields: [
+        f('next.title', 'title', 'Practise at your level'),
+        f('next.text', 'text', 'Bilingva Flow writes sentences for exactly this level and checks your writing every day.', { long: true }),
+        f('next.button', 'button', 'Start learning free'),
+      ],
+    },
+    {
+      id: 'limit',
+      fields: [
+        f('limit.title', 'title', 'The free test is busy right now'),
+        f('limit.text', 'text', 'Too many tests have been taken here today. Sign up for free: in the app the level test is always available.', { long: true }),
+        f('limit.button', 'button', 'Sign up free'),
+      ],
+    },
+    {
+      id: 'certPage',
+      fields: [
+        f('certPage.title', 'title', 'Language level certificate'),
+        f('certPage.awarded', 'label', 'This certifies that'),
+        f('certPage.reached', 'label', 'reached the level'),
+        f('certPage.in', 'label', 'in'),
+        f('certPage.issued', 'label', 'Issued'),
+        f('certPage.id', 'label', 'Certificate ID'),
+        f('certPage.disclaimer', 'note', 'An estimate by the Bilingva Flow adaptive test, not an official CEFR exam.', { long: true }),
+        f('certPage.share', 'title', 'Share your result'),
+        f('certPage.shareText', 'text', 'I just tested my {language} with Bilingva Flow: level {level}! What is yours?', { long: true }),
+        f('certPage.download', 'button', 'Download image'),
+        f('certPage.copy', 'button', 'Copy link'),
+        f('certPage.copied', 'note', 'Link copied'),
+        f('certPage.linkedin', 'button', 'Add to LinkedIn'),
+        f('certPage.cta', 'button', 'Take the test yourself'),
+      ],
     },
   ],
 

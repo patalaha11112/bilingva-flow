@@ -435,7 +435,7 @@ export const en: Messages = {
     site: {
       pagesTitle: 'Site pages',
       pagesIntro: 'Texts of the advertising site. The design stays as it is, only the words change: headings, texts, buttons.',
-      pageNames: { common: 'Header, footer and call to action', home: 'Home', about: 'About', contact: 'Contact', blog: 'Blog' },
+      pageNames: { pricing: 'Pricing', test: 'Level test', common: 'Header, footer and call to action', home: 'Home', about: 'About', contact: 'Contact', blog: 'Blog' },
       langNames: { en: 'English', ru: 'Русский', es: 'Español', de: 'Deutsch' },
       live: 'on the site',
       notLive: 'This language is not open on the site yet. The texts are kept and will appear once it is switched on.',
@@ -453,14 +453,17 @@ export const en: Messages = {
       reset: 'Restore the original text',
       paragraphs: 'An empty line starts a new paragraph',
       emailHint: 'Empty hides the email block',
+      listHint: 'One item per line',
       item: (label: string, n: number) => `${label} ${n}`,
       sections: {
+        plans: 'Plans: shared', free: 'Free', standard: 'Standard', pro: 'Pro', refugee: 'Refugee discount', setup: 'Language choice before the test', cert: 'Certificate form', limit: 'When the test is busy', next: 'Call to action after the result', certPage: 'Certificate page', 
         header: 'Header', footer: 'Footer', cta: 'Call to action at the bottom', seo: 'For Google and social media', hero: 'First screen',
         mock: 'Round trip example picture', steps: 'How it works', method: 'The method', features: 'Features',
         faq: 'Questions and answers', blogTeaser: 'From the blog block', story: 'Story', developer: 'Developer', app: 'The app',
         values: 'Values', chat: 'Support chat', email: 'Email', list: 'Article list', postCta: 'Call to action after an article',
       },
       kinds: {
+        price: 'Price', list: 'List', label: 'Label', 
         eyebrow: 'Eyebrow', title: 'Heading', subtitle: 'Subheading', text: 'Text', button: 'Button', link: 'Link',
         note: 'Caption', question: 'Question', answer: 'Answer', seoTitle: 'Search title', seoDescription: 'Search description',
         email: 'Email address', mock: 'Text on the picture',

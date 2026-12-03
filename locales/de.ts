@@ -435,7 +435,7 @@ export const de: Messages = {
     site: {
       pagesTitle: 'Seiten der Website',
       pagesIntro: 'Texte der Werbe-Website. Das Design bleibt, nur die Worte ändern sich: Überschriften, Texte, Buttons.',
-      pageNames: { common: 'Kopfzeile, Fußzeile und Aufruf', home: 'Startseite', about: 'Über uns', contact: 'Kontakt', blog: 'Blog' },
+      pageNames: { pricing: 'Preise', test: 'Einstufungstest', common: 'Kopfzeile, Fußzeile und Aufruf', home: 'Startseite', about: 'Über uns', contact: 'Kontakt', blog: 'Blog' },
       langNames: { en: 'English', ru: 'Русский', es: 'Español', de: 'Deutsch' },
       live: 'auf der Website',
       notLive: 'Diese Sprache ist auf der Website noch nicht freigeschaltet. Die Texte bleiben gespeichert und erscheinen, sobald wir sie einschalten.',
@@ -453,14 +453,17 @@ export const de: Messages = {
       reset: 'Originaltext wiederherstellen',
       paragraphs: 'Eine leere Zeile beginnt einen neuen Absatz',
       emailHint: 'Leer blendet den E-Mail-Block aus',
+      listHint: 'Ein Punkt pro Zeile',
       item: (label: string, n: number) => `${label} ${n}`,
       sections: {
+        plans: 'Tarife: allgemein', free: 'Kostenlos', standard: 'Standard', pro: 'Pro', refugee: 'Rabatt für Geflüchtete', setup: 'Sprachwahl vor dem Test', cert: 'Zertifikatsformular', limit: 'Wenn der Test ausgelastet ist', next: 'Aufruf nach dem Ergebnis', certPage: 'Zertifikatsseite', 
         header: 'Kopfzeile', footer: 'Fußzeile', cta: 'Aufruf unten auf den Seiten', seo: 'Für Google und soziale Medien', hero: 'Erster Bildschirm',
         mock: 'Beispielbild Hin und zurück', steps: 'So funktioniert es', method: 'Die Methode', features: 'Funktionen',
         faq: 'Fragen und Antworten', blogTeaser: 'Block aus dem Blog', story: 'Geschichte', developer: 'Entwickler', app: 'Die App',
         values: 'Werte', chat: 'Support-Chat', email: 'E-Mail', list: 'Artikelliste', postCta: 'Aufruf nach einem Artikel',
       },
       kinds: {
+        price: 'Preis', list: 'Liste', label: 'Beschriftung', 
         eyebrow: 'Dachzeile', title: 'Überschrift', subtitle: 'Unterzeile', text: 'Text', button: 'Button', link: 'Link',
         note: 'Hinweis', question: 'Frage', answer: 'Antwort', seoTitle: 'Titel in der Suche', seoDescription: 'Beschreibung in der Suche',
         email: 'E-Mail-Adresse', mock: 'Text auf dem Bild',

@@ -25,7 +25,7 @@ export default async function SiteLayout({ children, params }: { children: React
   return (
     <div lang={lang} className="flex min-h-screen flex-col bg-background text-foreground">
       <a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2 focus:shadow">
-        Skip to content
+        {c['nav.skip']}
       </a>
       <SiteHeader lang={lang} c={c} />
       <main id="content" className="flex-1">{children}</main>

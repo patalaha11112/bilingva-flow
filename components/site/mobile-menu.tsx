@@ -22,7 +22,7 @@ export function MobileMenu({ links, login, cta, openLabel, closeLabel }: {
   }, [open])
 
   return (
-    <div className="md:hidden">
+    <div className="lg:hidden">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}

@@ -106,7 +106,7 @@ export function PageEditor({ page }: { page: PageKey }) {
                 const v = value(f)
                 const label = f.n ? ui.item(ui.kinds[f.kind], f.n) : ui.kinds[f.kind]
                 const changed = isSource ? v !== f.value : v !== ''
-                const hint = f.kind === 'email' ? ui.emailHint : f.long ? ui.paragraphs : undefined
+                const hint = f.kind === 'email' ? ui.emailHint : f.kind === 'list' ? ui.listHint : f.long ? ui.paragraphs : undefined
                 return (
                   <Field
                     key={f.key}

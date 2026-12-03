@@ -7,6 +7,8 @@ import type { PageContent } from '@/lib/site/pages'
 function navLinks(lang: ContentLang, c: PageContent) {
   return [
     { href: `${sitePath(lang)}#how`, label: c['nav.method'] },
+    { href: sitePath(lang, 'pricing'), label: c['nav.pricing'] },
+    { href: sitePath(lang, 'level-test'), label: c['nav.test'] },
     { href: sitePath(lang, 'blog'), label: c['nav.blog'] },
     { href: sitePath(lang, 'about'), label: c['nav.about'] },
     { href: sitePath(lang, 'contact'), label: c['nav.contact'] },
@@ -21,14 +23,14 @@ export function SiteHeader({ lang, c }: { lang: ContentLang; c: PageContent }) {
         <Link href={sitePath(lang)} aria-label="Bilingva Flow" className="rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
           <Logo />
         </Link>
-        <nav className="hidden items-center gap-1 md:flex">
+        <nav className="hidden items-center gap-0.5 lg:flex">
           {links.map((l) => (
             <Link key={l.href} href={l.href} className="rounded-full px-3.5 py-2 text-[15px] text-foreground/75 transition-colors hover:bg-accent hover:text-foreground">
               {l.label}
             </Link>
           ))}
         </nav>
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="hidden items-center gap-2 lg:flex">
           <ButtonLink href="/login" variant="ghost">{c['header.login']}</ButtonLink>
           <ButtonLink href={signupHref('header')}>{c['header.cta']}</ButtonLink>
         </div>

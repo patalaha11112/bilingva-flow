@@ -196,21 +196,23 @@ export async function checkPlacementTranslation(opts: {
   return verdict.verdict in VERDICT_SHARE ? verdict.verdict : 'none'
 }
 
-/** Grades a finished test, keeps the result and the revised "about me" */
-export async function gradePlacement(
-  supabase: SupabaseClient,
-  opts: {
-    userId: string
-    language: LearningLang
-    interfaceLanguage: InterfaceLang
-    /** Step 1 in the order asked: how many parts the student marked as understood */
-    answers: { id: string; understood: number; total: number }[]
-    /** Step 2 in the order asked; text null = "I don't know"; verdict = the check's */
-    translations: { id: string; text: string | null; verdict: TranslationVerdict }[]
-    essay: string | null
-  }
-): Promise<PlacementResult> {
-  const { userId, language, interfaceLanguage } = opts
+export type PlacementAnswers = {
+  language: LearningLang
+  interfaceLanguage: InterfaceLang
+  /** Step 1 in the order asked: how many parts the student marked as understood */
+  answers: { id: string; understood: number; total: number }[]
+  /** Step 2 in the order asked; text null = "I don't know"; verdict = the check's */
+  translations: { id: string; text: string | null; verdict: TranslationVerdict }[]
+  essay: string | null
+}
+
+/**
+ * Scores a finished test (one AI call for the comment, strengths, focus areas
+ * and writing level). Saves nothing: returns the result and the record of the
+ * answers to keep with it.
+ */
+export async function scorePlacement(opts: PlacementAnswers & { aboutMe: string | null }): Promise<{ result: PlacementResult; record: Record<string, unknown> }> {
+  const { language, interfaceLanguage, aboutMe } = opts
   const ids = [...opts.answers.map((a) => a.id), ...opts.translations.map((t) => t.id)]
   const { data: itemRows } = await createAdminClient()
     .from('placement_items')
@@ -235,9 +237,6 @@ export async function gradePlacement(
     understand: estimate(understandEvidence).sublevel,
     translate: translateEvidence.length ? estimate(translateEvidence).sublevel : null,
   }
-
-  const { data: profile } = await supabase.from('user_profiles').select('about_me').eq('id', userId).maybeSingle()
-  const aboutMe = (profile?.about_me as string | null)?.trim() || null
 
   const graded = await generateJson<Omit<PlacementResult, 'level' | 'sublevel' | 'understanding_level' | 'understanding_sublevel' | 'steps' | 'confidence'>>(
     AI_MODELS.placement,
@@ -267,7 +266,7 @@ export async function gradePlacement(
   const about = graded.about_me?.trim().slice(0, 2000) || aboutMe || ''
   const writing: Level | null = opts.essay ? graded.writing_level : null
   const finalPoint = withWriting(both.point, writing)
-  const final: PlacementResult = {
+  const result: PlacementResult = {
     ...graded,
     writing_level: writing,
     confidence: both.confidence,
@@ -278,27 +277,38 @@ export async function gradePlacement(
     sublevel: POINTS[finalPoint],
     about_me: about,
   }
+  // The answers are kept with the result, to review how a level was reached
+  const record = {
+    ...result,
+    answers: {
+      understand: asked.map((a) => ({ id: a.item.id, sublevel: POINTS[subOf(a.item)], understood: a.understood, total: a.total })),
+      translate: translated.map((t) => ({ id: t.item.id, sublevel: POINTS[subOf(t.item)], text: t.text, verdict: t.verdict })),
+      essay: opts.essay,
+    },
+  }
+  return { result, record }
+}
+
+/** Grades a learner's finished test, keeps the result and the revised "about me" */
+export async function gradePlacement(supabase: SupabaseClient, opts: PlacementAnswers & { userId: string }): Promise<PlacementResult> {
+  const { userId, language, interfaceLanguage } = opts
+  const { data: profile } = await supabase.from('user_profiles').select('about_me').eq('id', userId).maybeSingle()
+  const aboutMe = (profile?.about_me as string | null)?.trim() || null
+
+  const { result, record } = await scorePlacement({ ...opts, aboutMe })
 
   const admin = createAdminClient()
   await admin.from('placement_results').insert({
     user_id: userId,
     language,
     interface_language: interfaceLanguage,
-    level_estimate: final.level,
-    // The answers are kept with the result, to review how a level was reached
-    result: {
-      ...final,
-      answers: {
-        understand: asked.map((a) => ({ id: a.item.id, sublevel: POINTS[subOf(a.item)], understood: a.understood, total: a.total })),
-        translate: translated.map((t) => ({ id: t.item.id, sublevel: POINTS[subOf(t.item)], text: t.text, verdict: t.verdict })),
-        essay: opts.essay,
-      },
-    },
+    level_estimate: result.level,
+    result: record,
   })
-  if (about && about !== aboutMe) {
-    await admin.from('user_profiles').update({ about_me: about }).eq('id', userId)
+  if (result.about_me && result.about_me !== aboutMe) {
+    await admin.from('user_profiles').update({ about_me: result.about_me }).eq('id', userId)
   }
-  return final
+  return result
 }
 
 /** Tests taken in the last 24 hours (AI limit) */

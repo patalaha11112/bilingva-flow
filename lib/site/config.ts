@@ -14,11 +14,13 @@ export const SITE_LANGS: readonly ContentLang[] = ['en']
 /** The language every page falls back to, field by field */
 export const SOURCE_LANG: ContentLang = 'en'
 
-export const PAGE_KEYS = ['common', 'home', 'about', 'contact', 'blog'] as const
+export const PAGE_KEYS = ['common', 'home', 'pricing', 'test', 'about', 'contact', 'blog'] as const
 export type PageKey = (typeof PAGE_KEYS)[number]
 
 /** Where each page lives on the site (common: the header and footer of every page) */
-export const PAGE_PATHS: Record<PageKey, string[] | null> = { common: null, home: [], about: ['about'], contact: ['contact'], blog: ['blog'] }
+export const PAGE_PATHS: Record<PageKey, string[] | null> = {
+  common: null, home: [], pricing: ['pricing'], test: ['level-test'], about: ['about'], contact: ['contact'], blog: ['blog'],
+}
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://bilingva-flow.vercel.app').replace(/\/$/, '')
 

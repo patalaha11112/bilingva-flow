@@ -2,9 +2,9 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { isSitePath } from '@/lib/site/config'
 
-/** Public, no session needed: the website (/en/…) and the files for search engines */
+/** Public, no session needed: the website (/en/…), its open API and the files for search engines */
 function isPublic(pathname: string) {
-  return isSitePath(pathname) || pathname === '/robots.txt' || pathname === '/sitemap.xml'
+  return isSitePath(pathname) || pathname.startsWith('/api/public/') || pathname === '/robots.txt' || pathname === '/sitemap.xml'
 }
 
 export async function proxy(request: NextRequest) {

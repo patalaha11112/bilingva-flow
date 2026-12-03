@@ -435,7 +435,7 @@ export const es: Messages = {
     site: {
       pagesTitle: 'Páginas del sitio',
       pagesIntro: 'Textos del sitio publicitario. El diseño no cambia, solo las palabras: títulos, textos y botones.',
-      pageNames: { common: 'Cabecera, pie y llamada a la acción', home: 'Inicio', about: 'Sobre nosotros', contact: 'Contacto', blog: 'Blog' },
+      pageNames: { pricing: 'Precios', test: 'Test de nivel', common: 'Cabecera, pie y llamada a la acción', home: 'Inicio', about: 'Sobre nosotros', contact: 'Contacto', blog: 'Blog' },
       langNames: { en: 'English', ru: 'Русский', es: 'Español', de: 'Deutsch' },
       live: 'en el sitio',
       notLive: 'Este idioma aún no está abierto en el sitio. Los textos se guardan y aparecerán cuando lo activemos.',
@@ -453,14 +453,17 @@ export const es: Messages = {
       reset: 'Restaurar el texto original',
       paragraphs: 'Una línea vacía empieza un párrafo nuevo',
       emailHint: 'Vacío oculta el bloque del correo',
+      listHint: 'Un punto por línea',
       item: (label: string, n: number) => `${label} ${n}`,
       sections: {
+        plans: 'Planes: común', free: 'Gratis', standard: 'Estándar', pro: 'Pro', refugee: 'Descuento para refugiados', setup: 'Elección de idiomas antes del test', cert: 'Formulario del certificado', limit: 'Cuando el test está saturado', next: 'Llamada a la acción tras el resultado', certPage: 'Página del certificado', 
         header: 'Cabecera', footer: 'Pie de página', cta: 'Llamada a la acción final', seo: 'Para Google y redes sociales', hero: 'Primera pantalla',
         mock: 'Imagen de ejemplo de ida y vuelta', steps: 'Cómo funciona', method: 'El método', features: 'Funciones',
         faq: 'Preguntas y respuestas', blogTeaser: 'Bloque del blog', story: 'Historia', developer: 'Desarrollador', app: 'La app',
         values: 'Valores', chat: 'Chat de soporte', email: 'Correo', list: 'Lista de artículos', postCta: 'Llamada a la acción tras un artículo',
       },
       kinds: {
+        price: 'Precio', list: 'Lista', label: 'Etiqueta', 
         eyebrow: 'Antetítulo', title: 'Título', subtitle: 'Subtítulo', text: 'Texto', button: 'Botón', link: 'Enlace',
         note: 'Nota', question: 'Pregunta', answer: 'Respuesta', seoTitle: 'Título en buscadores', seoDescription: 'Descripción en buscadores',
         email: 'Dirección de correo', mock: 'Texto de la imagen',
