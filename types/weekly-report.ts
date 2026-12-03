@@ -39,4 +39,6 @@ export interface WeeklyReport {
   interim: boolean
   /** Last day the report covers */
   through: string | null
+  /** Which kind of this report was already shown in the "summary is ready" popup */
+  popup_seen: 'interim' | 'full' | null
 }

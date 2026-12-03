@@ -20,11 +20,12 @@ const MIN_EVIDENCE = 2
 
 const REPORT_FIELDS = 'id, week_start, level_set, level_estimate, report, stats, level_suggestion_answered'
 const INTERIM_FIELDS = `${REPORT_FIELDS}, is_interim, through`
+const POPUP_FIELDS = `${INTERIM_FIELDS}, popup_seen`
 
 type ReportRow = {
   id: string; week_start: string; level_set: Level; level_estimate: Level | null
   report: (ReportContent & { insufficient?: boolean }) | null; stats: WeeklyStats; level_suggestion_answered: boolean
-  is_interim?: boolean; through?: string | null
+  is_interim?: boolean; through?: string | null; popup_seen?: 'interim' | 'full' | null
 }
 
 function toReport(row: ReportRow): WeeklyReport {
@@ -39,13 +40,14 @@ function toReport(row: ReportRow): WeeklyReport {
     level_suggestion_answered: row.level_suggestion_answered,
     interim: !!row.is_interim,
     through: row.through ?? null,
+    popup_seen: row.popup_seen ?? null,
   }
 }
 
 export async function listReports(supabase: SupabaseClient, userId: string, language: LearningLang, limit = 12) {
   const { data } = await supabase
     .from('weekly_reports')
-    .select((await hasInterimColumns()) ? INTERIM_FIELDS : REPORT_FIELDS)
+    .select((await hasPopupColumn()) ? POPUP_FIELDS : (await hasInterimColumns()) ? INTERIM_FIELDS : REPORT_FIELDS)
     .eq('user_id', userId)
     .eq('language', language)
     .order('week_start', { ascending: false })
@@ -108,6 +110,15 @@ async function existingKind(supabase: SupabaseClient, opts: ReportOpts, weekStar
 
 /** The interim columns exist once migration 20261202170000_interim_reports has run (cached when true) */
 let interimColumns = false
+/** popup_seen exists once migration 20261203090000_report_popup has run (cached when true) */
+let popupColumn = false
+export async function hasPopupColumn() {
+  if (popupColumn) return true
+  const { error } = await createAdminClient().from('weekly_reports').select('popup_seen').limit(1)
+  popupColumn = !error
+  return popupColumn
+}
+
 async function hasInterimColumns() {
   if (interimColumns) return true
   const { error } = await createAdminClient().from('weekly_reports').select('is_interim, through').limit(1)

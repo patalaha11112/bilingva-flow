@@ -87,6 +87,11 @@ export const ReportAnswerBody = z.object({
   id: z.string().uuid(),
 })
 
+export const ReportSeenBody = z.object({
+  id: z.string().uuid(),
+  kind: z.enum(['interim', 'full']),
+})
+
 export const TopicQuery = z.object({
   language: learningLang,
   interface_lang: interfaceLang.catch(DEFAULT_INTERFACE_LANG),

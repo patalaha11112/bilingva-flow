@@ -4,6 +4,7 @@ import { Analytics } from '@vercel/analytics/next'
 import { BottomNav } from '@/components/bottom-nav'
 import { UserProvider } from '@/hooks/use-user'
 import { OnboardingGate } from '@/components/onboarding-gate'
+import { ReportPopup } from '@/components/report-popup'
 import './globals.css'
 
 const geist = Geist({ subsets: ['latin'] })
@@ -47,6 +48,7 @@ export default function RootLayout({
             <OnboardingGate>{children}</OnboardingGate>
           </main>
           <BottomNav />
+          <ReportPopup />
         </UserProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
