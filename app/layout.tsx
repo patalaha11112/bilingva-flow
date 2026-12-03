@@ -13,6 +13,12 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  // Lets env(safe-area-inset-*) work: Chrome on Android (edge-to-edge) and
+  // iPhones draw the page under the system bars, and the fixed bottom menu
+  // must stay above them
+  viewportFit: 'cover',
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#f8f4ee' },
     { media: '(prefers-color-scheme: dark)', color: '#0e0c09' },

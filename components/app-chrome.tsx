@@ -19,7 +19,7 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
   return (
     <UserProvider>
       <SupportLive>
-        <main className="pb-20">
+        <main className="pb-[calc(5rem+env(safe-area-inset-bottom))]">
           <OnboardingGate>{children}</OnboardingGate>
         </main>
         <BottomNav />
