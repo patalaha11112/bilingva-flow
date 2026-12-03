@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Check, ChevronRight, ClipboardCheck, Globe, LogOut, Moon, RotateCcw } from 'lucide-react'
+import { Check, ChevronRight, ClipboardCheck, Globe, LogOut, MessageCircle, Moon, RotateCcw } from 'lucide-react'
+import { useSupportUnread } from '@/hooks/use-support-unread'
 import { PageHeader } from '@/components/page-header'
 import { useUser } from '@/hooks/use-user'
 import { useT } from '@/hooks/use-t'
@@ -38,6 +39,7 @@ export default function SettingsPage() {
   const router = useRouter()
   const { profile, interfaceLang: lang, learningLang, level, updateProfile, updateLevel, setActiveLanguage, isLoading, refetch } = useUser()
   const { t } = useT()
+  const supportUnread = useSupportUnread()
   const shownLevel = useShownLevel()
   // One picker open at a time, right under its row
   const [openRow, setOpenRow] = useState<'learning' | 'level' | 'interface' | null>(null)
@@ -262,6 +264,19 @@ export default function SettingsPage() {
               <div className="h-[42px] w-40 animate-pulse rounded-[10px] bg-muted" />
             )}
           </div>
+        </section>
+
+        {/* SUPPORT */}
+        <section className="mt-6 overflow-hidden rounded-2xl border border-border bg-card">
+          <Link href="/support" className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-accent/60">
+            <span className="flex w-[26px] justify-center"><MessageCircle className="h-[22px] w-[22px] text-muted-foreground" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-base">{t.support.row}</span>
+              <span className="block text-[13px] text-muted-foreground">{t.support.rowHint}</span>
+            </span>
+            {supportUnread && <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">{t.support.newReply}</span>}
+            <ChevronRight className="h-[18px] w-[18px] text-muted-foreground/70" />
+          </Link>
         </section>
 
         {/* ACCOUNT */}

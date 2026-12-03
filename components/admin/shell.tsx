@@ -1,0 +1,140 @@
+'use client'
+
+import { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { ArrowLeft, LayoutDashboard, MessageCircle, Users } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { useT } from '@/hooks/use-t'
+import { useUser } from '@/hooks/use-user'
+
+// ============================================
+// Admin panel frame: a sidebar on desktop, tabs on top on a phone. Shows the
+// pages only to admins (the API checks again on every request).
+// ============================================
+
+type Ctx = { supportUnread: number; refreshUnread: () => void }
+const AdminCtx = createContext<Ctx>({ supportUnread: 0, refreshUnread: () => {} })
+export const useAdmin = () => useContext(AdminCtx)
+
+export function AdminShell({ children }: { children: React.ReactNode }) {
+  const { t } = useT()
+  const { user, isLoading } = useUser()
+  const pathname = usePathname()
+  const [access, setAccess] = useState<'loading' | 'ok' | 'forbidden'>('loading')
+  const [supportUnread, setSupportUnread] = useState(0)
+  const ui = t.admin
+
+  const refreshUnread = useCallback(() => {
+    fetch('/api/admin/me')
+      .then(async (res) => {
+        if (!res.ok) return setAccess('forbidden')
+        setSupportUnread(((await res.json()) as { supportUnread: number }).supportUnread)
+        setAccess('ok')
+      })
+      .catch(() => setAccess('forbidden'))
+  }, [])
+
+  useEffect(() => {
+    if (!isLoading && user) refreshUnread()
+  }, [isLoading, user, refreshUnread])
+
+  const nav = [
+    { href: '/admin', label: ui.nav.overview, icon: LayoutDashboard, active: pathname === '/admin' },
+    { href: '/admin/users', label: ui.nav.users, icon: Users, active: pathname.startsWith('/admin/users') },
+    { href: '/admin/support', label: ui.nav.support, icon: MessageCircle, active: pathname.startsWith('/admin/support'), badge: supportUnread },
+  ]
+
+  const shown = !isLoading && !user ? 'forbidden' : access
+  if (shown !== 'ok') {
+    return (
+      <p className="py-24 text-center text-sm text-muted-foreground">
+        {shown === 'loading' ? '' : ui.forbidden}
+      </p>
+    )
+  }
+
+  return (
+    <AdminCtx.Provider value={{ supportUnread, refreshUnread }}>
+      <div className="min-h-screen">
+        {/* Desktop sidebar */}
+        <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-border bg-card px-3 py-5 lg:flex">
+          <div className="flex items-center gap-2.5 px-3 pb-6">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">B</span>
+            <span className="text-[15px] font-semibold leading-tight">{ui.nav.brand}</span>
+          </div>
+          <nav className="space-y-1">
+            {nav.map(({ href, label, icon: Icon, active, badge }) => (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'flex h-10 items-center gap-3 rounded-xl px-3 text-[15px] transition-colors',
+                  active ? 'bg-primary/10 font-semibold text-primary' : 'text-foreground/80 hover:bg-accent'
+                )}
+              >
+                <Icon className="h-[18px] w-[18px]" />
+                <span className="flex-1">{label}</span>
+                {!!badge && <span className="rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground">{badge}</span>}
+              </Link>
+            ))}
+          </nav>
+          <Link href="/" className="mt-auto flex h-10 items-center gap-3 rounded-xl px-3 text-sm text-muted-foreground hover:bg-accent">
+            <ArrowLeft className="h-4 w-4" /> {ui.nav.backToApp}
+          </Link>
+        </aside>
+
+        <div className="lg:pl-60">
+          {/* Phone: title and tabs */}
+          <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur lg:hidden">
+            <div className="flex h-12 items-center gap-2 px-4">
+              <Link href="/" aria-label={ui.nav.backToApp} className="-ml-1 rounded-lg p-1 text-muted-foreground"><ArrowLeft className="h-5 w-5" /></Link>
+              <span className="text-[15px] font-semibold">{ui.nav.brand}</span>
+            </div>
+            <nav className="grid grid-cols-3 px-2">
+              {nav.map(({ href, label, active, badge }) => (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'flex h-10 items-center justify-center gap-1.5 border-b-2 text-sm',
+                    active ? 'border-primary font-semibold text-primary' : 'border-transparent text-muted-foreground'
+                  )}
+                >
+                  {label}
+                  {!!badge && <span className="rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">{badge}</span>}
+                </Link>
+              ))}
+            </nav>
+          </header>
+
+          <div className="mx-auto max-w-6xl px-4 py-5 lg:px-8 lg:py-8">{children}</div>
+        </div>
+      </div>
+    </AdminCtx.Provider>
+  )
+}
+
+/** A page title inside the admin panel */
+export function AdminTitle({ children, action }: { children: React.ReactNode; action?: React.ReactNode }) {
+  return (
+    <div className="mb-5 flex items-center justify-between gap-3">
+      <h1 className="text-2xl font-bold tracking-tight lg:text-[28px]">{children}</h1>
+      {action}
+    </div>
+  )
+}
+
+/** Dates in the admin panel: "3 Dec" or "3 Dec, 14:05" */
+export function useAdminDate() {
+  const { locale } = useT()
+  return (iso: string | null | undefined, time = false) => {
+    if (!iso) return '—'
+    const d = iso.length === 10 ? new Date(`${iso}T12:00:00`) : new Date(iso)
+    return d.toLocaleString(locale, time
+      ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }
+      : { day: 'numeric', month: 'short' })
+  }
+}

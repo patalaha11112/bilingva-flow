@@ -17,7 +17,8 @@ export function BottomNav() {
   const pathname = usePathname()
   const { t } = useT()
 
-  const hidden = ['/login', '/register', '/welcome', '/level-test'].includes(pathname)
+  // The admin panel has its own navigation; the support chat its own input bar
+  const hidden = ['/login', '/register', '/welcome', '/level-test', '/support'].includes(pathname) || pathname.startsWith('/admin')
   if (hidden) return null
 
   return (

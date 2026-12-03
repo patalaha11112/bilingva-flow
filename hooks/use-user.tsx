@@ -12,6 +12,7 @@ import {
   INTERFACE_LANG_CODES,
   getInterfaceLanguage,
 } from '@/lib/languages'
+import { readSignupSource } from '@/lib/signup-source'
 import type {
   UserProfile,
   UserLanguageSettings,
@@ -112,7 +113,12 @@ export function UserProvider({ children }: { children: ReactNode }) {
       // "Last seen" for the admin stats: once per user per app load
       if (seenFor.current !== authUser.id) {
         seenFor.current = authUser.id
-        fetch('/api/account/seen', { method: 'POST' }).catch(() => {})
+        fetch('/api/account/seen', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          // Where they came from: stored once, on the first sign-in
+          body: JSON.stringify({ source: readSignupSource() }),
+        }).catch(() => {})
       }
 
       // Profile

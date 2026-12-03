@@ -9,6 +9,8 @@ export interface AdminUserRow {
   lastSignInAt: string | null
   /** Last time the app was opened (null before migration 20261203120000_last_seen) */
   lastSeenAt: string | null
+  /** utm_source, else the referring site, else "direct"; null when not recorded (before the CRM) */
+  source: string | null
   interfaceLanguage: string | null
   aboutMe: boolean
   languages: { language: string; level: string; active: boolean }[]
@@ -41,5 +43,9 @@ export interface AdminStats {
   funnel: AdminFunnel
   /** AI requests, estimated from what was saved (retries and failures not counted) */
   ai: { today: number; last7d: number }
+  /** Learners by where they came from */
+  sources: { source: string; users: number }[]
+  /** Conversations with an unread learner message */
+  supportUnread: number
   users: AdminUserRow[]
 }

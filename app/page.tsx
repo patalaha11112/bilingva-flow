@@ -15,12 +15,14 @@ import { ActivityArchive } from '@/components/activity-archive'
 import { TodayPlan } from '@/components/today-plan'
 import { WeeklyReportCard } from '@/components/weekly-report'
 import { FocusCard } from '@/components/focus-card'
+import { useSupportUnread } from '@/hooks/use-support-unread'
 
 export default function Home() {
   const router = useRouter()
   const { user, profile, interfaceLang: lang, learningLang, level, weekActivity, isLoading, error, refetch } = useUser()
   const { t, locale } = useT()
   const shownLevel = useShownLevel()
+  const supportUnread = useSupportUnread()
   const streak = useStreak()
   const [tip, setTip] = useState<string | null>(null)
 
@@ -74,9 +76,11 @@ export default function Home() {
         <Link
           href="/settings"
           aria-label={t.settings.title}
-          className="flex h-11 w-11 items-center justify-center rounded-xl transition-colors hover:bg-accent"
+          className="relative flex h-11 w-11 items-center justify-center rounded-xl transition-colors hover:bg-accent"
         >
           <Settings className="h-[22px] w-[22px]" />
+          {/* Support answered */}
+          {supportUnread && <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full border-2 border-background bg-primary" aria-hidden="true" />}
         </Link>
       </header>
 

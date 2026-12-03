@@ -5,6 +5,7 @@ import { BottomNav } from '@/components/bottom-nav'
 import { UserProvider } from '@/hooks/use-user'
 import { OnboardingGate } from '@/components/onboarding-gate'
 import { ReportPopup } from '@/components/report-popup'
+import { SourceCapture } from '@/components/source-capture'
 import './globals.css'
 
 const geist = Geist({ subsets: ['latin'] })
@@ -43,6 +44,7 @@ export default function RootLayout({
         />
       </head>
       <body className={`${geist.className} antialiased bg-background`}>
+        <SourceCapture />
         <UserProvider>
           <main className="pb-20">
             <OnboardingGate>{children}</OnboardingGate>
