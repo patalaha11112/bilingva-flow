@@ -81,6 +81,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const [browserLang, setBrowserLang] = useState<InterfaceLang | null>(null)
   // Id of the user the loaded data belongs to; undefined until the first load finishes
   const loadedUserId = useRef<string | null | undefined>(undefined)
+  const seenFor = useRef<string | null>(null)
 
   // navigator is only available after hydration
   useEffect(() => {
@@ -108,6 +109,11 @@ export function UserProvider({ children }: { children: ReactNode }) {
       }
 
       setUser(authUser)
+      // "Last seen" for the admin stats: once per user per app load
+      if (seenFor.current !== authUser.id) {
+        seenFor.current = authUser.id
+        fetch('/api/account/seen', { method: 'POST' }).catch(() => {})
+      }
 
       // Profile
       const { data: profileData, error: profileError } = await supabase
