@@ -378,6 +378,8 @@ export const en: Messages = {
     },
     inbox: {
       title: 'Support',
+      newMessage: (email: string) => `New message from ${email}`,
+      openThread: 'Open',
       empty: 'No conversations yet',
       pick: 'Pick a conversation on the left',
       replyPlaceholder: 'Reply to the user…',
@@ -408,6 +410,13 @@ export const en: Messages = {
     team: 'Bilingva team',
     limit: 'That is a lot of messages for today. We will read them and reply',
     error: 'Could not send. Please try again',
+    attach: 'Attach a screenshot',
+    removeImage: 'Remove the image',
+    maxImages: (n: number) => `No more than ${n} images in one message`,
+    imageFailed: 'Could not upload the image. Please try again',
+    toastTitle: 'Support replied',
+    openChat: 'Open the chat',
+    close: 'Close',
   },
 
   welcome: {

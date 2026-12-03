@@ -1,17 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
-import { useUser } from '@/hooks/use-user'
+import { useSupportLive } from '@/components/support-live'
 
-/** Support answered and the learner hasn't read it yet (own row only, by RLS) */
+/** Support answered and the learner hasn't read it yet (kept live by SupportLive) */
 export function useSupportUnread(): boolean {
-  const { user } = useUser()
-  const [unread, setUnread] = useState(false)
-  useEffect(() => {
-    if (!user) return
-    createClient().from('support_threads').select('unread_user').eq('user_id', user.id).maybeSingle()
-      .then(({ data }) => setUnread(!!data?.unread_user))
-  }, [user])
-  return unread
+  return useSupportLive().unread
 }

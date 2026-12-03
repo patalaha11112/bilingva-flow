@@ -378,6 +378,8 @@ export const de: Messages = {
     },
     inbox: {
       title: 'Support',
+      newMessage: (email: string) => `Neue Nachricht von ${email}`,
+      openThread: 'Öffnen',
       empty: 'Noch keine Unterhaltungen',
       pick: 'Wähle links eine Unterhaltung',
       replyPlaceholder: 'Antwort an den Nutzer…',
@@ -408,6 +410,13 @@ export const de: Messages = {
     team: 'Bilingva-Team',
     limit: 'Heute sind es schon viele Nachrichten. Wir lesen sie und antworten',
     error: 'Senden fehlgeschlagen. Bitte versuch es noch einmal',
+    attach: 'Screenshot anhängen',
+    removeImage: 'Bild entfernen',
+    maxImages: (n: number) => `Höchstens ${n} Bilder pro Nachricht`,
+    imageFailed: 'Bild konnte nicht hochgeladen werden. Bitte versuch es noch einmal',
+    toastTitle: 'Der Support hat geantwortet',
+    openChat: 'Chat öffnen',
+    close: 'Schließen',
   },
 
   welcome: {

@@ -7,8 +7,14 @@ export interface SupportMessage {
   id: string
   author: 'user' | 'admin'
   body: string
+  /** Signed links to the attached screenshots (valid for an hour) */
+  images: string[]
   created_at: string
 }
+
+/** Screenshots per message, and the size the app shrinks them to */
+export const SUPPORT_MAX_IMAGES = 3
+export const SUPPORT_IMAGE_MAX_SIDE = 1600
 
 export interface SupportThreadSummary {
   user_id: string
@@ -20,4 +26,6 @@ export interface SupportThreadSummary {
   /** Start of the latest message */
   preview: string
   preview_author: 'user' | 'admin'
+  /** Learner messages since the team's last answer */
+  unread_count: number
 }

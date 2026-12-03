@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireAdmin } from '@/lib/server/admin-guard'
-import { SUPPORT_MAX_CHARS, addMessage, loadMessages, markRead } from '@/lib/server/support'
+import { SUPPORT_MAX_CHARS, addMessage, loadMessages, markRead, ownAttachments } from '@/lib/server/support'
 import { parseBody } from '@/lib/server/validation'
 import { SUPPORT_TAGS } from '@/types/support'
 
@@ -27,7 +27,10 @@ export async function GET(_request: NextRequest, { params }: Ctx) {
   }
 }
 
-const Reply = z.object({ body: z.string().trim().min(1).max(SUPPORT_MAX_CHARS) })
+const Reply = z.object({
+  body: z.string().trim().max(SUPPORT_MAX_CHARS).default(''),
+  attachments: z.array(z.string().max(200)).max(3).optional(),
+})
 
 /** An admin answers (the learner sees it in the app) */
 export async function POST(request: NextRequest, { params }: Ctx) {
@@ -37,8 +40,10 @@ export async function POST(request: NextRequest, { params }: Ctx) {
     const userId = UserId.parse((await params).userId)
     const parsed = await parseBody(request, Reply)
     if (parsed.error) return parsed.error
-    const message = await addMessage(userId, 'admin', parsed.data.body, guard.adminId)
-    return NextResponse.json({ message })
+    const attachments = ownAttachments(userId, parsed.data.attachments)
+    if (!parsed.data.body && attachments.length === 0) return NextResponse.json({ error: 'Empty message' }, { status: 400 })
+    await addMessage(userId, 'admin', parsed.data.body, attachments, guard.adminId)
+    return NextResponse.json({ messages: await loadMessages(userId) })
   } catch (err) {
     console.error('[admin/support] reply error:', err)
     return NextResponse.json({ error: 'Internal error' }, { status: 500 })

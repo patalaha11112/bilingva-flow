@@ -2,19 +2,23 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { ArrowLeft, LayoutDashboard, MessageCircle, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useT } from '@/hooks/use-t'
 import { useUser } from '@/hooks/use-user'
+import { createClient } from '@/lib/supabase/client'
+import { ToastBanner } from '@/components/toast-banner'
 
 // ============================================
 // Admin panel frame: a sidebar on desktop, tabs on top on a phone. Shows the
 // pages only to admins (the API checks again on every request).
 // ============================================
 
-type Ctx = { supportUnread: number; refreshUnread: () => void }
-const AdminCtx = createContext<Ctx>({ supportUnread: 0, refreshUnread: () => {} })
+/** `supportEvent` changes on every new support message (live), with whose conversation it is */
+type SupportEvent = { n: number; userId: string | null }
+type Ctx = { supportUnread: number; refreshUnread: () => void; supportEvent: SupportEvent }
+const AdminCtx = createContext<Ctx>({ supportUnread: 0, refreshUnread: () => {}, supportEvent: { n: 0, userId: null } })
 export const useAdmin = () => useContext(AdminCtx)
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
@@ -23,6 +27,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const [access, setAccess] = useState<'loading' | 'ok' | 'forbidden'>('loading')
   const [supportUnread, setSupportUnread] = useState(0)
+  const [supportEvent, setSupportEvent] = useState<SupportEvent>({ n: 0, userId: null })
+  const [toast, setToast] = useState<{ userId: string; email: string; text: string } | null>(null)
+  const router = useRouter()
+  const closeToast = useCallback(() => setToast(null), [])
   const ui = t.admin
 
   const refreshUnread = useCallback(() => {
@@ -38,6 +46,30 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!isLoading && user) refreshUnread()
   }, [isLoading, user, refreshUnread])
+
+  // Every new support message, live (admins may read all of them: is_app_admin policy)
+  useEffect(() => {
+    if (access !== 'ok') return
+    const supabase = createClient()
+    const channel = supabase
+      .channel('admin-support')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'support_messages' }, (payload) => {
+        const row = payload.new as { user_id: string; author: 'user' | 'admin'; body: string }
+        setSupportEvent((e) => ({ n: e.n + 1, userId: row.user_id }))
+        if (row.author !== 'user') return
+        const viewing = location.pathname === '/admin/support' && new URLSearchParams(location.search).get('u') === row.user_id
+        fetch(`/api/admin/me?who=${row.user_id}`)
+          .then((res) => (res.ok ? res.json() : null))
+          .then((d: { supportUnread: number; email: string | null } | null) => {
+            if (!d) return
+            setSupportUnread(d.supportUnread)
+            if (!viewing) setToast({ userId: row.user_id, email: d.email ?? '', text: row.body })
+          })
+          .catch(() => {})
+      })
+      .subscribe()
+    return () => { supabase.removeChannel(channel) }
+  }, [access])
 
   const nav = [
     { href: '/admin', label: ui.nav.overview, icon: LayoutDashboard, active: pathname === '/admin' },
@@ -55,7 +87,17 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <AdminCtx.Provider value={{ supportUnread, refreshUnread }}>
+    <AdminCtx.Provider value={{ supportUnread, refreshUnread, supportEvent }}>
+      {toast && (
+        <ToastBanner
+          title={ui.inbox.newMessage(toast.email)}
+          text={toast.text || undefined}
+          action={ui.inbox.openThread}
+          closeLabel={t.support.close}
+          onAction={() => { router.push(`/admin/support?u=${toast.userId}`); setToast(null) }}
+          onClose={closeToast}
+        />
+      )}
       <div className="min-h-screen">
         {/* Desktop sidebar */}
         <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-border bg-card px-3 py-5 lg:flex">

@@ -389,6 +389,8 @@ export const ru = {
     },
     inbox: {
       title: 'Поддержка',
+      newMessage: (email: string) => `Новое сообщение от ${email}`,
+      openThread: 'Открыть',
       empty: 'Обращений пока нет',
       pick: 'Выбери переписку слева',
       replyPlaceholder: 'Ответ пользователю…',
@@ -419,6 +421,13 @@ export const ru = {
     team: 'Команда Bilingva',
     limit: 'Сегодня уже много сообщений. Мы прочитаем их и ответим',
     error: 'Не удалось отправить. Попробуй ещё раз',
+    attach: 'Прикрепить скриншот',
+    removeImage: 'Убрать картинку',
+    maxImages: (n: number) => `Не больше ${n} картинок в одном сообщении`,
+    imageFailed: 'Не удалось загрузить картинку. Попробуй ещё раз',
+    toastTitle: 'Поддержка ответила',
+    openChat: 'Открыть чат',
+    close: 'Закрыть',
   },
 
   welcome: {

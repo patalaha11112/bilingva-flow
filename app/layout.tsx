@@ -6,6 +6,7 @@ import { UserProvider } from '@/hooks/use-user'
 import { OnboardingGate } from '@/components/onboarding-gate'
 import { ReportPopup } from '@/components/report-popup'
 import { SourceCapture } from '@/components/source-capture'
+import { SupportLive } from '@/components/support-live'
 import './globals.css'
 
 const geist = Geist({ subsets: ['latin'] })
@@ -46,11 +47,13 @@ export default function RootLayout({
       <body className={`${geist.className} antialiased bg-background`}>
         <SourceCapture />
         <UserProvider>
-          <main className="pb-20">
-            <OnboardingGate>{children}</OnboardingGate>
-          </main>
-          <BottomNav />
-          <ReportPopup />
+          <SupportLive>
+            <main className="pb-20">
+              <OnboardingGate>{children}</OnboardingGate>
+            </main>
+            <BottomNav />
+            <ReportPopup />
+          </SupportLive>
         </UserProvider>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>

@@ -25,8 +25,15 @@ export async function GET() {
         : Promise.resolve({ data: [] as { user_id: string; author: 'user' | 'admin'; body: string; created_at: string }[] }),
     ])
     const email = new Map((auth?.users ?? []).map((u) => [u.id, u.email ?? '']))
+    // Newest first: the latest message, and the learner's messages since the team's last answer
     const last = new Map<string, { author: 'user' | 'admin'; body: string }>()
-    for (const m of latest ?? []) if (!last.has(m.user_id)) last.set(m.user_id, m)
+    const unread = new Map<string, number>()
+    const answered = new Set<string>()
+    for (const m of latest ?? []) {
+      if (!last.has(m.user_id)) last.set(m.user_id, m)
+      if (m.author === 'admin') answered.add(m.user_id)
+      else if (!answered.has(m.user_id)) unread.set(m.user_id, (unread.get(m.user_id) ?? 0) + 1)
+    }
 
     const inbox: SupportThreadSummary[] = (threads ?? []).map((t) => ({
       user_id: t.user_id,
@@ -35,8 +42,9 @@ export async function GET() {
       tag: t.tag,
       last_message_at: t.last_message_at,
       unread_admin: t.unread_admin,
-      preview: (last.get(t.user_id)?.body ?? '').slice(0, 140),
+      preview: (last.get(t.user_id)?.body || '📷').slice(0, 140),
       preview_author: last.get(t.user_id)?.author ?? 'user',
+      unread_count: t.unread_admin ? unread.get(t.user_id) ?? 1 : 0,
     }))
     inbox.sort((a, b) => Number(b.unread_admin) - Number(a.unread_admin))
     return NextResponse.json({ threads: inbox })
