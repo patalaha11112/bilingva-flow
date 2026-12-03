@@ -56,7 +56,7 @@ export function ChatMessages({ messages, mine, labels, formatDate }: {
 
 /**
  * Message box: text, up to SUPPORT_MAX_IMAGES screenshots (shrunk in the
- * browser, uploaded on send), Ctrl/Cmd+Enter sends. `send` gets the text and
+ * browser, uploaded on send). Enter sends, Shift+Enter is a new line. `send` gets the text and
  * the uploaded paths and returns whether it worked.
  */
 export function ChatComposer({ uploadUrl, send, placeholder }: {
@@ -152,7 +152,14 @@ export function ChatComposer({ uploadUrl, send, placeholder }: {
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) submit() }}
+          onKeyDown={(e) => {
+            // Enter sends, Shift+Enter starts a new line (not while an input method is composing a word)
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault()
+              submit()
+            }
+          }}
+          enterKeyHint="send"
           placeholder={placeholder}
           rows={2}
           maxLength={4000}

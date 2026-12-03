@@ -15,12 +15,18 @@ export async function GET(_request: NextRequest, { params }: Ctx) {
     const guard = await requireAdmin()
     if (guard.error) return guard.error
     const userId = UserId.parse((await params).userId)
-    const [messages, { data: thread }] = await Promise.all([
+    const db = createAdminClient()
+    const [messages, { data: thread }, { data: profile }] = await Promise.all([
       loadMessages(userId),
-      createAdminClient().from('support_threads').select('status, tag').eq('user_id', userId).maybeSingle(),
+      db.from('support_threads').select('status, tag').eq('user_id', userId).maybeSingle(),
+      db.from('user_profiles').select('last_seen_at').eq('id', userId).maybeSingle(),
     ])
     if (thread) await markRead(userId, 'admin')
-    return NextResponse.json({ messages, status: thread?.status ?? 'open', tag: thread?.tag ?? null })
+    return NextResponse.json({
+      messages, status: thread?.status ?? 'open', tag: thread?.tag ?? null,
+      // For "last online …" when the learner isn't in the app now
+      lastSeenAt: (profile as { last_seen_at?: string | null } | null)?.last_seen_at ?? null,
+    })
   } catch (err) {
     console.error('[admin/support] get error:', err)
     return NextResponse.json({ error: 'Internal error' }, { status: 500 })

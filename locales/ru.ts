@@ -389,6 +389,9 @@ export const ru = {
     },
     inbox: {
       title: 'Поддержка',
+      online: 'в сети',
+      offline: 'не в сети',
+      lastSeen: (d: string) => `последний раз в сети: ${d}`,
       newMessage: (email: string) => `Новое сообщение от ${email}`,
       openThread: 'Открыть',
       empty: 'Обращений пока нет',
@@ -411,6 +414,8 @@ export const ru = {
 
   support: {
     row: 'Написать нам',
+    online: 'Поддержка в сети',
+    offline: 'Сейчас не в сети — ответим, как только сможем',
     rowHint: 'Вопрос, ошибка или идея — ответим здесь же',
     newReply: 'новый ответ',
     title: 'Поддержка',

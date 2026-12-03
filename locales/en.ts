@@ -378,6 +378,9 @@ export const en: Messages = {
     },
     inbox: {
       title: 'Support',
+      online: 'online',
+      offline: 'offline',
+      lastSeen: (d: string) => `last online: ${d}`,
       newMessage: (email: string) => `New message from ${email}`,
       openThread: 'Open',
       empty: 'No conversations yet',
@@ -400,6 +403,8 @@ export const en: Messages = {
 
   support: {
     row: 'Write to us',
+    online: 'Support is online',
+    offline: 'Offline right now — we will answer as soon as we can',
     rowHint: 'A question, a bug or an idea — we answer right here',
     newReply: 'new reply',
     title: 'Support',

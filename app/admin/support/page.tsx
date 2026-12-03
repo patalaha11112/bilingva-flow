@@ -9,6 +9,7 @@ import { useT } from '@/hooks/use-t'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AdminTitle, useAdmin, useAdminDate } from '@/components/admin/shell'
 import { ChatComposer, ChatMessages } from '@/components/support-chat'
+import { useSupportLive } from '@/components/support-live'
 import { SUPPORT_TAGS, type SupportMessage, type SupportTag, type SupportThreadSummary } from '@/types/support'
 
 /** Support inbox: conversations on the left, the open one on the right (one at a time on a phone) */
@@ -56,6 +57,7 @@ function Inbox() {
 function ThreadList({ threads, selected, onOpen }: { threads: SupportThreadSummary[]; selected: string | null; onOpen: (id: string) => void }) {
   const { t } = useT()
   const date = useAdminDate()
+  const { onlineUsers } = useSupportLive()
   const ui = t.admin.inbox
   return (
     <ul className="overflow-hidden rounded-2xl border border-border bg-card">
@@ -67,6 +69,7 @@ function ThreadList({ threads, selected, onOpen }: { threads: SupportThreadSumma
               selected === th.user_id && 'bg-primary/[0.07]')}
           >
             <div className="flex items-center gap-2">
+              {onlineUsers.has(th.user_id) && <span className="h-2 w-2 flex-shrink-0 rounded-full bg-green-500" title={ui.online} />}
               <span className={cn('min-w-0 flex-1 truncate text-sm', th.unread_admin && 'font-semibold')}>{th.email}</span>
               <span className="text-[11px] text-muted-foreground">{date(th.last_message_at)}</span>
               {th.unread_count > 0 && (
@@ -92,7 +95,8 @@ function Thread({ userId, email, onChange }: { userId: string; email: string; on
   const date = useAdminDate()
   const { refreshUnread, supportEvent } = useAdmin()
   const ui = t.admin.inbox
-  const [data, setData] = useState<{ messages: SupportMessage[]; status: 'open' | 'closed'; tag: SupportTag | null } | null>(null)
+  const [data, setData] = useState<{ messages: SupportMessage[]; status: 'open' | 'closed'; tag: SupportTag | null; lastSeenAt: string | null } | null>(null)
+  const online = useSupportLive().onlineUsers.has(userId)
   // A new message in this conversation (live): load it, which also marks it read
   const live = supportEvent.userId === userId ? supportEvent.n : 0
 
@@ -133,7 +137,13 @@ function Thread({ userId, email, onChange }: { userId: string; email: string; on
       <header className="space-y-2.5 border-b border-border px-4 py-3">
         <div className="flex items-center gap-2">
           <Link href="/admin/support" className="-ml-1 rounded-lg p-1 text-muted-foreground lg:hidden" aria-label={ui.list}><ChevronLeft className="h-5 w-5" /></Link>
-          <p className="min-w-0 flex-1 truncate font-semibold">{email}</p>
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-semibold">{email}</p>
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span className={cn('h-2 w-2 rounded-full', online ? 'bg-green-500' : 'bg-muted-foreground/40')} aria-hidden="true" />
+              {online ? ui.online : data.lastSeenAt ? ui.lastSeen(date(data.lastSeenAt, true)) : ui.offline}
+            </p>
+          </div>
           <Link href={`/admin/users/${userId}`} className="text-sm font-medium text-primary">{ui.profile}</Link>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">

@@ -9,6 +9,7 @@ import { useT } from '@/hooks/use-t'
 import { useUser } from '@/hooks/use-user'
 import { createClient } from '@/lib/supabase/client'
 import { ToastBanner } from '@/components/toast-banner'
+import { useSupportLive } from '@/components/support-live'
 
 // ============================================
 // Admin panel frame: a sidebar on desktop, tabs on top on a phone. Shows the
@@ -46,6 +47,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!isLoading && user) refreshUnread()
   }, [isLoading, user, refreshUnread])
+
+  // While the panel is open, learners see "support is online"
+  const { setAdminPresence } = useSupportLive()
+  useEffect(() => {
+    if (access !== 'ok') return
+    setAdminPresence(true)
+    return () => setAdminPresence(false)
+  }, [access, setAdminPresence])
 
   // Every new support message, live (admins may read all of them: is_app_admin policy)
   useEffect(() => {

@@ -16,7 +16,7 @@ export default function SupportPage() {
   const { t, locale } = useT()
   const router = useRouter()
   const { user, isLoading } = useUser()
-  const { version, markRead } = useSupportLive()
+  const { version, markRead, supportOnline } = useSupportLive()
   const [messages, setMessages] = useState<SupportMessage[] | null>(null)
   const [limit, setLimit] = useState(false)
   const ui = t.support
@@ -50,6 +50,10 @@ export default function SupportPage() {
     <>
       <PageHeader title={ui.title} back fallbackHref="/settings" />
       <div className="mx-auto max-w-lg space-y-4 px-4 pt-2 pb-48">
+        <p className="flex items-center gap-2 px-1 text-[13px] text-muted-foreground" aria-live="polite">
+          <span className={supportOnline ? 'h-2.5 w-2.5 rounded-full bg-green-500' : 'h-2.5 w-2.5 rounded-full bg-muted-foreground/40'} aria-hidden="true" />
+          {supportOnline ? ui.online : ui.offline}
+        </p>
         <div className="flex gap-3 rounded-2xl bg-primary/[0.06] px-4 py-3.5">
           <MessageCircle className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" />
           <p className="text-sm leading-relaxed">{ui.intro}</p>
