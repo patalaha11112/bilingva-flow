@@ -14,6 +14,9 @@ export const SUPPORT_MAX_CHARS = 4000
 export const SUPPORT_PER_DAY = 20
 /** After the app has shrunk it; the bucket itself allows 5 MB */
 export const SUPPORT_IMAGE_MAX_BYTES = 2 * 1024 * 1024
+/** Learner uploads: a day, and all kept for one learner */
+export const SUPPORT_UPLOADS_PER_DAY = 30
+export const SUPPORT_STORAGE_PER_USER = 50 * 1024 * 1024
 const IMAGE_TYPES: Record<string, string> = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png' }
 const BUCKET = 'support'
 const LINK_SECONDS = 3600
@@ -61,11 +64,25 @@ export async function addMessage(userId: string, author: 'user' | 'admin', body:
   if (error) throw error
 }
 
-/** Stores one screenshot for this learner's conversation; returns its path, or an error code */
-export async function uploadImage(userId: string, file: File): Promise<{ path: string } | { error: 'type' | 'size' | 'failed' }> {
+type UploadError = 'type' | 'size' | 'limit' | 'storage' | 'failed'
+
+/**
+ * Stores one screenshot for this learner's conversation; returns its path, or
+ * an error code. `byAdmin` skips the learner's daily and storage limits.
+ */
+export async function uploadImage(userId: string, file: File, byAdmin = false): Promise<{ path: string } | { error: UploadError }> {
   const ext = IMAGE_TYPES[file.type]
   if (!ext) return { error: 'type' }
   if (file.size > SUPPORT_IMAGE_MAX_BYTES) return { error: 'size' }
+  if (!byAdmin) {
+    const { data: kept } = await createAdminClient().storage.from(BUCKET)
+      .list(userId, { limit: 1000, sortBy: { column: 'created_at', order: 'desc' } })
+    const files = kept ?? []
+    const dayAgo = Date.now() - 86_400_000
+    if (files.filter((f) => f.created_at && Date.parse(f.created_at) > dayAgo).length >= SUPPORT_UPLOADS_PER_DAY) return { error: 'limit' }
+    const used = files.reduce((sum, f) => sum + Number((f.metadata as { size?: number } | null)?.size ?? 0), 0)
+    if (used + file.size > SUPPORT_STORAGE_PER_USER) return { error: 'storage' }
+  }
   const path = `${userId}/${randomUUID()}.${ext}`
   const { error } = await createAdminClient().storage.from(BUCKET)
     .upload(path, Buffer.from(await file.arrayBuffer()), { contentType: file.type })

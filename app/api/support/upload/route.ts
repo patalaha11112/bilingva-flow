@@ -11,7 +11,7 @@ export async function POST(request: NextRequest) {
     const file = (await request.formData()).get('file')
     if (!(file instanceof File)) return NextResponse.json({ error: 'No file' }, { status: 400 })
     const result = await uploadImage(user.id, file)
-    if ('error' in result) return NextResponse.json({ error: result.error, code: result.error }, { status: result.error === 'failed' ? 500 : 400 })
+    if ('error' in result) return NextResponse.json({ error: result.error, code: result.error }, { status: result.error === 'failed' ? 500 : result.error === 'limit' || result.error === 'storage' ? 429 : 400 })
     return NextResponse.json(result)
   } catch (err) {
     console.error('[support] upload route error:', err)

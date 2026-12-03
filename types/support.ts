@@ -15,6 +15,8 @@ export interface SupportMessage {
 /** Screenshots per message, and the size the app shrinks them to */
 export const SUPPORT_MAX_IMAGES = 3
 export const SUPPORT_IMAGE_MAX_SIDE = 1600
+/** The original file, checked in the browser before shrinking */
+export const SUPPORT_ORIGINAL_MAX_BYTES = 20 * 1024 * 1024
 
 export interface SupportThreadSummary {
   user_id: string

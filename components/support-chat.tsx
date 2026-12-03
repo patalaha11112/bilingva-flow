@@ -5,7 +5,7 @@ import { ImagePlus, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useT } from '@/hooks/use-t'
 import { shrinkImage } from '@/lib/image-shrink'
-import { SUPPORT_MAX_IMAGES, type SupportMessage } from '@/types/support'
+import { SUPPORT_MAX_IMAGES, SUPPORT_ORIGINAL_MAX_BYTES, type SupportMessage } from '@/types/support'
 
 /**
  * Messages as chat bubbles. `mine` is the side of whoever is looking:
@@ -77,11 +77,14 @@ export function ChatComposer({ uploadUrl, send, placeholder }: {
 
   /** From the picker, a drop or a paste: images only, up to the limit */
   const pick = async (list: FileList | File[] | null) => {
-    const images = [...(list ?? [])].filter((f) => f.type.startsWith('image/'))
+    const all = [...(list ?? [])].filter((f) => f.type.startsWith('image/'))
+    // Huge originals would freeze a phone while shrinking
+    const images = all.filter((f) => f.size <= SUPPORT_ORIGINAL_MAX_BYTES)
+    setError(images.length < all.length ? ui.imageTooBig(SUPPORT_ORIGINAL_MAX_BYTES / 1024 / 1024) : '')
     if (!images.length) return
-    setError('')
     const room = SUPPORT_MAX_IMAGES - files.length
     if (images.length > room) setError(ui.maxImages(SUPPORT_MAX_IMAGES))
+    if (room <= 0) return
     const picked = await Promise.all(images.slice(0, room).map(async (f) => {
       try {
         const small = await shrinkImage(f)
@@ -110,6 +113,11 @@ export function ChatComposer({ uploadUrl, send, placeholder }: {
         const form = new FormData()
         form.append('file', file)
         const res = await fetch(uploadUrl, { method: 'POST', body: form })
+        if (res.status === 429) {
+          const { code } = await res.json().catch(() => ({})) as { code?: string }
+          setError(code === 'storage' ? ui.storageFull : ui.uploadLimit)
+          return
+        }
         if (!res.ok) throw new Error('upload')
         paths.push(((await res.json()) as { path: string }).path)
       }
