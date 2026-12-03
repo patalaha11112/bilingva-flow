@@ -10,7 +10,8 @@ import { useT } from '@/hooks/use-t'
  * Radix Dialog gives the accessibility basics: focus is trapped inside and
  * returns to the thumbnail on close, Esc closes, the page behind doesn't scroll,
  * screen readers hear a dialog. On top: ←/→ keys, swipe on phones, neighbours
- * preloaded, and a link to the original for zooming in.
+ * preloaded, a strip of thumbnails at the bottom when there is more than one,
+ * and a link to the original for zooming in.
  */
 export function ImageViewer({ images, index, onIndexChange, onClose }: {
   images: string[]
@@ -90,7 +91,7 @@ export function ImageViewer({ images, index, onIndexChange, onClose }: {
           </div>
 
           {/* A tap on the dark area around the picture closes it */}
-          <div className="relative flex min-h-0 flex-1 items-center justify-center px-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-16" onClick={onClose}>
+          <div className={`relative flex min-h-0 flex-1 items-center justify-center px-2 sm:px-16 ${many ? 'pb-2' : 'pb-[max(1rem,env(safe-area-inset-bottom))]'}`} onClick={onClose}>
             {open && (
               // Signed links to private files: next/image can't optimise them
               // eslint-disable-next-line @next/next/no-img-element
@@ -110,6 +111,8 @@ export function ImageViewer({ images, index, onIndexChange, onClose }: {
               </>
             )}
           </div>
+
+          {many && open && <Thumbnails images={images} index={index} label={ui.counter} onPick={onIndexChange} />}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -127,5 +130,41 @@ function NavButton({ side, label, onClick }: { side: 'left' | 'right'; label: st
     >
       <Icon className="h-7 w-7" />
     </button>
+  )
+}
+
+/** The chat's images in a row under the picture; the open one is highlighted and kept in view */
+function Thumbnails({ images, index, label, onPick }: {
+  images: string[]
+  index: number
+  label: (n: number, total: number) => string
+  onPick: (i: number) => void
+}) {
+  const active = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    active.current?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' })
+  }, [index])
+
+  return (
+    <div className="flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="flex max-w-full gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
+        {images.map((src, i) => (
+          <button
+            key={src}
+            ref={i === index ? active : undefined}
+            type="button"
+            onClick={() => onPick(i)}
+            aria-label={label(i + 1, images.length)}
+            aria-current={i === index ? 'true' : undefined}
+            className={`h-14 w-14 flex-shrink-0 overflow-hidden rounded-lg transition focus-visible:outline-2 focus-visible:outline-white ${
+              i === index ? 'opacity-100 ring-2 ring-white' : 'opacity-50 hover:opacity-80'
+            }`}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={src} alt="" loading="lazy" draggable={false} className="h-full w-full object-cover" />
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }
