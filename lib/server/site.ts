@@ -1,5 +1,5 @@
 import { cache } from 'react'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { createClient } from '@supabase/supabase-js'
 import { mergeContent, type PageContent } from '@/lib/site/pages'
 import { SOURCE_LANG, type ContentLang, type PageKey } from '@/lib/site/config'
 import type { SitePost } from '@/types/site'
@@ -26,13 +26,31 @@ function fallback<T>(where: string, err: unknown, value: T): T {
   throw new Error(`[site] ${where}: ${e?.message ?? 'read failed'}`)
 }
 
+/** Cache tag of everything the site reads: an admin's save clears it (revalidateTag) */
+export const SITE_CACHE_TAG = 'site-content'
+
+/**
+ * Database reads for the site. Next keeps their answers in its data cache
+ * with the page (an hour, or until an admin saves); the tag lets a save clear
+ * them, and the header gives them their own cache entries.
+ */
+function siteDb() {
+  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+    auth: { autoRefreshToken: false, persistSession: false },
+    global: {
+      headers: { 'x-site-cache': '1' },
+      fetch: (input, init) => fetch(input, { ...init, next: { revalidate: 3600, tags: [SITE_CACHE_TAG] } }),
+    },
+  })
+}
+
 export const POST_FIELDS = 'id, lang, slug, title, excerpt, body, seo_title, seo_description, status, published_at, translation_of, updated_at'
 
 /** A page's texts in a language, field by field falling back to English */
 export const getPageContent = cache(async (page: PageKey, lang: ContentLang): Promise<PageContent> => {
   const saved: Partial<Record<ContentLang, PageContent>> = {}
   try {
-    const { data, error } = await createAdminClient()
+    const { data, error } = await siteDb()
       .from('site_pages')
       .select('lang, content')
       .eq('page', page)
@@ -48,7 +66,7 @@ export const getPageContent = cache(async (page: PageKey, lang: ContentLang): Pr
 /** Published posts in a language, newest first */
 export const listPosts = cache(async (lang: ContentLang, limit = 50): Promise<SitePost[]> => {
   try {
-    const { data, error } = await createAdminClient()
+    const { data, error } = await siteDb()
       .from('site_posts')
       .select(POST_FIELDS)
       .eq('lang', lang)
@@ -66,7 +84,7 @@ export const listPosts = cache(async (lang: ContentLang, limit = 50): Promise<Si
 /** One published post, or null */
 export const getPost = cache(async (lang: ContentLang, slug: string): Promise<SitePost | null> => {
   try {
-    const { data, error } = await createAdminClient()
+    const { data, error } = await siteDb()
       .from('site_posts')
       .select(POST_FIELDS)
       .eq('lang', lang)

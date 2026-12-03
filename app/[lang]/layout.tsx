@@ -7,7 +7,8 @@ import type { Metadata } from 'next'
 
 // The public website: /en, /en/about, /en/contact, /en/blog, /en/blog/<post>.
 // Built ahead of time for the open languages; an admin's save rebuilds it.
-export const dynamicParams = false
+// Other first segments get a 404 from isSiteLang below. (dynamicParams = false
+// here would also block blog posts published after the build.)
 export const revalidate = 3600
 
 export function generateStaticParams() {

@@ -3,19 +3,20 @@ import { notFound } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
 import { Container, ButtonLink } from '@/components/site/ui'
 import { postDate } from '@/components/site/post-card'
-import { getPageContent, getPost } from '@/lib/server/site'
+import { getPageContent, getPost, listPosts } from '@/lib/server/site'
 import { Markdown, readingMinutes } from '@/lib/site/markdown'
 import { siteMetadata } from '@/lib/site/meta'
 import { siteLang } from '@/lib/site/params'
-import { SITE_URL, signupHref, sitePath } from '@/lib/site/config'
+import { SITE_URL, isSiteLang, signupHref, sitePath } from '@/lib/site/config'
 import type { Metadata } from 'next'
 
 type Props = { params: Promise<{ lang: string; slug: string }> }
 
-// New posts are built on their first visit, then kept like the rest
+// Published posts are built ahead of time; newer ones on their first visit
 export const dynamicParams = true
-export function generateStaticParams() {
-  return []
+export async function generateStaticParams({ params }: { params: { lang: string } }) {
+  if (!isSiteLang(params.lang)) return []
+  return (await listPosts(params.lang, 1000)).map((p) => ({ slug: p.slug }))
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

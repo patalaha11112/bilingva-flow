@@ -1,4 +1,5 @@
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, revalidateTag } from 'next/cache'
+import { SITE_CACHE_TAG } from '@/lib/server/site'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { CONTENT_LANGS, SLUG_RE, isSiteLang, sitePath, type ContentLang, type PageKey } from '@/lib/site/config'
@@ -41,6 +42,7 @@ export const POST_LIST_FIELDS = 'id, lang, slug, title, status, published_at, up
 
 /** Rebuilds every page of a language on the site (texts are shared through the header, footer and lists) */
 export function rebuildSite(...langs: ContentLang[]) {
+  revalidateTag(SITE_CACHE_TAG, { expire: 0 })
   for (const lang of new Set(langs)) {
     if (isSiteLang(lang)) revalidatePath(sitePath(lang), 'layout')
   }
