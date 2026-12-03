@@ -489,6 +489,7 @@ export const en: Messages = {
     toastTitle: 'Support replied',
     openChat: 'Open the chat',
     close: 'Close',
+    viewer: { open: 'Open image', alt: (n: number) => `Screenshot ${n}`, counter: (n: number, total: number) => `${n} of ${total}`, prev: 'Previous', next: 'Next', original: 'Open original' },
   },
 
   welcome: {

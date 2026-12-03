@@ -1,10 +1,11 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ImagePlus, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useT } from '@/hooks/use-t'
 import { shrinkImage } from '@/lib/image-shrink'
+import { ImageViewer } from '@/components/image-viewer'
 import { SUPPORT_MAX_IMAGES, SUPPORT_ORIGINAL_MAX_BYTES, type SupportMessage } from '@/types/support'
 
 /**
@@ -17,8 +18,12 @@ export function ChatMessages({ messages, mine, labels, formatDate }: {
   labels: { mine: string; theirs: string }
   formatDate: (iso: string) => string
 }) {
+  const { t } = useT()
   const end = useRef<HTMLDivElement>(null)
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [messages.length])
+  // Every image in the chat, in order: the viewer flips through all of them
+  const gallery = useMemo(() => messages.flatMap((m) => m.images), [messages])
+  const [viewing, setViewing] = useState<number | null>(null)
 
   return (
     <div className="space-y-3">
@@ -29,11 +34,17 @@ export function ChatMessages({ messages, mine, labels, formatDate }: {
             {m.images.length > 0 && (
               <div className={cn('mb-1 flex max-w-[85%] flex-wrap gap-1.5', own && 'justify-end')}>
                 {m.images.map((src) => (
-                  <a key={src} href={src} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-xl border border-border">
+                  <button
+                    key={src}
+                    type="button"
+                    onClick={() => setViewing(gallery.indexOf(src))}
+                    aria-label={t.support.viewer.open}
+                    className="block cursor-zoom-in overflow-hidden rounded-xl border border-border transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  >
                     {/* Signed links to private files: next/image can't optimise them */}
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={src} alt="" className="h-36 w-auto max-w-[240px] object-cover" />
-                  </a>
+                    <img src={src} alt="" loading="lazy" className="h-36 w-auto max-w-[240px] object-cover" />
+                  </button>
                 ))}
               </div>
             )}
@@ -50,6 +61,7 @@ export function ChatMessages({ messages, mine, labels, formatDate }: {
         )
       })}
       <div ref={end} />
+      <ImageViewer images={gallery} index={viewing} onIndexChange={setViewing} onClose={() => setViewing(null)} />
     </div>
   )
 }

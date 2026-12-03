@@ -489,6 +489,7 @@ export const es: Messages = {
     toastTitle: 'Soporte respondió',
     openChat: 'Abrir el chat',
     close: 'Cerrar',
+    viewer: { open: 'Abrir imagen', alt: (n: number) => `Captura ${n}`, counter: (n: number, total: number) => `${n} de ${total}`, prev: 'Anterior', next: 'Siguiente', original: 'Abrir original' },
   },
 
   welcome: {

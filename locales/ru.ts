@@ -500,6 +500,7 @@ export const ru = {
     toastTitle: 'Поддержка ответила',
     openChat: 'Открыть чат',
     close: 'Закрыть',
+    viewer: { open: 'Открыть картинку', alt: (n: number) => `Скриншот ${n}`, counter: (n: number, total: number) => `${n} из ${total}`, prev: 'Предыдущая', next: 'Следующая', original: 'Открыть оригинал' },
   },
 
   welcome: {
