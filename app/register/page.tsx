@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/client'
 import { useT } from '@/hooks/use-t'
 import { Button } from '@/components/ui/button'
 import { AuthShell, Field } from '@/components/auth-shell'
+import { GoogleButton } from '@/components/google-button'
 import { MailCheck } from 'lucide-react'
 
 export default function RegisterPage() {
@@ -48,6 +49,15 @@ export default function RegisterPage() {
 
   return (
     <AuthShell title={t.auth.registerTitle} subtitle={t.auth.registerSubtitle}>
+      {/* Google first: one tap, no password to invent */}
+      <GoogleButton label={t.auth.continueWithGoogle} errorText={t.auth.googleFailed} />
+
+      <div className="flex items-center gap-3 text-[13px] text-muted-foreground">
+        <span className="h-px flex-1 bg-border" />
+        {t.auth.orEmail}
+        <span className="h-px flex-1 bg-border" />
+      </div>
+
       <form
         className="space-y-4"
         onSubmit={(e) => { e.preventDefault(); handleRegister() }}
