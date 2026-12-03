@@ -5,19 +5,21 @@ import { useT } from '@/hooks/use-t'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PostEditor } from '@/components/admin/post-editor'
 import type { SitePost } from '@/types/site'
+import type { VersionRow } from '@/lib/site/translations'
 
 export default function EditPostPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params)
   const { t } = useT()
-  const [post, setPost] = useState<SitePost | null | 'error'>(null)
+  const [data, setData] = useState<{ post: SitePost; versions: VersionRow[] } | null | 'error'>(null)
 
   useEffect(() => {
     fetch(`/api/admin/site/posts/${id}`)
-      .then(async (res) => setPost(res.ok ? ((await res.json()) as { post: SitePost }).post : 'error'))
-      .catch(() => setPost('error'))
+      .then(async (res) => setData(res.ok ? await res.json() : 'error'))
+      .catch(() => setData('error'))
   }, [id])
 
-  if (post === null) return <Skeleton className="h-96 rounded-2xl" />
-  if (post === 'error') return <p className="py-16 text-center text-sm text-muted-foreground">{t.admin.loadError}</p>
-  return <PostEditor post={post} />
+  if (data === null) return <Skeleton className="h-96 rounded-2xl" />
+  if (data === 'error') return <p className="py-16 text-center text-sm text-muted-foreground">{t.admin.loadError}</p>
+  // key: a fresh editor for every version
+  return <PostEditor key={data.post.id} post={data.post} versions={data.versions} />
 }

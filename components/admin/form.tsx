@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { cn } from '@/lib/utils'
-import { CONTENT_LANGS, SITE_LANGS, type ContentLang } from '@/lib/site/config'
+import { CONTENT_LANGS, type ContentLang } from '@/lib/site/config'
 
 // Form pieces shared by the admin editors
 
@@ -61,17 +61,15 @@ export function AutoTextarea({ value, onChange, minRows = 2, className, ...rest 
   )
 }
 
-/** EN · RU · ES · DE, with a dot on the languages open on the site */
-export function LangTabs({ value, onChange, names, liveLabel }: {
+/** EN · RU · ES · DE (whether a language is open on the site is said in words next to it) */
+export function LangTabs({ value, onChange, names }: {
   value: ContentLang
   onChange: (l: ContentLang) => void
   names: Record<ContentLang, string>
-  liveLabel: string
 }) {
   return (
     <div className="flex flex-wrap gap-1.5" role="tablist">
       {CONTENT_LANGS.map((l) => {
-        const live = SITE_LANGS.includes(l)
         return (
           <button
             key={l}
@@ -79,13 +77,11 @@ export function LangTabs({ value, onChange, names, liveLabel }: {
             role="tab"
             aria-selected={value === l}
             onClick={() => onChange(l)}
-            title={live ? liveLabel : undefined}
             className={cn(
               'flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm transition-colors',
               value === l ? 'border-primary bg-primary/10 font-semibold text-primary' : 'border-border text-foreground/80 hover:bg-accent'
             )}
           >
-            {live && <span className="h-1.5 w-1.5 rounded-full bg-green-600" aria-hidden="true" />}
             {names[l]}
           </button>
         )

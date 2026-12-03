@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft, ExternalLink, Trash2 } from 'lucide-react'
+import { AlertTriangle, ChevronLeft, ExternalLink, Plus, Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useT } from '@/hooks/use-t'
 import { Button } from '@/components/ui/button'
@@ -14,7 +14,8 @@ import {
 import { AdminTitle } from '@/components/admin/shell'
 import { AutoTextarea, Card, Field, LangTabs, inputClass, useLeaveGuard } from '@/components/admin/form'
 import { Markdown } from '@/lib/site/markdown'
-import { SITE_LANGS, SLUG_RE, SOURCE_LANG, sitePath, slugify, type ContentLang } from '@/lib/site/config'
+import { CONTENT_LANGS, SITE_LANGS, SLUG_RE, SOURCE_LANG, sitePath, slugify, type ContentLang } from '@/lib/site/config'
+import { isOutdated, type VersionRow } from '@/lib/site/translations'
 import type { PostStatus, SitePost } from '@/types/site'
 
 type Draft = Pick<SitePost, 'lang' | 'slug' | 'title' | 'excerpt' | 'body' | 'seo_title' | 'seo_description' | 'status' | 'published_at'>
@@ -25,16 +26,34 @@ const toDateInput = (iso: string | null) => (iso ? iso.slice(0, 10) : '')
 // Noon UTC keeps the chosen day in every time zone
 const fromDateInput = (v: string) => (v ? `${v}T12:00:00.000Z` : null)
 
-/** Write or edit a blog post: language (like a category), address, text with a preview, search texts, publishing */
-export function PostEditor({ post }: { post?: SitePost }) {
+/**
+ * Write or edit one language version of a blog article. The tabs on top lead
+ * to the article's other languages (or create a missing translation from the
+ * original); a version's own language never changes.
+ */
+export function PostEditor({ post, versions = [], translateFrom, translateTo }: {
+  post?: SitePost
+  /** Every version of the article (the original and its translations) */
+  versions?: VersionRow[]
+  /** A new translation: the original it starts from, and its language */
+  translateFrom?: SitePost
+  translateTo?: ContentLang
+}) {
   const { t } = useT()
   const router = useRouter()
   const ui = t.admin.site
   const p = ui.posts
-  const [d, setD] = useState<Draft>(post ?? EMPTY)
-  const [saved, setSaved] = useState<Draft>(post ?? EMPTY)
+  const start: Draft = post ?? (translateFrom && translateTo
+    ? { ...pickDraft(translateFrom), lang: translateTo, status: 'draft', published_at: null }
+    : EMPTY)
+  const [d, setD] = useState<Draft>(start)
+  const [saved, setSaved] = useState<Draft>(start)
   // A new post's address follows its title until it is edited by hand
-  const [slugTouched, setSlugTouched] = useState(!!post)
+  const [slugTouched, setSlugTouched] = useState(!!post || !!translateFrom)
+  /** The article's original: links the translations together */
+  const rootId = post ? post.translation_of ?? post.id : translateFrom?.id ?? null
+  const root = versions.find((v) => v.id === rootId)
+  const outdated = !!post && !!root && isOutdated(root, post)
   const [tab, setTab] = useState<'write' | 'preview'>('write')
   const [state, setState] = useState<{ kind: 'idle' | 'saving' | 'saved' | 'failed'; error?: string }>({ kind: 'idle' })
 
@@ -54,12 +73,13 @@ export function PostEditor({ post }: { post?: SitePost }) {
       const res = await fetch(post ? `/api/admin/site/posts/${post.id}` : '/api/admin/site/posts', {
         method: post ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(next),
+        body: JSON.stringify(post ? next : { ...next, translation_of: translateFrom?.id ?? null }),
       })
       const body = (await res.json().catch(() => null)) as { id?: string; error?: string } | null
       if (!res.ok) {
         const code = body?.error
-        return setState({ kind: 'failed', error: code === 'slug_taken' ? p.errors.slug_taken : code === 'migration' ? ui.migration : res.status === 400 ? p.errors.invalid : p.errors.generic })
+        const known = { slug_taken: p.errors.slug_taken, translation_exists: p.errors.translation_exists, migration: ui.migration } as Record<string, string>
+        return setState({ kind: 'failed', error: (code && known[code]) || (res.status === 400 ? p.errors.invalid : p.errors.generic) })
       }
       const stamped = { ...next, published_at: next.published_at ?? (status === 'published' ? new Date().toISOString() : null) }
       setD(stamped)
@@ -108,6 +128,33 @@ export function PostEditor({ post }: { post?: SitePost }) {
         </span>
       </AdminTitle>
 
+      <VersionTabs
+        current={post?.id ?? null}
+        currentLang={d.lang}
+        versions={versions}
+        rootId={rootId}
+        isNew={!post}
+        names={ui.langNames}
+        p={p}
+        originalLabel={p.original}
+      />
+      <div className="mb-4 space-y-2">
+        {(post || translateFrom) && (
+          <p className="text-sm text-muted-foreground">
+            {p.versionLang(ui.langNames[d.lang])}{!live && ` · ${p.notLiveLang}`}
+          </p>
+        )}
+        {translateFrom && !post && (
+          <p className="rounded-xl bg-primary/[0.07] px-4 py-3 text-sm">{p.translationDraft(ui.langNames[d.lang])}</p>
+        )}
+        {outdated && (
+          <p className="flex items-start gap-2 rounded-xl bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
+            <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+            <span>{p.outdatedText} <Link href={`/admin/posts/${rootId}`} className="font-semibold underline">{p.openOriginal}</Link></span>
+          </p>
+        )}
+      </div>
+
       <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
         <div className="min-w-0 space-y-4">
           <Card>
@@ -155,10 +202,12 @@ export function PostEditor({ post }: { post?: SitePost }) {
         </div>
 
         <div className="space-y-4">
-          <Card title={p.lang}>
-            <LangTabs value={d.lang} onChange={(l: ContentLang) => set('lang', l)} names={ui.langNames} liveLabel={ui.live} />
-            <p className="text-xs text-muted-foreground">{live ? p.langHint : p.notLiveLang}</p>
-          </Card>
+          {!post && !translateFrom && (
+            <Card title={p.newArticleLang}>
+              <LangTabs value={d.lang} onChange={(l: ContentLang) => set('lang', l)} names={ui.langNames} />
+              <p className="text-xs text-muted-foreground">{live ? p.langHint : p.notLiveLang}</p>
+            </Card>
+          )}
 
           <Card title={p.seo}>
             <Field label={p.seoTitle} htmlFor="post-seo-title">
@@ -214,5 +263,60 @@ export function PostEditor({ post }: { post?: SitePost }) {
         </div>
       </div>
     </div>
+  )
+}
+
+function pickDraft(p: SitePost): Draft {
+  const { lang, slug, title, excerpt, body, seo_title, seo_description, status, published_at } = p
+  return { lang, slug, title, excerpt, body, seo_title, seo_description, status, published_at }
+}
+
+/** The article's languages: each tab opens its version; a missing one creates a translation from the original */
+function VersionTabs({ current, currentLang, versions, rootId, isNew, names, p, originalLabel }: {
+  current: string | null
+  currentLang: ContentLang
+  versions: VersionRow[]
+  rootId: string | null
+  isNew: boolean
+  names: Record<ContentLang, string>
+  p: { versions: string; versionStatus: { published: string; draft: string; missing: string }; addTranslation: (l: string) => string; outdated: string; saveFirst: string }
+  originalLabel: string
+}) {
+  // A brand-new article has no other languages yet
+  if (!rootId) return null
+  const root = versions.find((v) => v.id === rootId)
+  return (
+    <nav aria-label={p.versions} className="mb-3 flex flex-wrap gap-2">
+      {CONTENT_LANGS.map((lang) => {
+        const v = versions.find((x) => x.lang === lang)
+        const here = v ? v.id === current : isNew && lang === currentLang
+        const status = v ? p.versionStatus[v.status] : here ? p.versionStatus.draft : p.versionStatus.missing
+        const stale = v && root && isOutdated(root, v)
+        const inner = (
+          <>
+            <span className="font-semibold">{names[lang]}</span>
+            <span className={cn('text-xs', v?.status === 'published' ? 'text-green-700 dark:text-green-400' : 'text-muted-foreground')}>
+              {v?.id === rootId ? `${status} · ${originalLabel}` : status}
+            </span>
+            {stale && <span className="text-xs font-medium text-amber-700 dark:text-amber-400">{p.outdated}</span>}
+          </>
+        )
+        const box = 'flex min-w-[7.5rem] flex-col items-start gap-0.5 rounded-xl border px-3.5 py-2 text-sm transition-colors'
+        if (here) return <span key={lang} aria-current="page" className={cn(box, 'border-primary bg-primary/10 text-primary')}>{inner}</span>
+        if (v) return <Link key={lang} href={`/admin/posts/${v.id}`} className={cn(box, 'border-border bg-card hover:bg-accent')}>{inner}</Link>
+        // Missing: create the translation (only once this version is saved)
+        return isNew ? (
+          <span key={lang} title={p.saveFirst} className={cn(box, 'cursor-not-allowed border-dashed border-border text-muted-foreground opacity-60')}>
+            <span className="font-semibold">{names[lang]}</span><span className="text-xs">{status}</span>
+          </span>
+        ) : (
+          <Link key={lang} href={`/admin/posts/new?from=${rootId}&lang=${lang}`} title={p.addTranslation(names[lang])}
+            className={cn(box, 'border-dashed border-border text-muted-foreground hover:border-primary hover:text-primary')}>
+            <span className="flex items-center gap-1 font-semibold"><Plus className="h-3.5 w-3.5" />{names[lang]}</span>
+            <span className="text-xs">{status}</span>
+          </Link>
+        )
+      })}
+    </nav>
   )
 }

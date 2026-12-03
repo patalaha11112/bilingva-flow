@@ -94,7 +94,7 @@ export function PageEditor({ page }: { page: PageKey }) {
       {saved !== null && saved !== 'error' && (
         <div className="mx-auto max-w-3xl space-y-4">
           <div className="space-y-2">
-            <LangTabs value={lang} onChange={setLang} names={ui.langNames} liveLabel={ui.live} />
+            <LangTabs value={lang} onChange={setLang} names={ui.langNames} />
             {!live && <p className="text-xs text-muted-foreground">{ui.notLive}</p>}
             {!isSource && <p className="text-xs text-muted-foreground">{ui.emptyFallback}</p>}
           </div>

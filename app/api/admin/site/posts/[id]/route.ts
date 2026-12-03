@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { requireAdmin } from '@/lib/server/admin-guard'
 import { parseBody } from '@/lib/server/validation'
-import { POST_ADMIN_FIELDS, PostSchema, dbErrorResponse, rebuildSite } from '@/lib/server/site-admin'
+import { POST_ADMIN_FIELDS, POST_LIST_FIELDS, PostSchema, dbErrorResponse, rebuildSite } from '@/lib/server/site-admin'
 import type { ContentLang } from '@/lib/site/config'
 
 type Ctx = { params: Promise<{ id: string }> }
@@ -20,7 +20,13 @@ export async function GET(_request: NextRequest, { params }: Ctx) {
   if (!id.success) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   const { data, error } = await read(id.data)
   if (error) return dbErrorResponse(error, 'post read')
-  return data ? NextResponse.json({ post: data }) : NextResponse.json({ error: 'Not found' }, { status: 404 })
+  if (!data) return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  // Every language version of the article: the original and its translations
+  const root = (data.translation_of as string | null) ?? data.id
+  const { data: versions, error: vError } = await createAdminClient()
+    .from('site_posts').select(POST_LIST_FIELDS).or(`id.eq.${root},translation_of.eq.${root}`)
+  if (vError) return dbErrorResponse(vError, 'versions read')
+  return NextResponse.json({ post: data, versions: versions ?? [] })
 }
 
 /** Saves the post; publishing for the first time stamps the date */
@@ -39,6 +45,9 @@ export async function PATCH(request: NextRequest, { params }: Ctx) {
 
   const { error } = await createAdminClient().from('site_posts').update({
     ...post,
+    // A version keeps its language and its original: other languages are other versions
+    lang: before.data.lang,
+    translation_of: before.data.translation_of,
     published_at: post.status === 'published' ? post.published_at ?? before.data.published_at ?? new Date().toISOString() : post.published_at ?? before.data.published_at,
     updated_at: new Date().toISOString(),
   }).eq('id', id.data)
