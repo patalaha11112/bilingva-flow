@@ -87,15 +87,32 @@ export async function generateJson<T>(
       err = e
     }
   }
-  if (!fallback) throw err
+  if (!fallback) {
+    await reportAiFailure(err, [model])
+    throw err
+  }
   const chain = Array.isArray(fallback) ? fallback : FALLBACK_MODELS
+  const tried = [model]
   for (const next of chain.filter((m) => m !== model)) {
     console.error(`[ai] ${model} failed, trying ${next}:`, message(err).slice(0, 300))
+    tried.push(next)
     try {
       return await run(next)
     } catch (e) {
       err = e
     }
   }
+  await reportAiFailure(err, tried)
   throw err
+}
+
+/** Every model failed: the learner sees an error, so the admin panel gets it too */
+async function reportAiFailure(err: unknown, tried: string[]) {
+  const { logError } = await import('@/lib/server/errors')
+  await logError({
+    source: 'ai',
+    kind: isOutForToday(err) ? 'ai_quota' : 'ai_failed',
+    message: message(err).slice(0, 500),
+    context: { models: tried },
+  })
 }

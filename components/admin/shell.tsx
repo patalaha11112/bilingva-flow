@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { ArrowLeft, FileText, LayoutDashboard, Megaphone, MessageCircle, Newspaper, Users } from 'lucide-react'
+import { ArrowLeft, Bug, FileText, LayoutDashboard, Megaphone, MessageCircle, Newspaper, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useT } from '@/hooks/use-t'
 import { useUser } from '@/hooks/use-user'
@@ -28,6 +28,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const [access, setAccess] = useState<'loading' | 'ok' | 'forbidden'>('loading')
   const [supportUnread, setSupportUnread] = useState(0)
+  const [errorsOpen, setErrorsOpen] = useState(0)
   const [supportEvent, setSupportEvent] = useState<SupportEvent>({ n: 0, userId: null })
   const [toast, setToast] = useState<{ userId: string; email: string; text: string } | null>(null)
   const router = useRouter()
@@ -38,7 +39,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     fetch('/api/admin/me')
       .then(async (res) => {
         if (!res.ok) return setAccess('forbidden')
-        setSupportUnread(((await res.json()) as { supportUnread: number }).supportUnread)
+        const me = (await res.json()) as { supportUnread: number; errorsOpen?: number }
+        setSupportUnread(me.supportUnread)
+        setErrorsOpen(me.errorsOpen ?? 0)
         setAccess('ok')
       })
       .catch(() => setAccess('forbidden'))
@@ -87,6 +90,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     { href: '/admin/campaigns', label: ui.nav.campaigns, icon: Megaphone, active: pathname.startsWith('/admin/campaigns') },
     { href: '/admin/pages', label: ui.nav.pages, icon: FileText, active: pathname.startsWith('/admin/pages') },
     { href: '/admin/posts', label: ui.nav.posts, icon: Newspaper, active: pathname.startsWith('/admin/posts') },
+    { href: '/admin/errors', label: ui.nav.errors, icon: Bug, active: pathname.startsWith('/admin/errors'), badge: errorsOpen },
   ]
 
   const shown = !isLoading && !user ? 'forbidden' : access

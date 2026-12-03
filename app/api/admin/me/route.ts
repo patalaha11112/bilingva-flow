@@ -6,7 +6,7 @@ import { requireAdmin } from '@/lib/server/admin-guard'
 /**
  * Admin panel shell: is this user an admin, and how many learner messages
  * wait for an answer. ?who=<user id> also returns that user's email (for a
- * "new message from …" notice).
+ * "new message from …" notice), and how many kinds of errors are still open.
  */
 export async function GET(request: NextRequest) {
   const guard = await requireAdmin()
@@ -24,7 +24,12 @@ export async function GET(request: NextRequest) {
       else if (!answered.has(m.user_id)) supportUnread++
     }
   }
+  // Kinds of errors from the last week not marked as fixed (missing table: 0)
+  const { data: openErrors } = await db.from('app_errors').select('fingerprint')
+    .is('resolved_at', null).gte('created_at', new Date(Date.now() - 7 * 86_400_000).toISOString()).limit(2000)
+  const errorsOpen = new Set((openErrors ?? []).map((e) => e.fingerprint)).size
+
   const who = z.string().uuid().safeParse(request.nextUrl.searchParams.get('who'))
   const email = who.success ? (await db.auth.admin.getUserById(who.data)).data.user?.email ?? null : null
-  return NextResponse.json({ supportUnread, email })
+  return NextResponse.json({ supportUnread, errorsOpen, email })
 }
