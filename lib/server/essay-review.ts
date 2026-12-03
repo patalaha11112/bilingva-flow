@@ -93,7 +93,7 @@ export async function retryPendingReview(essay: {
 const norm = (s: string) => s.toLowerCase().replace(/[¿?¡!.,;:«»"']/g, '').replace(/\s+/g, ' ').trim()
 
 /** An "alternative" that only swaps out an assigned word defeats the exercise */
-function isAssignedPhrase(phrase: unknown, assigned: string[]): boolean {
+export function isAssignedPhrase(phrase: unknown, assigned: string[]): boolean {
   const p = norm(String(phrase ?? ''))
   return !!p && assigned.some((w) => norm(w) === p)
 }

@@ -15,6 +15,7 @@ import {
   type SentenceSet,
 } from '@/lib/server/sentences'
 import { SET_MAX, SET_SIZE } from '@/lib/daily-goals'
+import { missingSentences, planNewDay } from '@/lib/schedule'
 
 // AI generation takes 10–25 s; allow for a slow primary model plus the fallback
 export const maxDuration = 120
@@ -55,7 +56,7 @@ export async function POST(request: NextRequest) {
 
     /** A new set: `carry` sentences move over with their progress, new ones fill it up to the set size */
     const openNewSet = async (carry: string[] = []) => {
-      const missing = Math.min(Math.max(0, SET_SIZE - carry.length), remaining)
+      const missing = missingSentences(carry.length, SET_SIZE, remaining)
       if (carry.length === 0 && missing < 1) return false
       const next = await createSet(supabase, {
         userId: user.id, language, interfaceLanguage: interface_language, level, tz, previousSetId: set?.id,
@@ -97,8 +98,8 @@ export async function POST(request: NextRequest) {
         .select('sentence_id, all_understood')
         .eq('user_id', user.id)
         .eq('set_id', set.id)
-      const stay = (rows ?? []).filter((r) => !r.all_understood).map((r) => r.sentence_id as string)
-      if (stay.length < (rows ?? []).length) await openNewSet(stay)
+      const plan = planNewDay((rows ?? []) as { sentence_id: string; all_understood: boolean }[])
+      if (plan.roll) await openNewSet(plan.stay)
     }
 
     return NextResponse.json(await setPayload(supabase, user.id, set!, today, maxSize, generated))

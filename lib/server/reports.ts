@@ -6,6 +6,7 @@ import { addDays, localDate, weekStartOf } from '@/lib/server/activity'
 import { loadSentences } from '@/lib/server/back-translation'
 import { DAILY_GOALS } from '@/lib/daily-goals'
 import { getCurrentFocus } from '@/lib/focus'
+import { reportsDue, type ReportKind } from '@/lib/schedule'
 import type { InterfaceLang, LearningLang, Level } from '@/types/database'
 import type { ReportContent, WeeklyReport, WeeklyStats } from '@/types/weekly-report'
 
@@ -64,7 +65,7 @@ export async function getFocusHints(supabase: SupabaseClient, userId: string, la
 type ReportOpts = { userId: string; language: LearningLang; interfaceLanguage: InterfaceLang; level: Level; tz: string }
 
 /** Days since Monday: 0 = Monday … 6 = Sunday */
-const weekday = (date: string) => Math.round((Date.parse(date) - Date.parse(weekStartOf(date))) / 86_400_000)
+export const weekday = (date: string) => Math.round((Date.parse(date) - Date.parse(weekStartOf(date))) / 86_400_000)
 
 /**
  * Builds the reports that are due (the owner's schedule):
@@ -88,18 +89,12 @@ export async function ensureReports(supabase: SupabaseClient, opts: ReportOpts) 
   const todayComplete = !!todayRow && todayRow.sentences_done >= DAILY_GOALS.sentencesViewed
     && todayRow.back_translation_done && todayRow.essay_done
 
-  // Last week: full, unless it already is
-  if (last !== 'full') await buildReport(supabase, opts, lastMonday, addDays(lastMonday, 6), { interim: false, update: last === 'interim' })
-
-  const day = weekday(today)
-  if (day === 6 && todayComplete) {
-    if (current !== 'full') await buildReport(supabase, opts, thisMonday, today, { interim: false, update: current === 'interim' })
-  } else if (interimReady && current === 'none' && ((day === 2 && todayComplete) || (day >= 3 && day <= 5))) {
-    await buildReport(supabase, opts, thisMonday, today, { interim: true, update: false })
-  }
+  const due = reportsDue({ weekday: weekday(today), todayComplete, last, current, interimReady })
+  if (due.lastWeek) await buildReport(supabase, opts, lastMonday, addDays(lastMonday, 6), { interim: false, update: last === 'interim' })
+  if (due.thisWeek) await buildReport(supabase, opts, thisMonday, today, { interim: due.thisWeek === 'interim', update: current === 'interim' })
 }
 
-type Kind = 'none' | 'interim' | 'full'
+type Kind = ReportKind
 
 async function existingKind(supabase: SupabaseClient, opts: ReportOpts, weekStart: string, interimReady: boolean): Promise<Kind> {
   const { data } = await supabase.from('weekly_reports').select(interimReady ? 'id, is_interim' : 'id')
