@@ -4,6 +4,7 @@ import { requireAdmin } from '@/lib/server/admin-guard'
 import { DAILY_GOALS } from '@/lib/daily-goals'
 import type { AdminStats, AdminUserRow } from '@/types/admin-stats'
 import type { SignupSource } from '@/lib/signup-source'
+import { sourceLabel } from '@/lib/source-label'
 
 // Admins only (public.app_admins). Reads every learner's data with the
 // service role, so the check above all else must stay first.
@@ -134,12 +135,3 @@ export async function GET() {
   }
 }
 
-/** A short name for where a learner came from */
-function sourceLabel(src: SignupSource | null | undefined): string | null {
-  if (src === undefined || src === null) return null
-  if (src.utm_source) return src.utm_source
-  if (src.referrer) {
-    try { return new URL(src.referrer).host.replace(/^www\./, '') } catch { return src.referrer }
-  }
-  return 'direct'
-}

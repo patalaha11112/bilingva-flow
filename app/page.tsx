@@ -16,6 +16,7 @@ import { TodayPlan } from '@/components/today-plan'
 import { WeeklyReportCard } from '@/components/weekly-report'
 import { FocusCard } from '@/components/focus-card'
 import { useSupportUnread } from '@/hooks/use-support-unread'
+import { CampaignPopup } from '@/components/campaign-popup'
 
 export default function Home() {
   const router = useRouter()
@@ -60,6 +61,8 @@ export default function Home() {
 
   return (
     <div className="mx-auto max-w-lg space-y-3 px-4 pb-6">
+      {/* The admins' offer, when one is due (at most one a day) */}
+      <CampaignPopup />
 
       {/* Top bar: language and level are one control */}
       <header className="flex items-center justify-between pt-3.5 pb-1">
