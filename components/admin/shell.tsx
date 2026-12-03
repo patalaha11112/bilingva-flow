@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { ArrowLeft, LayoutDashboard, Megaphone, MessageCircle, Users } from 'lucide-react'
+import { ArrowLeft, FileText, LayoutDashboard, Megaphone, MessageCircle, Newspaper, Users } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useT } from '@/hooks/use-t'
 import { useUser } from '@/hooks/use-user'
@@ -85,6 +85,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     { href: '/admin/users', label: ui.nav.users, icon: Users, active: pathname.startsWith('/admin/users') },
     { href: '/admin/support', label: ui.nav.support, icon: MessageCircle, active: pathname.startsWith('/admin/support'), badge: supportUnread },
     { href: '/admin/campaigns', label: ui.nav.campaigns, icon: Megaphone, active: pathname.startsWith('/admin/campaigns') },
+    { href: '/admin/pages', label: ui.nav.pages, icon: FileText, active: pathname.startsWith('/admin/pages') },
+    { href: '/admin/posts', label: ui.nav.posts, icon: Newspaper, active: pathname.startsWith('/admin/posts') },
   ]
 
   const shown = !isLoading && !user ? 'forbidden' : access
@@ -144,14 +146,14 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               <Link href="/" aria-label={ui.nav.backToApp} className="-ml-1 rounded-lg p-1 text-muted-foreground"><ArrowLeft className="h-5 w-5" /></Link>
               <span className="text-[15px] font-semibold">{ui.nav.brand}</span>
             </div>
-            <nav className="grid grid-cols-4 px-1">
+            <nav className="flex overflow-x-auto px-1 [scrollbar-width:none]">
               {nav.map(({ href, label, active, badge }) => (
                 <Link
                   key={href}
                   href={href}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'flex h-10 items-center justify-center gap-1 border-b-2 text-[13px]',
+                    'flex h-10 flex-shrink-0 items-center justify-center gap-1 whitespace-nowrap border-b-2 px-3 text-[13px]',
                     active ? 'border-primary font-semibold text-primary' : 'border-transparent text-muted-foreground'
                   )}
                 >

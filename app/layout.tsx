@@ -1,12 +1,8 @@
 import type { Metadata, Viewport } from 'next'
 import { Geist } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
-import { BottomNav } from '@/components/bottom-nav'
-import { UserProvider } from '@/hooks/use-user'
-import { OnboardingGate } from '@/components/onboarding-gate'
-import { ReportPopup } from '@/components/report-popup'
+import { AppChrome } from '@/components/app-chrome'
 import { SourceCapture } from '@/components/source-capture'
-import { SupportLive } from '@/components/support-live'
 import './globals.css'
 
 const geist = Geist({ subsets: ['latin'] })
@@ -46,15 +42,7 @@ export default function RootLayout({
       </head>
       <body className={`${geist.className} antialiased bg-background`}>
         <SourceCapture />
-        <UserProvider>
-          <SupportLive>
-            <main className="pb-20">
-              <OnboardingGate>{children}</OnboardingGate>
-            </main>
-            <BottomNav />
-            <ReportPopup />
-          </SupportLive>
-        </UserProvider>
+        <AppChrome>{children}</AppChrome>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
