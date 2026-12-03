@@ -75,6 +75,9 @@ export const SITE_PAGES: Record<PageKey, SiteSection[]> = {
       id: 'footer',
       fields: [
         f('footer.tagline', 'text', 'Learn a language 15 minutes a day, with sentences written for you.', { long: true }),
+        f('footer.product', 'label', 'Product'),
+        f('footer.company', 'label', 'Company'),
+        f('footer.account', 'label', 'Account'),
         f('footer.rights', 'note', 'All rights reserved.'),
       ],
     },

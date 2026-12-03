@@ -47,22 +47,59 @@ export function SiteHeader({ lang, c }: { lang: ContentLang; c: PageContent }) {
 }
 
 export function SiteFooter({ lang, c }: { lang: ContentLang; c: PageContent }) {
+  // Links grouped in columns, each with its heading
+  const columns: { title: string; links: { href: string; label: string }[] }[] = [
+    {
+      title: c['footer.product'],
+      links: [
+        { href: `${sitePath(lang)}#how`, label: c['nav.method'] },
+        { href: sitePath(lang, 'pricing'), label: c['nav.pricing'] },
+        { href: sitePath(lang, 'level-test'), label: c['nav.test'] },
+      ],
+    },
+    {
+      title: c['footer.company'],
+      links: [
+        { href: sitePath(lang, 'about'), label: c['nav.about'] },
+        { href: sitePath(lang, 'blog'), label: c['nav.blog'] },
+        { href: sitePath(lang, 'contact'), label: c['nav.contact'] },
+      ],
+    },
+    {
+      title: c['footer.account'],
+      links: [
+        { href: '/login', label: c['header.login'] },
+        { href: signupHref('footer'), label: c['header.cta'] },
+      ],
+    },
+  ]
+
   return (
     <footer className="border-t border-border bg-card">
-      <Container className="grid gap-10 py-12 md:grid-cols-[1.4fr_1fr]">
-        <div className="max-w-sm space-y-3">
-          <Logo />
-          <p className="text-[15px] leading-relaxed text-muted-foreground">{c['footer.tagline']}</p>
+      <Container className="py-14">
+        <div className="grid gap-12 md:grid-cols-[1.6fr_repeat(3,1fr)] md:gap-8">
+          <div className="max-w-xs space-y-4">
+            <Logo />
+            <p className="text-[15px] leading-relaxed text-muted-foreground">{c['footer.tagline']}</p>
+          </div>
+          <div className="grid grid-cols-2 gap-10 sm:grid-cols-3 md:contents">
+            {columns.map((col) => (
+              <nav key={col.title} aria-label={col.title} className="space-y-4">
+                <h2 className="text-sm font-semibold uppercase tracking-[0.1em] text-foreground">{col.title}</h2>
+                <ul className="space-y-3">
+                  {col.links.map((l) => (
+                    <li key={l.href}>
+                      <Link href={l.href} className="text-[15px] text-muted-foreground transition-colors hover:text-foreground">{l.label}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
+          </div>
         </div>
-        <nav className="grid grid-cols-2 gap-x-6 gap-y-3 text-[15px] sm:grid-cols-3">
-          {navLinks(lang, c).map((l) => (
-            <Link key={l.href} href={l.href} className="text-foreground/75 hover:text-foreground">{l.label}</Link>
-          ))}
-          <Link href="/login" className="text-foreground/75 hover:text-foreground">{c['header.login']}</Link>
-        </nav>
-      </Container>
-      <Container className="border-t border-border/70 py-6 text-sm text-muted-foreground">
-        © {new Date().getFullYear()} Bilingva Flow. {c['footer.rights']}
+        <div className="mt-12 border-t border-border/70 pt-6 text-sm text-muted-foreground">
+          © {new Date().getFullYear()} Bilingva Flow. {c['footer.rights']}
+        </div>
       </Container>
     </footer>
   )
