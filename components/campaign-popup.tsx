@@ -6,13 +6,10 @@ import { Gift } from 'lucide-react'
 import { useT } from '@/hooks/use-t'
 import { useUser } from '@/hooks/use-user'
 import { Button } from '@/components/ui/button'
+import { inviteLink } from '@/lib/invite'
 import type { CampaignOffer } from '@/types/campaign'
 
 /** An invite link: whoever comes through it gets the source "invite" (and who invited them) */
-export function inviteLink(userId: string) {
-  return `${location.origin}/?utm_source=invite&utm_medium=friend&utm_campaign=${userId}`
-}
-
 /** On the home page: the admins' offer for this learner, if one is due (the server decides and logs it) */
 export function CampaignPopup({ preview, onClose }: { preview?: CampaignOffer; onClose?: () => void } = {}) {
   const { t } = useT()

@@ -143,6 +143,7 @@ export const en: Messages = {
     saving: 'Saving…',
     autoSave: 'Saves automatically',
     clear: 'Clear',
+    share: { row: 'Share with a friend', hint: 'Send a link: learning together is more fun', failed: 'Could not copy the link' },
   },
 
   sentences: {

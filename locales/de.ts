@@ -143,6 +143,7 @@ export const de: Messages = {
     saving: 'Speichern…',
     autoSave: 'Wird automatisch gespeichert',
     clear: 'Löschen',
+    share: { row: 'Mit Freunden teilen', hint: 'Schick einen Link: zusammen lernen macht mehr Spaß', failed: 'Der Link konnte nicht kopiert werden' },
   },
 
   sentences: {

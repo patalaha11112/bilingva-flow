@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Check, ChevronRight, ClipboardCheck, Globe, LogOut, MessageCircle, Moon, RotateCcw } from 'lucide-react'
+import { Check, ChevronRight, ClipboardCheck, Globe, LogOut, MessageCircle, Moon, RotateCcw, Share2 } from 'lucide-react'
+import { inviteLink, shareInvite } from '@/lib/invite'
 import { useSupportUnread } from '@/hooks/use-support-unread'
 import { PageHeader } from '@/components/page-header'
 import { useUser } from '@/hooks/use-user'
@@ -277,6 +278,7 @@ export default function SettingsPage() {
             {supportUnread && <span className="rounded-full bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">{t.support.newReply}</span>}
             <ChevronRight className="h-[18px] w-[18px] text-muted-foreground/70" />
           </Link>
+          <ShareRow />
         </section>
 
         {/* ACCOUNT */}
@@ -483,5 +485,35 @@ function AboutMe({ initial, onSave }: { initial: string; onSave: (text: string) 
         </span>
       </div>
     </section>
+  )
+}
+
+/** Invite a friend: the phone's share sheet, or the link copied */
+function ShareRow() {
+  const { t } = useT()
+  const { user } = useUser()
+  const [note, setNote] = useState<'copied' | 'failed' | null>(null)
+  const ui = t.settings.share
+
+  const share = async () => {
+    if (!user) return
+    const result = await shareInvite({ url: inviteLink(user.id), title: t.campaign.inviteTitle, text: t.campaign.inviteText })
+    if (result === 'copied' || result === 'failed') {
+      setNote(result)
+      setTimeout(() => setNote(null), 3000)
+    }
+  }
+
+  return (
+    <button onClick={share} className="flex min-h-14 w-full items-center gap-3 border-t border-border/60 px-4 py-2.5 text-left transition-colors hover:bg-accent/60">
+      <span className="flex w-[26px] justify-center"><Share2 className="h-[22px] w-[22px] text-muted-foreground" /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-base">{ui.row}</span>
+        <span className={cn('block text-[13px]', note === 'copied' ? 'font-medium text-green-700 dark:text-green-400' : note === 'failed' ? 'text-destructive' : 'text-muted-foreground')} aria-live="polite">
+          {note === 'copied' ? t.campaign.linkCopied : note === 'failed' ? ui.failed : ui.hint}
+        </span>
+      </span>
+      <ChevronRight className="h-[18px] w-[18px] text-muted-foreground/70" />
+    </button>
   )
 }
