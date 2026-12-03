@@ -66,12 +66,13 @@ export function safeHref(url: string): string | null {
   return null
 }
 
-const INLINE = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)\s]+\)|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/g
+// Bold first, so **[a link](…)** is bold with a working link inside
+const INLINE = /(\*\*(?:(?!\*\*).)+\*\*|`[^`]+`|\[[^\]]+\]\([^)\s]+\)|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/g
 
 /** Bold, italic, code and links inside one block */
 export function renderInline(text: string): ReactNode[] {
   return text.split(INLINE).filter(Boolean).map((part, i) => {
-    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) return <strong key={i}>{part.slice(2, -2)}</strong>
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) return <strong key={i}>{renderInline(part.slice(2, -2))}</strong>
     if (part.startsWith('`') && part.endsWith('`') && part.length > 2) return <code key={i}>{part.slice(1, -1)}</code>
     const link = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(part)
     if (link) {
@@ -81,7 +82,7 @@ export function renderInline(text: string): ReactNode[] {
       return <a key={i} href={href} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{link[1]}</a>
     }
     if ((part.startsWith('*') && part.endsWith('*')) || (part.startsWith('_') && part.endsWith('_'))) {
-      if (part.length > 2) return <em key={i}>{part.slice(1, -1)}</em>
+      if (part.length > 2) return <em key={i}>{renderInline(part.slice(1, -1))}</em>
     }
     return <Fragment key={i}>{part}</Fragment>
   })

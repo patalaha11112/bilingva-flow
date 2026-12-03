@@ -73,3 +73,20 @@ describe('site addresses', () => {
     expect(SLUG_RE.test(slugify('Über Größe & Maß'))).toBe(true)
   })
 })
+
+describe('inline markdown', () => {
+  it('keeps a link working inside bold text', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { createElement, Fragment } = await import('react')
+    const { renderInline } = await import('@/lib/site/markdown')
+    const html = renderToStaticMarkup(createElement(Fragment, null, ...renderInline('Go: **[Take the test →](/en/level-test)** now, *really*')))
+    expect(html).toBe('Go: <strong><a href="/en/level-test">Take the test →</a></strong> now, <em>really</em>')
+  })
+
+  it('drops unsafe links but keeps their text', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server')
+    const { createElement, Fragment } = await import('react')
+    const { renderInline } = await import('@/lib/site/markdown')
+    expect(renderToStaticMarkup(createElement(Fragment, null, ...renderInline('[x](javascript:alert(1))')))).not.toContain('href')
+  })
+})
