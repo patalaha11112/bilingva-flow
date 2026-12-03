@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { Volume2, ArrowRight, Check, ChevronLeft, ChevronRight, Loader2, MoreHorizontal, Plus } from 'lucide-react'
 import {
@@ -46,6 +46,9 @@ export default function SentencesPage() {
   }, [userLoading, user, router])
 
 
+  // ?train=1 (the home page's main button): open training right away, once
+  const autoTrain = useRef(typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('train') === '1')
+
   const {
     sentences,
     userProgress,
@@ -66,6 +69,16 @@ export default function SentencesPage() {
     interfaceLanguage: lang,
     enabled: !userLoading && !!user,
   })
+
+  useEffect(() => {
+    if (!autoTrain.current || isLoading || isGenerating || sentences.length === 0) return
+    autoTrain.current = false
+    // Back from training lands on the list, not on training again
+    router.replace('/sentences')
+    setTrainIndex(0)
+    setFromStart(true)
+    setMode('train')
+  }, [isLoading, isGenerating, sentences.length, router])
 
   if (userLoading || isLoading) return <SentencesSkeleton />
 

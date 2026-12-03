@@ -9,8 +9,9 @@ import { DAILY_GOALS } from '@/lib/daily-goals'
 import { Button } from '@/components/ui/button'
 
 /**
- * "Today": the home page's main card. While the day is open it leads to the
- * first unfinished task (Sentences → Back-T → Essay); once all three are done
+ * "Today": the home page's main card. While the day is open its main button
+ * ("Start practising", then "Continue practising") leads to the first
+ * unfinished task (Sentences → Back-T → Essay); once all three are done
  * it folds into one line.
  */
 export function TodayPlan() {
@@ -20,7 +21,8 @@ export function TodayPlan() {
 
   const steps = [
     {
-      href: '/sentences',
+      // Straight into training, not the list
+      href: '/sentences?train=1',
       title: plan.sentences,
       hint: plan.sentencesHint(today.sentencesViewed, DAILY_GOALS.sentencesViewed),
       done: today.sentencesViewed >= DAILY_GOALS.sentencesViewed,
@@ -31,6 +33,8 @@ export function TodayPlan() {
   ]
   const doneCount = steps.filter((s) => s.done).length
   const next = steps.find((s) => !s.done)
+  // Nothing done yet today: "Start"; afterwards "Continue", to the first unfinished task
+  const started = today.sentencesViewed > 0 || today.backTranslation || today.essay
 
   if (!next) {
     return (
@@ -66,7 +70,7 @@ export function TodayPlan() {
 
       <Button asChild className="h-14 w-full text-base font-semibold">
         <Link href={next.href}>
-          {plan.next(next.title)} <ArrowRight className="ml-1 h-5 w-5" />
+          {started ? plan.continue : plan.start} <ArrowRight className="ml-1 h-5 w-5" />
         </Link>
       </Button>
 
