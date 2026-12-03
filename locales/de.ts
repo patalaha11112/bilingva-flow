@@ -416,6 +416,7 @@ export const de: Messages = {
     limit: 'Heute sind es schon viele Nachrichten. Wir lesen sie und antworten',
     error: 'Senden fehlgeschlagen. Bitte versuch es noch einmal',
     attach: 'Screenshot anhängen',
+    dropHere: 'Loslassen zum Anhängen',
     removeImage: 'Bild entfernen',
     maxImages: (n: number) => `Höchstens ${n} Bilder pro Nachricht`,
     imageFailed: 'Bild konnte nicht hochgeladen werden. Bitte versuch es noch einmal',

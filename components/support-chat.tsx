@@ -56,7 +56,8 @@ export function ChatMessages({ messages, mine, labels, formatDate }: {
 
 /**
  * Message box: text, up to SUPPORT_MAX_IMAGES screenshots (shrunk in the
- * browser, uploaded on send). Enter sends, Shift+Enter is a new line. `send` gets the text and
+ * browser, uploaded on send): from the button, dragged in, or pasted.
+ * Enter sends, Shift+Enter is a new line. `send` gets the text and
  * the uploaded paths and returns whether it worked.
  */
 export function ChatComposer({ uploadUrl, send, placeholder }: {
@@ -72,12 +73,16 @@ export function ChatComposer({ uploadUrl, send, placeholder }: {
   const [error, setError] = useState('')
   const picker = useRef<HTMLInputElement>(null)
 
-  const pick = async (list: FileList | null) => {
-    if (!list) return
+  const [dragging, setDragging] = useState(false)
+
+  /** From the picker, a drop or a paste: images only, up to the limit */
+  const pick = async (list: FileList | File[] | null) => {
+    const images = [...(list ?? [])].filter((f) => f.type.startsWith('image/'))
+    if (!images.length) return
     setError('')
     const room = SUPPORT_MAX_IMAGES - files.length
-    if (list.length > room) setError(ui.maxImages(SUPPORT_MAX_IMAGES))
-    const picked = await Promise.all([...list].slice(0, room).map(async (f) => {
+    if (images.length > room) setError(ui.maxImages(SUPPORT_MAX_IMAGES))
+    const picked = await Promise.all(images.slice(0, room).map(async (f) => {
       try {
         const small = await shrinkImage(f)
         return { file: small, preview: URL.createObjectURL(small) }
@@ -122,8 +127,41 @@ export function ChatComposer({ uploadUrl, send, placeholder }: {
     }
   }
 
+  // Dropped anywhere on the page (a Mac screenshot thumbnail, a file from Finder or Explorer)
+  const pickRef = useRef(pick)
+  useEffect(() => { pickRef.current = pick })
+  useEffect(() => {
+    const hasImages = (e: DragEvent) => [...(e.dataTransfer?.items ?? [])].some((i) => i.kind === 'file' && i.type.startsWith('image/'))
+    let depth = 0
+    const enter = (e: DragEvent) => { if (hasImages(e)) { depth++; setDragging(true) } }
+    const over = (e: DragEvent) => { if (hasImages(e)) e.preventDefault() }
+    const leave = () => { depth = Math.max(0, depth - 1); if (!depth) setDragging(false) }
+    const drop = (e: DragEvent) => {
+      if (!hasImages(e)) return
+      e.preventDefault()
+      depth = 0
+      setDragging(false)
+      pickRef.current(e.dataTransfer?.files ?? null)
+    }
+    window.addEventListener('dragenter', enter)
+    window.addEventListener('dragover', over)
+    window.addEventListener('dragleave', leave)
+    window.addEventListener('drop', drop)
+    return () => {
+      window.removeEventListener('dragenter', enter)
+      window.removeEventListener('dragover', over)
+      window.removeEventListener('dragleave', leave)
+      window.removeEventListener('drop', drop)
+    }
+  }, [])
+
   return (
     <div className="space-y-2">
+      {dragging && (
+        <div className="pointer-events-none fixed inset-3 z-[70] flex items-center justify-center rounded-3xl border-2 border-dashed border-primary bg-background/80 backdrop-blur-sm">
+          <p className="flex items-center gap-2 text-lg font-semibold text-primary"><ImagePlus className="h-6 w-6" /> {ui.dropHere}</p>
+        </div>
+      )}
       {error && <p className="text-[13px] text-red-600 dark:text-red-400">{error}</p>}
       {files.length > 0 && (
         <div className="flex gap-2">
@@ -152,6 +190,11 @@ export function ChatComposer({ uploadUrl, send, placeholder }: {
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
+          onPaste={(e) => {
+            // A screenshot from the clipboard (Ctrl/Cmd+V)
+            const images = [...e.clipboardData.files].filter((f) => f.type.startsWith('image/'))
+            if (images.length) { e.preventDefault(); pick(images) }
+          }}
           onKeyDown={(e) => {
             // Enter sends, Shift+Enter starts a new line (not while an input method is composing a word)
             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {

@@ -416,6 +416,7 @@ export const es: Messages = {
     limit: 'Hoy ya son muchos mensajes. Los leeremos y responderemos',
     error: 'No se pudo enviar. Inténtalo de nuevo',
     attach: 'Adjuntar una captura',
+    dropHere: 'Suelta para adjuntar',
     removeImage: 'Quitar la imagen',
     maxImages: (n: number) => `No más de ${n} imágenes por mensaje`,
     imageFailed: 'No se pudo subir la imagen. Inténtalo de nuevo',

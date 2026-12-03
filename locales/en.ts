@@ -416,6 +416,7 @@ export const en: Messages = {
     limit: 'That is a lot of messages for today. We will read them and reply',
     error: 'Could not send. Please try again',
     attach: 'Attach a screenshot',
+    dropHere: 'Drop to attach',
     removeImage: 'Remove the image',
     maxImages: (n: number) => `No more than ${n} images in one message`,
     imageFailed: 'Could not upload the image. Please try again',
