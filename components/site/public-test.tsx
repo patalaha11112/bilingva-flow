@@ -83,6 +83,7 @@ export function PublicLevelTest({ lang, c }: { lang: ContentLang; c: PageContent
     }
     return (
       <LevelTestRunner
+        layout="page"
         t={t}
         language={language}
         initialTest={stage.test}

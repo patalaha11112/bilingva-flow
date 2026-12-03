@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { createContext, useContext, useState } from 'react'
 import { ArrowRight, Check, ShieldCheck, Volume2, X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { speak } from '@/lib/speech'
@@ -42,7 +42,14 @@ export async function testApiError(res: Response): Promise<TestApiError> {
   return new TestApiError(err.code ?? 'generic')
 }
 
-export function LevelTestRunner({ t, language, load, initialTest, check, grade, onExit, onGraded, showAboutMe = true, actions }: {
+/**
+ * 'app': a focused full-screen step with the actions fixed at the bottom (phone style).
+ * 'page': part of a web page, the actions right under the task.
+ */
+type Layout = 'app' | 'page'
+const LayoutContext = createContext<Layout>('app')
+
+type RunnerProps = {
   t: Messages
   language: LearningLang
   /** Loads the test after the intro screen (the app) */
@@ -56,7 +63,18 @@ export function LevelTestRunner({ t, language, load, initialTest, check, grade, 
   showAboutMe?: boolean
   /** What to offer under the result */
   actions: (result: PlacementResult) => React.ReactNode
-}) {
+  layout?: Layout
+}
+
+export function LevelTestRunner({ layout = 'app', ...props }: RunnerProps) {
+  return (
+    <LayoutContext.Provider value={layout}>
+      <Runner {...props} />
+    </LayoutContext.Provider>
+  )
+}
+
+function Runner({ t, language, load, initialTest, check, grade, onExit, onGraded, showAboutMe = true, actions }: Omit<RunnerProps, 'layout'>) {
   const ui = t.levelTest
   const [phase, setPhase] = useState<Phase>(initialTest ? 'understand' : 'intro')
   const [errorText, setErrorText] = useState('')
@@ -493,8 +511,9 @@ function Screen({ onBack, backLabel, step, progress, footer, children }: {
   footer?: React.ReactNode
   children: React.ReactNode
 }) {
+  const page = useContext(LayoutContext) === 'page'
   return (
-    <div className={cn('mx-auto max-w-lg px-4', footer ? 'pb-36' : 'pb-10')}>
+    <div className={cn('mx-auto px-4', page ? 'max-w-2xl py-8 sm:py-12' : cn('max-w-lg', footer ? 'pb-36' : 'pb-10'))}>
       <header className="flex items-center gap-2.5 pt-3.5 pb-2">
         <button
           onClick={onBack}
@@ -517,11 +536,14 @@ function Screen({ onBack, backLabel, step, progress, footer, children }: {
         )}
       </header>
       <div className="space-y-5 pt-3">{children}</div>
-      {footer && (
+      {footer && (page ? (
+        // On the site: right under the task, like any form on a page
+        <div className="pt-6">{footer}</div>
+      ) : (
         <div className="fixed inset-x-0 bottom-0 z-40 bg-background/95 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
           <div className="mx-auto max-w-lg px-4">{footer}</div>
         </div>
-      )}
+      ))}
     </div>
   )
 }
