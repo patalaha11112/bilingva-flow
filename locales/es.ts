@@ -547,6 +547,8 @@ export const es: Messages = {
       reopen: 'Reabrir',
       copy: 'Copiar para el desarrollador',
       copied: 'Copiado: pégalo en el chat con Claude',
+      copyAll: 'Copiar todo para el desarrollador',
+      copiedAll: (n: number) => `${n} errores copiados: pégalos en el chat con Claude`,
       occurrences: 'Casos',
       anonymous: 'sin sesión',
       page: 'Página',

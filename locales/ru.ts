@@ -558,6 +558,8 @@ export const ru = {
       reopen: 'Открыть снова',
       copy: 'Скопировать для разработчика',
       copied: 'Скопировано — вставь в чат с Claude',
+      copyAll: 'Скопировать все для разработчика',
+      copiedAll: (n: number) => `Скопировано ошибок: ${n} — вставь в чат с Claude`,
       occurrences: 'Случаи',
       anonymous: 'без входа',
       page: 'Страница',

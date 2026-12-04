@@ -17,6 +17,28 @@ const SOURCE_STYLE: Record<string, string> = {
   ai: 'bg-violet-600/12 text-violet-700 dark:text-violet-400',
 }
 
+/** Everything needed to fix one kind of error, as text for the developer */
+function groupReport(g: ErrorGroup, latest: ErrorOccurrence | null, kindLabel: string) {
+  return [
+    `Error: ${kindLabel} (${g.source}/${g.kind})`,
+    `Message: ${g.message}`,
+    `Seen: ${g.count} times, ${g.users} people, ${g.first} → ${g.last}`,
+    `Status: ${g.open > 0 ? `${g.open} open` : 'fixed'}`,
+    `Pages: ${g.paths.join(', ') || '—'}`,
+    latest?.user_agent ? `Browser: ${latest.user_agent}` : '',
+    latest?.context ? `Context: ${JSON.stringify(latest.context)}` : '',
+    latest?.stack ? `Stack:\n${latest.stack}` : '',
+    `Fingerprint: ${g.fingerprint}`,
+  ].filter(Boolean).join('\n')
+}
+
+async function latestOccurrence(fp: string): Promise<ErrorOccurrence | null> {
+  const res = await fetch(`/api/admin/errors/${fp}`).catch(() => null)
+  if (!res?.ok) return null
+  const { occurrences } = (await res.json()) as { occurrences: ErrorOccurrence[] }
+  return occurrences[0] ?? null
+}
+
 /** Errors people ran into, grouped, with every occurrence and a "fixed" mark */
 export default function ErrorsPage() {
   const { t } = useT()
@@ -26,6 +48,23 @@ export default function ErrorsPage() {
   const [days, setDays] = useState(7)
   const [groups, setGroups] = useState<ErrorGroup[] | null | 'error' | 'migration'>(null)
   const [openFp, setOpenFp] = useState<string | null>(null)
+  const [copyingAll, setCopyingAll] = useState(false)
+  const [copiedAll, setCopiedAll] = useState(0)
+
+  /** Every error the filter shows, with the details of its latest occurrence */
+  const copyAll = async () => {
+    if (!Array.isArray(groups) || groups.length === 0) return
+    setCopyingAll(true)
+    const shown = groups.slice(0, 40)
+    const latest = await Promise.all(shown.map((g) => latestOccurrence(g.fingerprint)))
+    const header = `Bilingva Flow errors — filter: ${status === 'open' ? 'open only' : 'all'}, last ${days} day(s); ${groups.length} kinds` +
+      (groups.length > shown.length ? ` (first ${shown.length} copied)` : '')
+    const text = [header, ...shown.map((g, i) => `#${i + 1}\n${groupReport(g, latest[i], ui.kinds[g.kind] ?? g.kind)}`)].join('\n\n---\n\n')
+    await navigator.clipboard?.writeText(text).catch(() => {})
+    setCopyingAll(false)
+    setCopiedAll(shown.length)
+    setTimeout(() => setCopiedAll(0), 3000)
+  }
 
   const load = useCallback(() => {
     fetch(`/api/admin/errors?days=${days}&status=${status}`)
@@ -55,6 +94,9 @@ export default function ErrorsPage() {
         {[1, 7, 30].map((d) => (
           <button key={d} type="button" aria-pressed={days === d} onClick={() => setDays(d)} className={chip(days === d)}>{ui.days[d]}</button>
         ))}
+        <Button variant="outline" size="sm" className="ml-auto" onClick={copyAll} disabled={copyingAll || !Array.isArray(groups) || groups.length === 0}>
+          {copiedAll ? <><Check className="mr-1 h-4 w-4 text-green-600" />{ui.copiedAll(copiedAll)}</> : <><Copy className="mr-1 h-4 w-4" />{ui.copyAll}</>}
+        </Button>
       </div>
 
       {groups === 'migration' && <p className="rounded-xl bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">{ui.migration}</p>}
@@ -151,17 +193,8 @@ function Occurrences({ group: g, onChanged }: { group: ErrorGroup; onChanged: ()
 
   /** Everything needed to fix it, as text to paste into the chat with the developer */
   const copyReport = async () => {
-    const latest = Array.isArray(list) ? list[0] : null
-    const text = [
-      `Error: ${ui.kinds[g.kind] ?? g.kind} (${g.source}/${g.kind})`,
-      `Message: ${g.message}`,
-      `Seen: ${g.count} times, ${g.users} people, ${g.first} → ${g.last}`,
-      `Pages: ${g.paths.join(', ') || '—'}`,
-      latest?.user_agent ? `Browser: ${latest.user_agent}` : '',
-      latest?.context ? `Context: ${JSON.stringify(latest.context)}` : '',
-      latest?.stack ? `Stack:\n${latest.stack}` : '',
-      `Fingerprint: ${g.fingerprint}`,
-    ].filter(Boolean).join('\n')
+    const latest = Array.isArray(list) ? list[0] ?? null : null
+    const text = groupReport(g, latest, ui.kinds[g.kind] ?? g.kind)
     await navigator.clipboard?.writeText(text).catch(() => {})
     setCopied(true)
     setTimeout(() => setCopied(false), 3000)

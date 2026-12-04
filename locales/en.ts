@@ -547,6 +547,8 @@ export const en: Messages = {
       reopen: 'Reopen',
       copy: 'Copy for the developer',
       copied: 'Copied: paste it into the chat with Claude',
+      copyAll: 'Copy all for the developer',
+      copiedAll: (n: number) => `Copied ${n} errors: paste them into the chat with Claude`,
       occurrences: 'Occurrences',
       anonymous: 'not signed in',
       page: 'Page',
