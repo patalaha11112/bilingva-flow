@@ -22,6 +22,10 @@ export const PAGE_PATHS: Record<PageKey, string[] | null> = {
   common: null, home: [], pricing: ['pricing'], test: ['level-test'], about: ['about'], contact: ['contact'], blog: ['blog'],
 }
 
+/** Search engines are kept out until launch: set SITE_INDEXING=on in Vercel
+ *  (and redeploy) to open the site for indexing */
+export const SITE_INDEXABLE = process.env.SITE_INDEXING === 'on'
+
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://bilingva-flow.vercel.app').replace(/\/$/, '')
 
 export const isContentLang = (v: unknown): v is ContentLang => CONTENT_LANGS.includes(v as ContentLang)

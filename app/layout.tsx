@@ -4,12 +4,15 @@ import { Analytics } from '@vercel/analytics/next'
 import { AppChrome } from '@/components/app-chrome'
 import { SourceCapture } from '@/components/source-capture'
 import './globals.css'
+import { SITE_INDEXABLE } from '@/lib/site/config'
 
 const geist = Geist({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
   title: 'Bilingva Flow AI',
   description: 'Learn languages naturally with daily practice',
+  // noindex on every page until launch (pages already known drop out of search)
+  ...(SITE_INDEXABLE ? {} : { robots: { index: false, follow: false } }),
 }
 
 export const viewport: Viewport = {
