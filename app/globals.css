@@ -35,32 +35,33 @@
 }
 
 .dark {
-  /* Warm amber dark theme — from Alphabet page (#0e0c09 / #c9813a palette) */
-  --background: oklch(0.09 0.006 54);         /* #0e0c09 — very dark warm */
-  --foreground: oklch(0.92 0.018 72);         /* #f0e6d3 — warm cream */
-  --card: oklch(0.11 0.005 52);              /* #141210 — dark warm card */
-  --card-foreground: oklch(0.92 0.018 72);
-  --popover: oklch(0.13 0.007 52);            /* #1a1510 — slightly lighter */
-  --popover-foreground: oklch(0.92 0.018 72);
-  --primary: oklch(0.67 0.13 60);             /* #c9813a — amber */
-  --primary-foreground: oklch(0.11 0.005 52); /* dark on amber */
-  --secondary: oklch(0.15 0.008 52);          /* #1e1a14 — hover bg */
-  --secondary-foreground: oklch(0.78 0.016 65); /* #c4b8aa — body text */
-  --muted: oklch(0.15 0.008 52);
-  --muted-foreground: oklch(0.52 0.013 58);   /* #7a6e62 — muted text */
-  --accent: oklch(0.15 0.008 52);
-  --accent-foreground: oklch(0.78 0.016 65);
-  --destructive: oklch(0.50 0.2 25);
-  --destructive-foreground: oklch(0.92 0.018 72);
-  --border: oklch(0.19 0.008 52);             /* #2a2520 — warm border */
-  --input: oklch(0.19 0.008 52);
-  --ring: oklch(0.67 0.13 60);               /* amber ring */
+  /* "Slate" dark theme (owner's choice 2026-12-04): light grey-blue, no brown;
+     three visible depths (background → card → raised), amber stays the accent */
+  --background: #23262b;
+  --foreground: #eef0f3;
+  --card: #2d3036;
+  --card-foreground: #eef0f3;
+  --popover: #2d3036;
+  --popover-foreground: #eef0f3;
+  --primary: #d99a55;                 /* amber */
+  --primary-foreground: #221a10;      /* dark on amber */
+  --secondary: #373b42;               /* raised: hover, chips, nested */
+  --secondary-foreground: #c9cdd3;    /* body text */
+  --muted: #373b42;
+  --muted-foreground: #9ea4ad;        /* hints: 4.9:1 on cards */
+  --accent: #373b42;
+  --accent-foreground: #c9cdd3;
+  --destructive: #ef6b5f;
+  --destructive-foreground: #1b1d21;
+  --border: #444951;                  /* visible on background and cards */
+  --input: #575d66;                   /* fields and dashed outlines a step brighter */
+  --ring: #d99a55;
 
-  /* Activity Ring Colors — slightly warmer for dark mode */
-  --ring-blue: oklch(0.65 0.22 250);
-  --ring-green: oklch(0.75 0.22 145);
-  --ring-orange: oklch(0.80 0.19 55);
-  --ring-purple: oklch(0.70 0.17 295);
+  /* Activity rings: calmer than neon */
+  --ring-blue: #6aa5f2;
+  --ring-green: #66c383;
+  --ring-orange: #e3aa6c;
+  --ring-purple: #ae92f2;
 }
 
 @theme inline {
