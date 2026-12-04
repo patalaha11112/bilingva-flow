@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Container, ButtonLink, Logo } from '@/components/site/ui'
 import { MobileMenu } from '@/components/site/mobile-menu'
+import { ThemeToggle } from '@/components/site/theme-toggle'
 import { signupHref, sitePath, type ContentLang } from '@/lib/site/config'
 import type { PageContent } from '@/lib/site/pages'
 
@@ -97,8 +98,9 @@ export function SiteFooter({ lang, c }: { lang: ContentLang; c: PageContent }) {
             ))}
           </div>
         </div>
-        <div className="mt-12 border-t border-border/70 pt-6 text-sm text-muted-foreground">
-          © {new Date().getFullYear()} Bilingva Flow. {c['footer.rights']}
+        <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-border/70 pt-6 text-sm text-muted-foreground">
+          <span>© {new Date().getFullYear()} Bilingva Flow. {c['footer.rights']}</span>
+          <ThemeToggle label={c['footer.theme']} light={c['footer.light']} dark={c['footer.dark']} />
         </div>
       </Container>
     </footer>

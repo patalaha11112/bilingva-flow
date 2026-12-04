@@ -25,6 +25,7 @@ import {
 import { cn } from '@/lib/utils'
 import { createClient } from '@/lib/supabase/client'
 import { cacheClear } from '@/lib/client-cache'
+import { applyTheme as saveTheme } from '@/lib/theme'
 import {
   INTERFACE_LANGUAGES,
   INTERFACE_LANG_CODES,
@@ -56,13 +57,7 @@ export default function SettingsPage() {
 
   const applyTheme = (dark: boolean) => {
     setIsDark(dark)
-    if (dark) {
-      document.documentElement.classList.add('dark')
-      localStorage.setItem('theme', 'dark')
-    } else {
-      document.documentElement.classList.remove('dark')
-      localStorage.setItem('theme', 'light')
-    }
+    saveTheme(dark)
   }
 
   const [resetting, setResetting] = useState(false)
