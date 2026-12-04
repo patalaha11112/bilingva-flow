@@ -114,6 +114,26 @@ export const en: Messages = {
     essay: 'Essay',
   },
 
+  goal: {
+    title: "My goal",
+    hint: "What you want to work on in the near future. Sentence stories and essay topics are chosen around it.",
+    helpLabel: "How it works",
+    help: "Write what you are preparing for: an exam, a doctor's visit, a job interview, a move. The more details (when, what matters, what worries you), the better the tasks fit: the stories bring in the situations and words you need, and essay topics are about it. You can change your goal any time.",
+    placeholder: "For example: I have a dentist appointment next month — I want to explain what hurts and understand what the dentist suggests",
+    popular: ["Pass the citizenship or residence permit exam", "Pass a language exam (IELTS, TOEFL, DELE, Goethe)", "Get my driving licence", "Pass a job interview", "Talk to a doctor"],
+    more: "More ideas",
+    less: "Show less",
+    groups: [
+      { title: "Exams and studies", items: ["Prepare for IELTS", "Prepare for TOEFL", "Prepare for DELE or SIELE", "Prepare for Goethe or telc", "Pass the driving theory test", "Get into a university or college"] },
+      { title: "Health", items: ["Go to the dentist", "Describe my symptoms to a doctor", "Talk to a paediatrician about my child", "Buy medicine at a pharmacy", "Call an ambulance and explain what happened"] },
+      { title: "Work", items: ["Talk with colleagues", "Write work emails and messages", "Speak at meetings and presentations", "Find a job and write a CV", "Talk with customers"] },
+      { title: "Paperwork and daily life", items: ["Deal with immigration and public offices", "Rent a flat and talk to the landlord", "Make phone calls: internet, repairs, deliveries", "Sort things out at the bank", "Talk with teachers at my child's school", "Go shopping and return things"] },
+      { title: "People and free time", items: ["Make small talk", "Make friends with locals", "Understand films and series without subtitles", "Prepare for a trip", "Talk with my partner's family"] },
+    ],
+    testTitle: "What do you want to work on first?",
+    testHint: "Optional. Pick ideas or write in your own words, in any language — we will choose topics around it.",
+  },
+
   settings: {
     groupLearning: 'Learning',
     groupApp: 'App',
@@ -354,6 +374,7 @@ export const en: Messages = {
       interface: 'Interface language',
       aboutMe: 'About me',
       noAboutMe: 'Not filled in',
+      goal: "Goal",
       totals: 'Totals',
       timeline: 'History',
       notes: 'Notes',

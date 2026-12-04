@@ -12,6 +12,7 @@ import { splitExample } from '@/lib/focus'
 import type { Messages } from '@/locales'
 import type { LearningLang } from '@/types/database'
 import type { PlacementResult, PlacementTest } from '@/types/placement'
+import { GoalIdeas } from '@/components/learning-goal'
 
 // ============================================
 // The level test itself: understand → translate → write → result. Shared by
@@ -61,6 +62,8 @@ type RunnerProps = {
   onExit: () => void
   onGraded?: (result: PlacementResult) => void
   showAboutMe?: boolean
+  /** "My goal" asked next to the essay (the app only): its saved text and how to save it */
+  goal?: { initial: string; save: (text: string) => void }
   /** What to offer under the result */
   actions: (result: PlacementResult) => React.ReactNode
   layout?: Layout
@@ -74,7 +77,7 @@ export function LevelTestRunner({ layout = 'app', ...props }: RunnerProps) {
   )
 }
 
-function Runner({ t, language, load, initialTest, check, grade, onExit, onGraded, showAboutMe = true, actions }: Omit<RunnerProps, 'layout'>) {
+function Runner({ t, language, load, initialTest, check, grade, onExit, onGraded, showAboutMe = true, goal, actions }: Omit<RunnerProps, 'layout'>) {
   const ui = t.levelTest
   const [phase, setPhase] = useState<Phase>(initialTest ? 'understand' : 'intro')
   const [errorText, setErrorText] = useState('')
@@ -89,6 +92,7 @@ function Runner({ t, language, load, initialTest, check, grade, onExit, onGraded
   const [checking, setChecking] = useState(false)
   // Step 3
   const [essay, setEssay] = useState('')
+  const [goalText, setGoalText] = useState(goal?.initial ?? '')
   const [result, setResult] = useState<PlacementResult | null>(null)
 
   const exit = onExit
@@ -173,6 +177,7 @@ function Runner({ t, language, load, initialTest, check, grade, onExit, onGraded
 
   const submit = async (withEssay: boolean) => {
     if (!test) return
+    if (goal && goalText.trim() !== goal.initial.trim()) goal.save(goalText.trim())
     setPhase('analyzing')
     try {
       const graded = await grade({
@@ -387,6 +392,24 @@ function Runner({ t, language, load, initialTest, check, grade, onExit, onGraded
           <span>{ui.essayGoal}</span>
           <span className="tabular-nums">{ui.words(words)}</span>
         </div>
+        {goal && (
+          <section className="space-y-3 border-t border-border pt-5">
+            <div className="space-y-1">
+              <p className="text-base font-semibold">{t.goal.testTitle}</p>
+              <p className="text-sm leading-snug text-muted-foreground">{t.goal.testHint}</p>
+            </div>
+            <GoalIdeas t={t} value={goalText} onChange={setGoalText} />
+            <textarea
+              value={goalText}
+              onChange={(e) => setGoalText(e.target.value)}
+              placeholder={t.goal.placeholder}
+              rows={3}
+              maxLength={1000}
+              aria-label={t.goal.title}
+              className="w-full resize-none rounded-[14px] border-[1.5px] border-border bg-card px-3.5 py-3 text-base leading-relaxed outline-none focus:border-primary"
+            />
+          </section>
+        )}
         {errorText && <p className="text-sm text-destructive">{errorText}</p>}
       </Screen>
     )

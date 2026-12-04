@@ -116,7 +116,7 @@ export async function GET(request: NextRequest) {
               level: set.level,
               sentences: sentences.map((s) => ({ text: s.sentence_text, translation: s.translation })),
               focus: await getFocusHints(supabase, user.id, language),
-              aboutMe: await aboutMeForPrompt(supabase, user.id),
+              ...(await profileForPrompt(supabase, user.id)),
             }),
             ESSAY_TOPIC_SCHEMA
           )
@@ -205,8 +205,11 @@ async function bonusAssignment(
   }
 }
 
-async function aboutMeForPrompt(supabase: Awaited<ReturnType<typeof createClient>>, userId: string) {
-  const { data } = await supabase.from('user_profiles').select('about_me').eq('id', userId).maybeSingle()
-  const text = (data?.about_me as string | null) ?? ''
-  return sanitizePromptText(text, LIMITS.aboutMeMaxChars) || undefined
+/** "About me" and "my goal" for the essay topic ('*': works before the goal column exists) */
+async function profileForPrompt(supabase: Awaited<ReturnType<typeof createClient>>, userId: string) {
+  const { data } = await supabase.from('user_profiles').select('*').eq('id', userId).maybeSingle()
+  return {
+    aboutMe: sanitizePromptText((data?.about_me as string | null) ?? '', LIMITS.aboutMeMaxChars) || undefined,
+    goal: sanitizePromptText((data?.learning_goal as string | null) ?? '', LIMITS.goalMaxChars) || undefined,
+  }
 }

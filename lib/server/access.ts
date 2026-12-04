@@ -17,6 +17,7 @@ export const LIMITS = {
   placementsPerDay: 5,
   /** Max length of the "about me" text used in prompts */
   aboutMeMaxChars: 600,
+  goalMaxChars: 400,
   /** Max length of a custom topic (admins only) */
   customTopicMaxChars: 80,
 } as const

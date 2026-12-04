@@ -37,7 +37,7 @@ export async function GET(_request: NextRequest, { params }: Ctx) {
       db.from('admin_notes').select('id, body, author_id, created_at').eq('user_id', id).order('created_at', { ascending: false }),
     ])
 
-    const p = (profile.data ?? {}) as { interface_language?: string; about_me?: string | null; last_seen_at?: string | null; signup_source?: SignupSource | null }
+    const p = (profile.data ?? {}) as { interface_language?: string; about_me?: string | null; learning_goal?: string | null; last_seen_at?: string | null; signup_source?: SignupSource | null }
     const avg = (xs: (number | null)[]) => {
       const v = xs.filter((x): x is number => typeof x === 'number')
       return v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 : null
@@ -88,6 +88,7 @@ export async function GET(_request: NextRequest, { params }: Ctx) {
       lastSeenAt: p.last_seen_at ?? null,
       interfaceLanguage: p.interface_language ?? null,
       aboutMe: p.about_me?.trim() || null,
+      goal: p.learning_goal?.trim() || null,
       source: p.signup_source ?? null,
       languages: (langs.data ?? []).map((l) => ({ language: l.learning_language, level: l.level, active: !!l.is_active })),
       totals: {

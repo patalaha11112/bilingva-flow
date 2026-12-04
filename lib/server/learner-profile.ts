@@ -14,6 +14,8 @@ export type LearnerProfile = {
   /** Test sublevel when it matches the chosen level: "A2+" */
   sublevel: string | null
   aboutMe: string | null
+  /** "My goal": what they are preparing for now (their own words) */
+  goal: string | null
   focus: string[]
   /** Parts the learner marked as understood lately */
   known: string[]
@@ -30,6 +32,7 @@ const KNOWN_MAX = 20
 const STRUGGLES_MAX = 10
 const MISTAKES_MAX = 8
 const ABOUT_MAX = 600
+const GOAL_MAX = 400
 
 const clean = (s: string, max = 80) => sanitizePromptText(s, max)
 const unique = (items: string[]) => [...new Map(items.filter(Boolean).map((s) => [s.toLowerCase(), s])).values()]
@@ -43,7 +46,8 @@ export async function getLearnerProfile(
   const since = new Date(Date.now() - MISTAKE_DAYS * 86_400_000).toISOString()
 
   const [profile, placement, focus, seen, backT, essays, own] = await Promise.all([
-    supabase.from('user_profiles').select('about_me').eq('id', userId).maybeSingle(),
+    // '*': still works before the learning_goal column exists
+    supabase.from('user_profiles').select('*').eq('id', userId).maybeSingle(),
     supabase.from('placement_results').select('result').eq('user_id', userId).eq('language', language)
       .order('created_at', { ascending: false }).limit(1).maybeSingle(),
     getFocusHints(supabase, userId, language).catch(() => [] as string[]),
@@ -82,10 +86,12 @@ export async function getLearnerProfile(
   }
 
   const aboutMe = profile.data?.about_me ? clean(profile.data.about_me, ABOUT_MAX) : null
+  const goal = profile.data?.learning_goal ? clean(profile.data.learning_goal, GOAL_MAX) : null
 
   return {
     sublevel: sub && sub.replace(/[+-]$/, '') === level ? sub : null,
     aboutMe: aboutMe || null,
+    goal: goal || null,
     focus,
     known: unique(known).slice(0, KNOWN_MAX),
     struggles: unique(struggles).filter((s) => !known.includes(s)).slice(0, STRUGGLES_MAX),

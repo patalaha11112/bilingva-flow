@@ -114,6 +114,26 @@ export const de: Messages = {
     essay: 'Aufsatz',
   },
 
+  goal: {
+    title: "Mein Ziel",
+    hint: "Woran du demnächst arbeiten möchtest. Danach wählen wir die Themen der Sätze und Aufsätze.",
+    helpLabel: "So funktioniert es",
+    help: "Schreib, worauf du dich vorbereitest: eine Prüfung, einen Arztbesuch, ein Vorstellungsgespräch, einen Umzug. Je mehr Details (wann, was wichtig ist, wovor du Sorge hast), desto passender die Aufgaben: Die Geschichten bringen die Situationen und Wörter, die du brauchst, und die Aufsatzthemen drehen sich darum. Du kannst dein Ziel jederzeit ändern.",
+    placeholder: "Zum Beispiel: In einem Monat gehe ich zum Zahnarzt — ich möchte erklären, was wehtut, und verstehen, was er vorschlägt",
+    popular: ["Den Einbürgerungs- oder Aufenthaltstest bestehen", "Eine Sprachprüfung bestehen (IELTS, TOEFL, DELE, Goethe)", "Den Führerschein machen", "Ein Vorstellungsgespräch bestehen", "Mit dem Arzt sprechen"],
+    more: "Mehr Ideen",
+    less: "Weniger anzeigen",
+    groups: [
+      { title: "Prüfungen und Studium", items: ["Mich auf IELTS vorbereiten", "Mich auf TOEFL vorbereiten", "Mich auf DELE oder SIELE vorbereiten", "Mich auf Goethe oder telc vorbereiten", "Die Theorieprüfung für den Führerschein bestehen", "An einer Uni oder Fachschule angenommen werden"] },
+      { title: "Gesundheit", items: ["Zum Zahnarzt gehen", "Dem Arzt meine Beschwerden beschreiben", "Mit dem Kinderarzt über mein Kind sprechen", "Medikamente in der Apotheke kaufen", "Den Notruf wählen und erklären, was passiert ist"] },
+      { title: "Arbeit", items: ["Mit Kollegen sprechen", "Berufliche E-Mails und Nachrichten schreiben", "In Meetings und Präsentationen sprechen", "Eine Stelle finden und einen Lebenslauf schreiben", "Mit Kunden sprechen"] },
+      { title: "Ämter und Alltag", items: ["Mit der Ausländerbehörde und anderen Ämtern sprechen", "Eine Wohnung mieten und mit dem Vermieter reden", "Telefonieren: Internet, Reparaturen, Lieferungen", "Dinge bei der Bank klären", "Mit den Lehrern an der Schule meines Kindes sprechen", "Einkaufen und Sachen umtauschen"] },
+      { title: "Menschen und Freizeit", items: ["Smalltalk führen", "Freunde unter Einheimischen finden", "Filme und Serien ohne Untertitel verstehen", "Mich auf eine Reise vorbereiten", "Mit der Familie meines Partners sprechen"] },
+    ],
+    testTitle: "Woran möchtest du zuerst arbeiten?",
+    testHint: "Freiwillig. Wähle Ideen aus oder schreib in eigenen Worten, in jeder Sprache — wir wählen die Themen danach.",
+  },
+
   settings: {
     groupLearning: 'Lernen',
     groupApp: 'App',
@@ -354,6 +374,7 @@ export const de: Messages = {
       interface: 'Sprache der Oberfläche',
       aboutMe: 'Über mich',
       noAboutMe: 'Nicht ausgefüllt',
+      goal: "Ziel",
       totals: 'Gesamt',
       timeline: 'Verlauf',
       notes: 'Notizen',

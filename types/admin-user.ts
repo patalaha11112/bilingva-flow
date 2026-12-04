@@ -28,6 +28,7 @@ export interface AdminUserDetail {
   lastSeenAt: string | null
   interfaceLanguage: string | null
   aboutMe: string | null
+  goal: string | null
   source: SignupSource | null
   languages: { language: string; level: string; active: boolean }[]
   totals: { activeDays: number; fullDays: number; sentencesOpened: number; sentencesUnderstood: number; backT: number; backTAvg: number | null; essays: number; essayAvg: number | null }

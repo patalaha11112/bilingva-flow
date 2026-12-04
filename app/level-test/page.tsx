@@ -24,7 +24,7 @@ export default function LevelTestPage() {
 function LevelTest() {
   const router = useRouter()
   const params = useSearchParams()
-  const { user, isLoading, interfaceLang, learningLang, level: currentLevel, activeLanguage, setActiveLanguage, updateLevel, refetch } = useUser()
+  const { user, profile, isLoading, interfaceLang, learningLang, level: currentLevel, activeLanguage, setActiveLanguage, updateLevel, updateProfile, refetch } = useUser()
   const { t } = useT()
   const ui = t.levelTest
 
@@ -92,6 +92,7 @@ function LevelTest() {
       onExit={exit}
       // The test may have filled in "about me"
       onGraded={() => refetch({ silent: true })}
+      goal={{ initial: profile?.learning_goal ?? '', save: (text) => { updateProfile({ learning_goal: text || null }) } }}
       actions={(result) => {
         const sameLevel = !fromWelcome && result.level === currentLevel && activeLanguage?.learning_language === language
         return (

@@ -35,6 +35,7 @@ export async function POST() {
       }
     }
     await admin.from('user_profiles').update({ about_me: null }).eq('id', user.id)
+    await admin.from('user_profiles').update({ learning_goal: null }).eq('id', user.id)
 
     return NextResponse.json({ ok: true })
   } catch (err) {

@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Check, ChevronRight, ClipboardCheck, Globe, LogOut, MessageCircle, Moon, RotateCcw, Share2 } from 'lucide-react'
+import { Check, ChevronRight, ClipboardCheck, Globe, HelpCircle, LogOut, MessageCircle, Moon, RotateCcw, Share2 } from 'lucide-react'
 import { inviteLink, shareInvite } from '@/lib/invite'
 import { useSupportUnread } from '@/hooks/use-support-unread'
 import { PageHeader } from '@/components/page-header'
+import { GoalIdeas } from '@/components/learning-goal'
 import { useUser } from '@/hooks/use-user'
 import { useT } from '@/hooks/use-t'
 import { useShownLevel } from '@/hooks/use-home-extras'
@@ -207,10 +208,28 @@ export default function SettingsPage() {
 
         {/* ABOUT ME */}
         <GroupTitle>{t.settings.aboutMe}</GroupTitle>
-        <AboutMe
+        <AutoSaveText
           key={profile?.id}
           initial={profile?.about_me ?? ''}
           onSave={(text) => updateProfile({ about_me: text.trim() || null })}
+          label={t.settings.aboutMe}
+          hint={t.settings.aboutMeHint}
+          placeholder={t.settings.aboutMePlaceholder}
+          maxLength={2000}
+        />
+
+        {/* MY GOAL */}
+        <GroupTitle>{t.goal.title}</GroupTitle>
+        <AutoSaveText
+          key={`goal-${profile?.id}`}
+          initial={profile?.learning_goal ?? ''}
+          onSave={(text) => updateProfile({ learning_goal: text.trim() || null })}
+          label={t.goal.title}
+          hint={<GoalHint />}
+          placeholder={t.goal.placeholder}
+          maxLength={1000}
+          rows={4}
+          extra={(text, setText) => <GoalIdeas t={t} value={text} onChange={setText} />}
         />
 
         {/* APP */}
@@ -417,10 +436,44 @@ function LevelChip({
 }
 
 // ─────────────────────────────────────────────
-// About me — one free text, filled in by the level test
+// About me / My goal — a free text saved a second after typing stops
 // ─────────────────────────────────────────────
 
-function AboutMe({ initial, onSave }: { initial: string; onSave: (text: string) => Promise<boolean> }) {
+/** The goal's hint with a "?" that opens how it is used */
+function GoalHint() {
+  const { t } = useT()
+  const [open, setOpen] = useState(false)
+  return (
+    <span className="block space-y-2">
+      <span className="flex items-start gap-2">
+        <span className="flex-1">{t.goal.hint}</span>
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          aria-label={t.goal.helpLabel}
+          title={t.goal.helpLabel}
+          className={cn('-mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors', open ? 'bg-primary/12 text-primary' : 'text-muted-foreground hover:text-foreground')}
+        >
+          <HelpCircle className="h-5 w-5" />
+        </button>
+      </span>
+      {open && <span className="block rounded-xl bg-muted/70 px-3.5 py-3 text-[13.5px] leading-relaxed text-foreground/85">{t.goal.help}</span>}
+    </span>
+  )
+}
+
+function AutoSaveText({ initial, onSave, label, hint, placeholder, maxLength, rows = 5, extra }: {
+  initial: string
+  onSave: (text: string) => Promise<boolean>
+  label: string
+  hint: React.ReactNode
+  placeholder: string
+  maxLength: number
+  rows?: number
+  /** Shown between the hint and the field, e.g. ideas that fill it in */
+  extra?: (text: string, setText: (text: string) => void) => React.ReactNode
+}) {
   const { t } = useT()
   const [text, setText] = useState(initial)
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle')
@@ -457,15 +510,16 @@ function AboutMe({ initial, onSave }: { initial: string; onSave: (text: string) 
 
   return (
     <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
-      <p className="text-sm leading-relaxed text-foreground/80">{t.settings.aboutMeHint}</p>
+      <div className="text-sm leading-relaxed text-foreground/80">{hint}</div>
+      {extra?.(text, setText)}
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
         onBlur={() => { if (pendingRef.current !== null) save(text) }}
-        placeholder={t.settings.aboutMePlaceholder}
-        rows={5}
-        maxLength={2000}
-        aria-label={t.settings.aboutMe}
+        placeholder={placeholder}
+        rows={rows}
+        maxLength={maxLength}
+        aria-label={label}
         className="w-full resize-y rounded-xl border border-border bg-background px-3.5 py-3 text-base leading-relaxed outline-none focus:ring-2 focus:ring-primary/30"
       />
       <div className="flex items-center justify-between gap-2">

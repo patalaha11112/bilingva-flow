@@ -114,6 +114,26 @@ export const es: Messages = {
     essay: 'Ensayo',
   },
 
+  goal: {
+    title: "Mi objetivo",
+    hint: "En qué quieres trabajar próximamente. Los temas de las frases y redacciones se eligen según esto.",
+    helpLabel: "Cómo funciona",
+    help: "Escribe para qué te preparas: un examen, una visita al médico, una entrevista de trabajo, una mudanza. Cuantos más detalles (cuándo, qué es importante, qué te preocupa), más acertadas serán las tareas: las historias incluirán las situaciones y palabras que necesitas, y las redacciones tratarán de eso. Puedes cambiar tu objetivo cuando quieras.",
+    placeholder: "Por ejemplo: dentro de un mes voy al dentista — quiero explicar qué me duele y entender qué me propone",
+    popular: ["Aprobar el examen de nacionalidad o de residencia", "Aprobar un examen de idioma (IELTS, TOEFL, DELE, Goethe)", "Sacarme el carnet de conducir", "Superar una entrevista de trabajo", "Hablar con el médico"],
+    more: "Más ideas",
+    less: "Ver menos",
+    groups: [
+      { title: "Exámenes y estudios", items: ["Preparar el IELTS", "Preparar el TOEFL", "Preparar el DELE o el SIELE", "Preparar el Goethe o el telc", "Aprobar el teórico de conducir", "Entrar en la universidad o en un ciclo"] },
+      { title: "Salud", items: ["Ir al dentista", "Describir mis síntomas al médico", "Hablar con el pediatra sobre mi hijo", "Comprar medicinas en la farmacia", "Llamar a urgencias y explicar qué ha pasado"] },
+      { title: "Trabajo", items: ["Hablar con mis compañeros", "Escribir correos y mensajes de trabajo", "Hablar en reuniones y presentaciones", "Buscar trabajo y hacer el currículum", "Atender a clientes"] },
+      { title: "Trámites y día a día", items: ["Hacer trámites de extranjería y en oficinas públicas", "Alquilar un piso y hablar con el casero", "Llamar por teléfono: internet, averías, envíos", "Resolver gestiones en el banco", "Hablar con los profesores del colegio de mi hijo", "Ir de compras y devolver cosas"] },
+      { title: "Gente y tiempo libre", items: ["Mantener una charla informal", "Hacer amigos entre la gente local", "Entender películas y series sin subtítulos", "Preparar un viaje", "Hablar con la familia de mi pareja"] },
+    ],
+    testTitle: "¿En qué quieres trabajar primero?",
+    testHint: "Opcional. Elige ideas o escribe con tus palabras, en cualquier idioma: elegiremos los temas según esto.",
+  },
+
   settings: {
     groupLearning: 'Aprendizaje',
     groupApp: 'Aplicación',
@@ -354,6 +374,7 @@ export const es: Messages = {
       interface: 'Idioma de la interfaz',
       aboutMe: 'Sobre mí',
       noAboutMe: 'Sin rellenar',
+      goal: "Objetivo",
       totals: 'Totales',
       timeline: 'Historial',
       notes: 'Notas',

@@ -94,6 +94,10 @@ function Detail({ user: u, onNote }: { user: AdminUserDetail; onNote: (n: AdminN
               <p className="text-[13px] font-semibold">{ui.aboutMe}</p>
               <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/85">{u.aboutMe ?? <span className="text-muted-foreground">{ui.noAboutMe}</span>}</p>
             </div>
+            <div className="space-y-1 border-t border-border/60 pt-3">
+              <p className="text-[13px] font-semibold">{ui.goal}</p>
+              <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/85">{u.goal ?? <span className="text-muted-foreground">{ui.noAboutMe}</span>}</p>
+            </div>
           </Card>
 
           <Card title={ui.totals}>

@@ -25,6 +25,8 @@ export interface UserProfile {
   app_color: string
   /** Free "about me" text from the level test; the user can edit or clear it */
   about_me: string | null
+  /** "My goal": what the learner is preparing for now (their own words) */
+  learning_goal?: string | null
   created_at: string
   updated_at: string
 }

@@ -3,7 +3,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { localized } from '@/lib/languages'
 import { AI_MODELS, generateJson } from '@/lib/server/ai'
 import { PERSONAL_SENTENCES_SCHEMA, SENTENCES_SCHEMA, sentencesPrompt, type PersonalStory } from '@/lib/server/prompts'
-import { getLearnerProfile } from '@/lib/server/learner-profile'
+import { getLearnerProfile, type LearnerProfile } from '@/lib/server/learner-profile'
 import { sanitizePromptText } from '@/lib/server/access'
 import { localDate } from '@/lib/server/activity'
 import { getFocusHints } from '@/lib/server/reports'
@@ -301,6 +301,16 @@ async function hasOwnerColumn() {
 }
 
 /**
+ * Which story today: with a goal, two days in three prepare for it and the
+ * third is about their life (or any scene); without one, as before.
+ */
+function storyMode(profile: LearnerProfile, dayNumber: number): PersonalStory['mode'] {
+  const third = dayNumber % 3 === 2
+  if (profile.goal) return third ? (profile.aboutMe ? 'personal' : 'general') : 'goal'
+  return profile.aboutMe && !third ? 'personal' : 'general'
+}
+
+/**
  * A set written for this learner: their life (two stories of three) or an
  * everyday scene, at their sublevel, with their focus, the words they stumble
  * on and last week's mistakes. "+ one more" continues the current story.
@@ -316,7 +326,7 @@ async function getPersonalSentences(
   const dayNumber = Math.floor(Date.now() / 86_400_000)
   const story: PersonalStory = count < SET_SIZE && profile.recentTopics[0]
     ? { profile, mode: 'continue', topic: profile.recentTopics[0] }
-    : { profile, mode: profile.aboutMe && dayNumber % 3 !== 2 ? 'personal' : 'general' }
+    : { profile, mode: storyMode(profile, dayNumber) }
 
   try {
     const parsed = await generateJson<{ topic: string; sentences: GeneratedSentence[] }>(
