@@ -9,11 +9,30 @@ type Kind = 'js' | 'promise' | 'render' | 'api' | 'network'
 
 const sent = new Set<string>()
 
+/** Local runs and automated browsers are tests, not people */
+function isTestRun() {
+  return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || navigator.webdriver || /HeadlessChrome/.test(navigator.userAgent)
+}
+
+// A request the browser drops because the person switched apps, locked the
+// phone or left the page ("Load failed" on iPhone) is not an error of ours
+let leaving = false
+if (typeof window !== 'undefined') {
+  addEventListener('pagehide', () => { leaving = true })
+  addEventListener('pageshow', () => { leaving = false })
+  // iPhone rejects the dropped request only when the person comes back, so the
+  // flag stays on for a few seconds after the page is visible again
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') leaving = true
+    else setTimeout(() => { if (document.visibilityState === 'visible') leaving = false }, 5000)
+  })
+}
+
 export function reportClientError(kind: Kind, error: unknown, context?: Record<string, string | number | boolean | null>) {
   try {
     const message = (error instanceof Error ? error.message : String(error ?? '')).slice(0, ERROR_LIMITS.message) || 'Unknown error'
     const stack = error instanceof Error ? error.stack?.slice(0, ERROR_LIMITS.stack) ?? null : null
-    if (isNoise(message, stack)) return
+    if (isNoise(message, stack) || isTestRun()) return
     const path = location.pathname.slice(0, ERROR_LIMITS.path)
     const key = errorFingerprint('client', kind, message, path)
     if (sent.has(key) || sent.size > 20) return
@@ -53,7 +72,8 @@ export function watchApiErrors() {
       }
       return res
     } catch (err) {
-      if (!(err instanceof DOMException && err.name === 'AbortError') && navigator.onLine) {
+      const cutOff = leaving || document.visibilityState === 'hidden' || !navigator.onLine
+      if (!(err instanceof DOMException && err.name === 'AbortError') && !cutOff) {
         reportClientError('network', new Error(`${method} ${endpoint}: ${err instanceof Error ? err.message : 'failed'}`), { endpoint, method })
       }
       throw err

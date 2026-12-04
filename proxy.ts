@@ -7,7 +7,18 @@ function isPublic(pathname: string) {
   return isSitePath(pathname) || pathname.startsWith('/api/public/') || pathname === '/api/errors' || pathname === '/robots.txt' || pathname === '/sitemap.xml'
 }
 
+/** A path with non-Latin letters (e.g. "/фвьшт": "admin" typed with a Russian
+ *  keyboard). None of our pages has one, and Next crashes with a 500 putting it
+ *  into a cache-tag header, so it gets the normal 404 page instead */
+function hasNonAscii(pathname: string) {
+  try { return /[^\x00-\x7f]/.test(decodeURIComponent(pathname)) } catch { return true }
+}
+
 export async function proxy(request: NextRequest) {
+  if (hasNonAscii(request.nextUrl.pathname)) {
+    return NextResponse.rewrite(new URL('/404', request.url), { status: 404 })
+  }
+
   // The site is the same for everyone and built ahead of time: skip the auth round trip
   if (isPublic(request.nextUrl.pathname)) return NextResponse.next()
 
