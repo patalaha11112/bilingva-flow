@@ -10,7 +10,7 @@ const ROOTS = ['app', 'components', 'hooks', 'lib']
 const ALLOWED_FILES = new Set(['lib/languages.ts'])
 
 const CYRILLIC = /[А-Яа-яЁё]/
-const LANG_BRANCH = /(lang|interfaceLang|interface_language|interfaceLanguage)\s*===\s*['"](ru|en|es|de)['"]/
+const LANG_BRANCH = /(lang|interfaceLang|interface_language|interfaceLanguage)\s*===\s*['"](ru|en|es|de|uk)['"]/
 
 function* files(dir) {
   for (const name of readdirSync(dir)) {

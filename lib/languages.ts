@@ -26,6 +26,7 @@ export const INTERFACE_LANGUAGES = {
   en: { nativeName: 'English', flag: '🇺🇸', locale: 'en-US', promptName: 'English' },
   es: { nativeName: 'Español', flag: '🇪🇸', locale: 'es-ES', promptName: 'Spanish' },
   de: { nativeName: 'Deutsch', flag: '🇩🇪', locale: 'de-DE', promptName: 'German' },
+  uk: { nativeName: 'Українська', flag: '🇺🇦', locale: 'uk-UA', promptName: 'Ukrainian' },
 } as const satisfies Record<string, InterfaceLanguageInfo>
 
 export type InterfaceLang = keyof typeof INTERFACE_LANGUAGES
@@ -59,13 +60,13 @@ export interface LearningLanguageInfo {
 
 /** Languages taught in several variants: the picker shows the family, then its variants */
 export const LEARNING_FAMILIES = {
-  pt: { flag: '🇵🇹', name: { ru: 'Португальский', en: 'Portuguese', es: 'Portugués', de: 'Portugiesisch' } },
+  pt: { flag: '🇵🇹', name: { ru: 'Португальский', en: 'Portuguese', es: 'Portugués', de: 'Portugiesisch', uk: 'Португальська' } },
 } as const satisfies Record<string, { flag: string; name: Record<InterfaceLang, string> }>
 
 export const LEARNING_LANGUAGES = {
   es: {
     flag: '🇪🇸',
-    name: { ru: 'Испанский', en: 'Spanish', es: 'Español', de: 'Spanisch' },
+    name: { ru: 'Испанский', en: 'Spanish', es: 'Español', de: 'Spanisch', uk: 'Іспанська' },
     ttsLocale: 'es-ES',
     hasAlphabet: true,
     prompt: {
@@ -80,7 +81,7 @@ export const LEARNING_LANGUAGES = {
   },
   en: {
     flag: '🇺🇸',
-    name: { ru: 'Английский', en: 'English', es: 'Inglés', de: 'Englisch' },
+    name: { ru: 'Английский', en: 'English', es: 'Inglés', de: 'Englisch', uk: 'Англійська' },
     ttsLocale: 'en-US',
     hasAlphabet: true,
     prompt: {
@@ -95,7 +96,7 @@ export const LEARNING_LANGUAGES = {
   },
   de: {
     flag: '🇩🇪',
-    name: { ru: 'Немецкий', en: 'German', es: 'Alemán', de: 'Deutsch' },
+    name: { ru: 'Немецкий', en: 'German', es: 'Alemán', de: 'Deutsch', uk: 'Німецька' },
     ttsLocale: 'de-DE',
     hasAlphabet: false,
     prompt: {
@@ -110,17 +111,18 @@ export const LEARNING_LANGUAGES = {
   },
   pt: {
     flag: '🇧🇷',
-    name: { ru: 'Португальский (Бразилия)', en: 'Portuguese (Brazil)', es: 'Portugués (Brasil)', de: 'Portugiesisch (Brasilien)' },
+    name: { ru: 'Португальский (Бразилия)', en: 'Portuguese (Brazil)', es: 'Portugués (Brasil)', de: 'Portugiesisch (Brasilien)', uk: 'Португальська (Бразилія)' },
     ttsLocale: 'pt-BR',
     hasAlphabet: false,
     variant: {
       family: 'pt',
-      label: { ru: 'Бразильский', en: 'Brazilian', es: 'Brasileño', de: 'Brasilianisch' },
+      label: { ru: 'Бразильский', en: 'Brazilian', es: 'Brasileño', de: 'Brasilianisch', uk: 'Бразильський' },
       hint: {
         ru: 'Бразилия — на нём говорит большинство',
         en: 'Brazil — spoken by most Portuguese speakers',
         es: 'Brasil — el que habla la mayoría',
         de: 'Brasilien — die meisten sprechen es',
+        uk: 'Бразилія — нею говорить більшість',
       },
     },
     prompt: {
@@ -135,17 +137,18 @@ export const LEARNING_LANGUAGES = {
   },
   'pt-PT': {
     flag: '🇵🇹',
-    name: { ru: 'Португальский (Португалия)', en: 'Portuguese (Portugal)', es: 'Portugués (Portugal)', de: 'Portugiesisch (Portugal)' },
+    name: { ru: 'Португальский (Португалия)', en: 'Portuguese (Portugal)', es: 'Portugués (Portugal)', de: 'Portugiesisch (Portugal)', uk: 'Португальська (Португалія)' },
     ttsLocale: 'pt-PT',
     hasAlphabet: false,
     variant: {
       family: 'pt',
-      label: { ru: 'Европейский', en: 'European', es: 'Europeo', de: 'Europäisch' },
+      label: { ru: 'Европейский', en: 'European', es: 'Europeo', de: 'Europäisch', uk: 'Європейський' },
       hint: {
         ru: 'Португалия, а также Ангола и Мозамбик',
         en: 'Portugal, also Angola and Mozambique',
         es: 'Portugal, y también Angola y Mozambique',
         de: 'Portugal, auch Angola und Mosambik',
+        uk: 'Португалія, а також Ангола й Мозамбік',
       },
     },
     prompt: {
