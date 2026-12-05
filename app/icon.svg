@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 92 92">
+  <style>
+    .outline { stroke: #2a211a; }
+    .bubble { fill: #b7742c; }
+    @media (prefers-color-scheme: dark) {
+      .outline { stroke: #eef0f3; }
+      .bubble { fill: #d99a55; }
+    }
+  </style>
+  <g transform="translate(0 4)">
+    <path class="outline" d="M9 8h42a6 6 0 0 1 6 6v27a6 6 0 0 1-6 6H27l-12 10V47H9a6 6 0 0 1-6-6V14a6 6 0 0 1 6-6z" fill="none" stroke-width="6" stroke-linejoin="round"/>
+    <path class="bubble" d="M40 26h44a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6h-6v10L66 66H40a6 6 0 0 1-6-6V32a6 6 0 0 1 6-6z"/>
+  </g>
+</svg>
