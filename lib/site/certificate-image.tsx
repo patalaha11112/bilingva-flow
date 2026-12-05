@@ -8,9 +8,10 @@ import { ImageResponse } from 'next/og'
 export const CERT_SIZE = { width: 1200, height: 630 }
 
 /** Noto Sans (Latin, Cyrillic, Greek…), fetched once and kept in the data cache. Nothing personal is sent */
-async function font(weight: 400 | 700): Promise<ArrayBuffer | null> {
+async function font(weight: 400 | 700, italic = false): Promise<ArrayBuffer | null> {
   try {
-    const css = await (await fetch(`https://fonts.googleapis.com/css2?family=Noto+Sans:wght@${weight}`, { cache: 'force-cache' })).text()
+    const axis = italic ? `ital,wght@1,${weight}` : `wght@${weight}`
+    const css = await (await fetch(`https://fonts.googleapis.com/css2?family=Noto+Sans:${axis}`, { cache: 'force-cache' })).text()
     const url = /src: url\((.+?)\) format\('truetype'\)/.exec(css)?.[1]
     if (!url) return null
     return await (await fetch(url, { cache: 'force-cache' })).arrayBuffer()
@@ -42,8 +43,9 @@ const MUTED = '#7a6e62'
 const PAPER = '#fbf8f3'
 
 export async function certificateImage(a: CertificateArt, headers?: Record<string, string>) {
-  const [regular, bold] = await Promise.all([font(400), font(700)])
+  const [regular, bold, italic] = await Promise.all([font(400), font(700), font(400, true)])
   const fonts = [
+    ...(italic ? [{ name: 'Noto Sans', data: italic, weight: 400 as const, style: 'italic' as const }] : []),
     ...(regular ? [{ name: 'Noto Sans', data: regular, weight: 400 as const, style: 'normal' as const }] : []),
     ...(bold ? [{ name: 'Noto Sans', data: bold, weight: 700 as const, style: 'normal' as const }] : []),
   ]
@@ -54,9 +56,23 @@ export async function certificateImage(a: CertificateArt, headers?: Record<strin
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', background: PAPER, border: `3px solid ${AMBER}`, borderRadius: 28, padding: '40px 56px', position: 'relative' }}>
           {/* Header */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            {/* Logo: two speech bubbles (A and Cyrillic Ya), small italic "become" over the end of "Bilingva" */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-              <div style={{ width: 48, height: 48, borderRadius: 14, background: AMBER, color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, fontWeight: 700 }}>B</div>
-              <div style={{ fontSize: 26, fontWeight: 700, color: INK }}>Bilingva Flow</div>
+              <div style={{ display: 'flex', position: 'relative', width: 70, height: 64 }}>
+                <svg width="70" height="64" viewBox="0 0 92 84">
+                  <path d="M8 8h44a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6H26l-12 10V48H8a6 6 0 0 1-6-6V14a6 6 0 0 1 6-6z" fill="none" stroke={INK} strokeWidth="3.5" strokeLinejoin="round" />
+                  <path d="M40 26h44a6 6 0 0 1 6 6v28a6 6 0 0 1-6 6h-6v10L66 66H40a6 6 0 0 1-6-6V32a6 6 0 0 1 6-6z" fill={AMBER} />
+                </svg>
+                <div style={{ position: 'absolute', left: 8, top: 7, width: 24, display: 'flex', justifyContent: 'center', fontSize: 21, fontWeight: 700, color: INK, lineHeight: 1 }}>A</div>
+                <div style={{ position: 'absolute', left: 37, top: 22, width: 24, display: 'flex', justifyContent: 'center', fontSize: 21, fontWeight: 700, color: 'white', lineHeight: 1 }}>{'\u042F'}</div>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', lineHeight: 1 }}>
+                <div style={{ fontSize: 16, fontStyle: 'italic', color: AMBER, letterSpacing: 0.6, paddingRight: 14, marginBottom: -12 }}>become</div>
+                <div style={{ display: 'flex', fontSize: 38, fontWeight: 700, letterSpacing: -1.2, color: INK }}>
+                  <span style={{ color: AMBER }}>Bi</span>
+                  <span>lingva</span>
+                </div>
+              </div>
             </div>
             <div style={{ fontSize: 20, color: MUTED, letterSpacing: 3, textTransform: 'uppercase' }}>{a.title}</div>
           </div>

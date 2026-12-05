@@ -1,5 +1,6 @@
 'use client'
 
+import { LogoMark } from '@/components/logo'
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
@@ -118,7 +119,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         {/* Desktop sidebar */}
         <aside className="fixed inset-y-0 left-0 z-40 hidden w-60 flex-col border-r border-border bg-card px-3 py-5 lg:flex">
           <div className="flex items-center gap-2.5 px-3 pb-6">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">B</span>
+            <LogoMark className="h-8 w-auto flex-shrink-0" />
             <span className="text-[15px] font-semibold leading-tight">{ui.nav.brand}</span>
           </div>
           <nav className="space-y-1">

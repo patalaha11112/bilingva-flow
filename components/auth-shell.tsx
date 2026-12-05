@@ -1,13 +1,9 @@
 import type { ReactNode } from 'react'
+import { Logo } from '@/components/logo'
 
 /** The app's mark: before sign-in it stands in for a header */
 export function Brand() {
-  return (
-    <div className="flex items-center gap-2.5">
-      <span className="flex h-9 w-9 items-center justify-center rounded-[10px] bg-primary text-lg font-bold text-primary-foreground" aria-hidden="true">B</span>
-      <span className="text-[17px] font-bold tracking-tight">Bilingva Flow</span>
-    </div>
-  )
+  return <Logo />
 }
 
 /** Sign-in and sign-up: the mark, a title, then the form */
