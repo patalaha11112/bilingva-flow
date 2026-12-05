@@ -21,7 +21,7 @@ export function SiteHeader({ lang, c }: { lang: ContentLang; c: PageContent }) {
   return (
     <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md">
       <Container className="relative flex h-16 items-center justify-between gap-6">
-        <Link href={sitePath(lang)} aria-label="Bilingva Flow" className="rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
+        <Link href={sitePath(lang)} aria-label="Become Bilingva" className="rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
           <Logo />
         </Link>
         <nav className="hidden items-center gap-0.5 lg:flex">
@@ -80,7 +80,7 @@ export function SiteFooter({ lang, c }: { lang: ContentLang; c: PageContent }) {
       <Container className="py-14">
         <div className="grid gap-12 md:grid-cols-[1.6fr_repeat(3,1fr)] md:gap-8">
           <div className="max-w-xs space-y-4">
-            <Logo />
+            <Logo size="lg" />
             <p className="text-[15px] leading-relaxed text-muted-foreground">{c['footer.tagline']}</p>
           </div>
           <div className="grid grid-cols-2 gap-10 sm:grid-cols-3 md:contents">
