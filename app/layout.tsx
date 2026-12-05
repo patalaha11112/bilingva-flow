@@ -9,7 +9,7 @@ import { SITE_INDEXABLE } from '@/lib/site/config'
 const geist = Geist({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: 'Bilingva Flow AI',
+  title: 'Become Bilingva',
   description: 'Learn languages naturally with daily practice',
   // noindex on every page until launch (pages already known drop out of search)
   ...(SITE_INDEXABLE ? {} : { robots: { index: false, follow: false } }),

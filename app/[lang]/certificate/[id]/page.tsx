@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!cert) return {}
   const c = await getPageContent('test', lang)
   const art = certificateArt(cert, lang, c)
-  const title = `${cert.name}: ${art.languageName} ${art.sublevel} · Bilingva Flow`
+  const title = `${cert.name}: ${art.languageName} ${art.sublevel} · Become Bilingva`
   const description = c['certPage.shareText'].replace('{language}', art.languageName).replace('{level}', art.sublevel)
   const image = { url: sitePath(lang, 'certificate', cert.shareId, 'image'), ...CERT_SIZE, alt: title }
   return {
@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     // A person's name: shared by them, but not for search engines
     robots: { index: false, follow: true },
-    openGraph: { type: 'website', title, description, url: sitePath(lang, 'certificate', cert.shareId), images: [image], siteName: 'Bilingva Flow' },
+    openGraph: { type: 'website', title, description, url: sitePath(lang, 'certificate', cert.shareId), images: [image], siteName: 'Become Bilingva' },
     twitter: { card: 'summary_large_image', title, description, images: [image.url] },
   }
 }

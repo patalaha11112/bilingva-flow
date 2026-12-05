@@ -411,7 +411,7 @@ export const en: Messages = {
       back: 'All promotions',
       templates: 'Start from a template',
       tpl: {
-        invite: { name: 'Invite a friend', heading: 'Learning is more fun together', body: 'Invite a friend to Bilingva Flow — practise together and cheer each other on.', cta: 'Invite a friend' },
+        invite: { name: 'Invite a friend', heading: 'Learning is more fun together', body: 'Invite a friend to Become Bilingva — practise together and cheer each other on.', cta: 'Invite a friend' },
         subscribe: { name: 'Subscription', heading: 'More practice with a subscription', body: 'Unlimited essays, extra sentences and detailed weekly summaries.', cta: 'Learn more' },
         comeback: { name: 'Come back', heading: 'We missed you!', body: 'Your sentence set is waiting. Five minutes today keeps the skill.', cta: 'Continue' },
       },
@@ -605,7 +605,7 @@ export const en: Messages = {
 
   campaign: {
     later: 'Not now',
-    inviteTitle: 'I am learning a language with Bilingva Flow',
+    inviteTitle: 'I am learning a language with Become Bilingva',
     inviteText: 'Try it with me: short practice every day, and the AI picks phrases for you.',
     linkCopied: 'Link copied — send it to a friend',
   },
@@ -629,7 +629,7 @@ export const en: Messages = {
     placeholder: 'Your message…',
     send: 'Send',
     you: 'You',
-    team: 'Bilingva team',
+    team: 'Become Bilingva team',
     limit: 'That is a lot of messages for today. We will read them and reply',
     error: 'Could not send. Please try again',
     attach: 'Attach a screenshot',
@@ -647,7 +647,7 @@ export const en: Messages = {
   },
 
   welcome: {
-    title: 'Welcome to Bilingva Flow',
+    title: 'Welcome to Become Bilingva',
     interfaceTitle: 'What is your language?',
     interfaceHint: 'The app and translations will be in it',
     learnTitle: 'Which language will you learn?',

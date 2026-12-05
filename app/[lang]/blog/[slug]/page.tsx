@@ -50,7 +50,7 @@ export default async function PostPage({ params }: Props) {
     dateModified: post.updated_at,
     inLanguage: lang,
     mainEntityOfPage: `${SITE_URL}${sitePath(lang, 'blog', post.slug)}`,
-    publisher: { '@type': 'Organization', name: 'Bilingva Flow' },
+    publisher: { '@type': 'Organization', name: 'Become Bilingva' },
   }
 
   return (

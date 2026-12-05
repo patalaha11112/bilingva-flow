@@ -88,7 +88,7 @@ export const SITE_PAGES: Record<PageKey, SiteSection[]> = {
 
   home: [
     seo(
-      'Bilingva Flow: learn a language with sentences written for you',
+      'Become Bilingva: learn a language with sentences written for you',
       'Understand real sentences, translate them there and back, write a short essay and get honest AI feedback. 15 minutes a day. Spanish, English, German, Portuguese.'
     ),
     {
@@ -178,7 +178,7 @@ export const SITE_PAGES: Record<PageKey, SiteSection[]> = {
   ],
 
   pricing: [
-    seo('Pricing: Bilingva Flow', 'Start free. Standard for 5 euros a month, Pro for 10 euros a month. Discounts of up to 70% for refugees.'),
+    seo('Pricing: Become Bilingva', 'Start free. Standard for 5 euros a month, Pro for 10 euros a month. Discounts of up to 70% for refugees.'),
     {
       id: 'hero',
       fields: [
@@ -272,7 +272,7 @@ export const SITE_PAGES: Record<PageKey, SiteSection[]> = {
       id: 'next',
       fields: [
         f('next.title', 'title', 'Practise at your level'),
-        f('next.text', 'text', 'Bilingva Flow writes sentences for exactly this level and checks your writing every day.', { long: true }),
+        f('next.text', 'text', 'Become Bilingva writes sentences for exactly this level and checks your writing every day.', { long: true }),
         f('next.button', 'button', 'Start learning free'),
       ],
     },
@@ -293,9 +293,9 @@ export const SITE_PAGES: Record<PageKey, SiteSection[]> = {
         f('certPage.in', 'label', 'in'),
         f('certPage.issued', 'label', 'Issued'),
         f('certPage.id', 'label', 'Certificate ID'),
-        f('certPage.disclaimer', 'note', 'An estimate by the Bilingva Flow adaptive test, not an official CEFR exam.', { long: true }),
+        f('certPage.disclaimer', 'note', 'An estimate by the Become Bilingva adaptive test, not an official CEFR exam.', { long: true }),
         f('certPage.share', 'title', 'Share your result'),
-        f('certPage.shareText', 'text', 'I just tested my {language} with Bilingva Flow: level {level}! What is yours?', { long: true }),
+        f('certPage.shareText', 'text', 'I just tested my {language} with Become Bilingva: level {level}! What is yours?', { long: true }),
         f('certPage.download', 'button', 'Download image'),
         f('certPage.copy', 'button', 'Copy link'),
         f('certPage.copied', 'note', 'Link copied'),
@@ -306,27 +306,27 @@ export const SITE_PAGES: Record<PageKey, SiteSection[]> = {
   ],
 
   about: [
-    seo('About Bilingva Flow', 'Why Bilingva Flow exists, who builds it and how the app helps you learn a language a little every day.'),
+    seo('About Become Bilingva', 'Why Become Bilingva exists, who builds it and how the app helps you learn a language a little every day.'),
     {
       id: 'hero',
       fields: [
         f('hero.eyebrow', 'eyebrow', 'About us'),
         f('hero.title', 'title', 'A language app made by a learner, for learners'),
-        f('hero.subtitle', 'subtitle', 'Bilingva Flow turns a classic tutor’s exercise into fifteen calm, focused minutes a day.', { long: true }),
+        f('hero.subtitle', 'subtitle', 'Become Bilingva turns a classic tutor’s exercise into fifteen calm, focused minutes a day.', { long: true }),
       ],
     },
     {
       id: 'story',
       fields: [
         f('story.title', 'title', 'How it started'),
-        f('story.text', 'text', 'Bilingva Flow started as a personal tool. Language apps were fun, but after months of streaks it was still hard to put together a real sentence.\n\nThe old tutor’s exercise worked much better: translate a text into your own language, then rebuild the original a day later. So we turned it into a daily routine and added AI that writes sentences for your level and explains every difference in plain words.', { long: true }),
+        f('story.text', 'text', 'Become Bilingva started as a personal tool. Language apps were fun, but after months of streaks it was still hard to put together a real sentence.\n\nThe old tutor’s exercise worked much better: translate a text into your own language, then rebuild the original a day later. So we turned it into a daily routine and added AI that writes sentences for your level and explains every difference in plain words.', { long: true }),
       ],
     },
     {
       id: 'developer',
       fields: [
         f('developer.title', 'title', 'Who builds it'),
-        f('developer.text', 'text', 'Bilingva Flow is built and run by an independent developer, not a big company. Every message in the support chat is read by the person who works on the app, and many features started as a learner’s suggestion.', { long: true }),
+        f('developer.text', 'text', 'Become Bilingva is built and run by an independent developer, not a big company. Every message in the support chat is read by the person who works on the app, and many features started as a learner’s suggestion.', { long: true }),
       ],
     },
     {
@@ -350,7 +350,7 @@ export const SITE_PAGES: Record<PageKey, SiteSection[]> = {
   ],
 
   contact: [
-    seo('Contact Bilingva Flow', 'Questions, ideas or partnerships: how to reach the Bilingva Flow team.'),
+    seo('Contact Become Bilingva', 'Questions, ideas or partnerships: how to reach the Become Bilingva team.'),
     {
       id: 'hero',
       fields: [
@@ -377,7 +377,7 @@ export const SITE_PAGES: Record<PageKey, SiteSection[]> = {
   ],
 
   blog: [
-    seo('Blog: Bilingva Flow', 'Methods, tips and stories about learning a language a little every day.'),
+    seo('Blog: Become Bilingva', 'Methods, tips and stories about learning a language a little every day.'),
     {
       id: 'hero',
       fields: [

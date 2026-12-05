@@ -411,7 +411,7 @@ export const de: Messages = {
       back: 'Alle Aktionen',
       templates: 'Mit einer Vorlage beginnen',
       tpl: {
-        invite: { name: 'Freund einladen', heading: 'Zusammen lernt es sich leichter', body: 'Lade einen Freund zu Bilingva Flow ein – übt zusammen und spornt euch an.', cta: 'Freund einladen' },
+        invite: { name: 'Freund einladen', heading: 'Zusammen lernt es sich leichter', body: 'Lade einen Freund zu Become Bilingva ein – übt zusammen und spornt euch an.', cta: 'Freund einladen' },
         subscribe: { name: 'Abo', heading: 'Mehr Übung mit dem Abo', body: 'Unbegrenzte Aufsätze, zusätzliche Sätze und ausführliche Wochenbilanzen.', cta: 'Mehr erfahren' },
         comeback: { name: 'Zurück zum Üben', heading: 'Wir haben dich vermisst!', body: 'Dein Satz-Set wartet. Fünf Minuten heute halten die Fähigkeit wach.', cta: 'Weiter' },
       },
@@ -605,7 +605,7 @@ export const de: Messages = {
 
   campaign: {
     later: 'Nicht jetzt',
-    inviteTitle: 'Ich lerne eine Sprache mit Bilingva Flow',
+    inviteTitle: 'Ich lerne eine Sprache mit Become Bilingva',
     inviteText: 'Probier es mit mir: kurzes Üben jeden Tag, und die KI wählt Sätze für dich.',
     linkCopied: 'Link kopiert – schick ihn einem Freund',
   },
@@ -629,7 +629,7 @@ export const de: Messages = {
     placeholder: 'Deine Nachricht…',
     send: 'Senden',
     you: 'Du',
-    team: 'Bilingva-Team',
+    team: 'Team von Become Bilingva',
     limit: 'Heute sind es schon viele Nachrichten. Wir lesen sie und antworten',
     error: 'Senden fehlgeschlagen. Bitte versuch es noch einmal',
     attach: 'Screenshot anhängen',
@@ -647,7 +647,7 @@ export const de: Messages = {
   },
 
   welcome: {
-    title: 'Willkommen bei Bilingva Flow',
+    title: 'Willkommen bei Become Bilingva',
     interfaceTitle: 'Was ist deine Sprache?',
     interfaceHint: 'Die App und die Übersetzungen sind in dieser Sprache',
     learnTitle: 'Welche Sprache lernst du?',

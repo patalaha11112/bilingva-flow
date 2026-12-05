@@ -1,5 +1,5 @@
 // ============================================
-// DATABASE TYPES — Bilingva Flow AI
+// DATABASE TYPES — Become Bilingva
 // Generated from Supabase schema v2
 // ============================================
 

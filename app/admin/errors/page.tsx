@@ -57,7 +57,7 @@ export default function ErrorsPage() {
     setCopyingAll(true)
     const shown = groups.slice(0, 40)
     const latest = await Promise.all(shown.map((g) => latestOccurrence(g.fingerprint)))
-    const header = `Bilingva Flow errors — filter: ${status === 'open' ? 'open only' : 'all'}, last ${days} day(s); ${groups.length} kinds` +
+    const header = `Become Bilingva errors — filter: ${status === 'open' ? 'open only' : 'all'}, last ${days} day(s); ${groups.length} kinds` +
       (groups.length > shown.length ? ` (first ${shown.length} copied)` : '')
     const text = [header, ...shown.map((g, i) => `#${i + 1}\n${groupReport(g, latest[i], ui.kinds[g.kind] ?? g.kind)}`)].join('\n\n---\n\n')
     await navigator.clipboard?.writeText(text).catch(() => {})

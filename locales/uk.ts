@@ -411,7 +411,7 @@ export const uk: Messages = {
       back: 'Усі акції',
       templates: 'Почати з шаблону',
       tpl: {
-        invite: { name: 'Запроси друга', heading: 'Удвох вчитися веселіше', body: 'Запроси друга в Bilingva Flow — займатиметеся разом і підбадьорюватимете одне одного.', cta: 'Запросити друга' },
+        invite: { name: 'Запроси друга', heading: 'Удвох вчитися веселіше', body: 'Запроси друга в Become Bilingva — займатиметеся разом і підбадьорюватимете одне одного.', cta: 'Запросити друга' },
         subscribe: { name: 'Підписка', heading: 'Більше практики з підпискою', body: 'Необмежені есе, додаткові речення й докладні підсумки тижня.', cta: 'Дізнатися більше' },
         comeback: { name: 'Повернися до занять', heading: 'Ми сумували!', body: 'Твій набір речень чекає. П’ять хвилин сьогодні — і навичка не зникне.', cta: 'Продовжити' },
       },
@@ -605,7 +605,7 @@ export const uk: Messages = {
 
   campaign: {
     later: 'Не зараз',
-    inviteTitle: 'Вивчаю мову в Bilingva Flow',
+    inviteTitle: 'Вивчаю мову в Become Bilingva',
     inviteText: 'Спробуй зі мною: короткі тренування щодня, ШІ добирає фрази під тебе.',
     linkCopied: 'Посилання скопійовано — надішли його другові',
   },
@@ -629,7 +629,7 @@ export const uk: Messages = {
     placeholder: 'Твоє повідомлення…',
     send: 'Надіслати',
     you: 'Ти',
-    team: 'Команда Bilingva',
+    team: 'Команда Become Bilingva',
     limit: 'Сьогодні вже багато повідомлень. Ми прочитаємо їх і відповімо',
     error: 'Не вдалося надіслати. Спробуй ще раз',
     attach: 'Прикріпити скриншот',
@@ -647,7 +647,7 @@ export const uk: Messages = {
   },
 
   welcome: {
-    title: 'Ласкаво просимо до Bilingva Flow',
+    title: 'Ласкаво просимо до Become Bilingva',
     interfaceTitle: 'Яка твоя мова?',
     interfaceHint: 'Нею буде застосунок і переклади',
     learnTitle: 'Яку мову вивчатимеш?',

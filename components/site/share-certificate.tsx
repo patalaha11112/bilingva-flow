@@ -30,7 +30,7 @@ export function ShareCertificate({ c, pageUrl, downloadUrl, shareText, linkedIn 
   const addToProfile = 'https://www.linkedin.com/profile/add?' + new URLSearchParams({
     startTask: 'CERTIFICATION_NAME',
     name: linkedIn.name,
-    organizationName: 'Bilingva Flow',
+    organizationName: 'Become Bilingva',
     issueYear: String(linkedIn.issueYear),
     issueMonth: String(linkedIn.issueMonth),
     certUrl: pageUrl,

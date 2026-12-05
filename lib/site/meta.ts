@@ -27,7 +27,7 @@ export function siteMetadata({ lang, path = [], title, description, type = 'webs
       url,
       title,
       description,
-      siteName: 'Bilingva Flow',
+      siteName: 'Become Bilingva',
       locale: lang,
       ...(type === 'article' && publishedAt ? { publishedTime: publishedAt } : {}),
     },
