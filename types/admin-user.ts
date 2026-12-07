@@ -29,6 +29,12 @@ export interface AdminUserDetail {
   interfaceLanguage: string | null
   aboutMe: string | null
   goal: string | null
+  /** From settings: 'male' | 'female', null when not said */
+  gender: 'male' | 'female' | null
+  birthYear: number | null
+  birthMonth: number | null
+  /** Full years, from birthYear/birthMonth */
+  age: number | null
   source: SignupSource | null
   languages: { language: string; level: string; active: boolean }[]
   totals: { activeDays: number; fullDays: number; sentencesOpened: number; sentencesUnderstood: number; backT: number; backTAvg: number | null; essays: number; essayAvg: number | null }

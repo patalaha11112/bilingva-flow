@@ -373,6 +373,7 @@ export const es: Messages = {
     noMatches: 'No se encontró a nadie',
     col: { user: 'Usuario', languages: 'Idiomas', source: 'Origen', registered: 'Registro', lastSeen: 'Visto', lastActive: 'Practicó', days: 'Días', full: 'Completos', backT: 'Ida y vuelta', essays: 'Redacciones', avg: 'Nota media' },
     detail: {
+      age: "Edad",
       back: 'Todos los usuarios',
       notFound: 'Usuario no encontrado',
       profile: 'Perfil',

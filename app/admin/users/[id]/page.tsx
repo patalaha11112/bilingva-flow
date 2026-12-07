@@ -49,9 +49,13 @@ function Card({ title, hint, children }: { title: string; hint?: string; childre
 }
 
 function Detail({ user: u, onNote }: { user: AdminUserDetail; onNote: (n: AdminNote) => void }) {
-  const { t } = useT()
+  const { t, locale } = useT()
   const date = useAdminDate()
   const ui = t.admin.detail
+  const persona = t.settings.persona
+  const born = u.birthYear
+    ? (u.birthMonth ? new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date(u.birthYear, u.birthMonth - 1, 1)) : String(u.birthYear))
+    : null
   const a = t.admin
   const src = u.source
   const sourceText = !src ? a.sourceUnknown
@@ -63,6 +67,8 @@ function Detail({ user: u, onNote }: { user: AdminUserDetail; onNote: (n: AdminN
     [a.user.lastSignIn, date(u.lastSignInAt, true)],
     [ui.source, <span key="s" className="break-all">{sourceText}{src?.landing ? <span className="text-muted-foreground"> · {src.landing}</span> : null}</span>],
     [ui.interface, u.interfaceLanguage ? getInterfaceLanguage(u.interfaceLanguage as InterfaceLang).nativeName : '—'],
+    [persona.gender, u.gender === 'female' ? persona.female : u.gender === 'male' ? persona.male : '—'],
+    [ui.age, u.age !== null ? <span key="a">{u.age}<span className="text-muted-foreground"> · {born}</span></span> : '—'],
   ]
   const tot = u.totals
   const totals: [string | number, string][] = [

@@ -384,6 +384,7 @@ export const ru = {
     noMatches: 'Никого не нашли',
     col: { user: 'Пользователь', languages: 'Языки', source: 'Источник', registered: 'Регистрация', lastSeen: 'Был', lastActive: 'Занимался', days: 'Дней', full: 'Полных', backT: 'Туда-обр.', essays: 'Эссе', avg: 'Ср. оценка' },
     detail: {
+      age: "Возраст",
       back: 'Все пользователи',
       notFound: 'Пользователь не найден',
       profile: 'Профиль',

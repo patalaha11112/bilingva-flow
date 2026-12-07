@@ -373,6 +373,7 @@ export const uk: Messages = {
     noMatches: 'Нікого не знайшли',
     col: { user: 'Користувач', languages: 'Мови', source: 'Джерело', registered: 'Реєстрація', lastSeen: 'Був', lastActive: 'Займався', days: 'Днів', full: 'Повних', backT: 'Туди-наз.', essays: 'Есе', avg: 'Сер. оцінка' },
     detail: {
+      age: "Вік",
       back: 'Усі користувачі',
       notFound: 'Користувача не знайдено',
       profile: 'Профіль',

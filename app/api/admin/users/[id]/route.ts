@@ -6,6 +6,7 @@ import { parseBody } from '@/lib/server/validation'
 import { DAILY_GOALS } from '@/lib/daily-goals'
 import type { SignupSource } from '@/lib/signup-source'
 import type { AdminNote, AdminUserDetail, TimelineEvent } from '@/types/admin-user'
+import { personaOf } from '@/lib/server/persona'
 
 type Ctx = { params: Promise<{ id: string }> }
 const Id = z.string().uuid()
@@ -37,7 +38,7 @@ export async function GET(_request: NextRequest, { params }: Ctx) {
       db.from('admin_notes').select('id, body, author_id, created_at').eq('user_id', id).order('created_at', { ascending: false }),
     ])
 
-    const p = (profile.data ?? {}) as { interface_language?: string; about_me?: string | null; learning_goal?: string | null; last_seen_at?: string | null; signup_source?: SignupSource | null }
+    const p = (profile.data ?? {}) as { interface_language?: string; about_me?: string | null; learning_goal?: string | null; gender?: string | null; birth_year?: number | null; birth_month?: number | null; last_seen_at?: string | null; signup_source?: SignupSource | null }
     const avg = (xs: (number | null)[]) => {
       const v = xs.filter((x): x is number => typeof x === 'number')
       return v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 : null
@@ -89,6 +90,9 @@ export async function GET(_request: NextRequest, { params }: Ctx) {
       interfaceLanguage: p.interface_language ?? null,
       aboutMe: p.about_me?.trim() || null,
       goal: p.learning_goal?.trim() || null,
+      ...personaOf(p),
+      birthYear: p.birth_year ?? null,
+      birthMonth: p.birth_month ?? null,
       source: p.signup_source ?? null,
       languages: (langs.data ?? []).map((l) => ({ language: l.learning_language, level: l.level, active: !!l.is_active })),
       totals: {
