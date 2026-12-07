@@ -1,9 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Check, ChevronDown, CircleHelp, Loader2, Moon, Plus, Volume2 } from 'lucide-react'
+import { Check, ChevronDown, CircleHelp, Loader2, Moon, Pencil, Plus, Volume2 } from 'lucide-react'
 import { useUser } from '@/hooks/use-user'
 import { useT } from '@/hooks/use-t'
 import { cn } from '@/lib/utils'
@@ -14,7 +14,7 @@ import { speak } from '@/lib/speech'
 import { GlossSentence, TapGlossSentence } from '@/components/gloss-sentence'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { BackTDone, BackTDue, BackTState, BackTToday } from '@/types/back-translation'
+import type { BackTDone, BackTDue, BackTState, BackTToday, ForwardIssue } from '@/types/back-translation'
 import { AiStepText } from '@/components/ai-progress'
 import { NextTask } from '@/components/next-task'
 import { PageHeader } from '@/components/page-header'
@@ -226,17 +226,54 @@ function TodayCard({
 }) {
   const { t } = useT()
   const { learningLang, interfaceLang } = useUser()
-  const [text, setText] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState('')
+  const [editing, setEditing] = useState(false)
   const learningLocale = getLearningLanguage(learningLang).ttsLocale
 
-  const save = async () => {
-    if (!text.trim()) return
-    setSaving(true)
-    setError('')
-    try {
-      const res = await fetch('/api/back-translation/forward', {
+  const sentence = (
+    <div className="flex items-start gap-2">
+      <div className="min-w-0 flex-1">
+        <TapGlossSentence
+          chunks={item.sentence.chunks}
+          lang={learningLocale}
+          glossLang={glossLocale}
+          onSpeak={(part) => speak(part, learningLang)}
+          listenLabel={t.common.listen}
+        />
+      </div>
+      <ListenButton label={t.common.listen} onClick={() => speak(item.sentence.sentence_text, learningLang)} />
+    </div>
+  )
+
+  // Saved: a compact line until tomorrow; it can still be changed today
+  if (item.forward_text && item.id && !editing) {
+    return (
+      <div className="flex items-start gap-3 rounded-2xl border border-border bg-card px-4 py-3.5">
+        <Moon className="mt-0.5 h-5 w-5 flex-shrink-0 text-muted-foreground" />
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <p className="text-[15px] font-semibold leading-snug">{item.sentence.sentence_text}</p>
+          <p className="text-sm text-foreground/80">{item.forward_text}</p>
+          <p className="text-xs text-muted-foreground">{t.backT.savedTomorrow}</p>
+        </div>
+        <button
+          onClick={() => setEditing(true)}
+          aria-label={t.backT.edit}
+          title={t.backT.edit}
+          className="-mr-1.5 -mt-1 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        >
+          <Pencil className="h-[18px] w-[18px]" />
+        </button>
+      </div>
+    )
+  }
+
+  const id = item.id
+  const submit = (text: string, force: boolean) => id
+    ? fetch(`/api/back-translation/forward/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, tz: getTimeZone(), force }),
+      })
+    : fetch('/api/back-translation/forward', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -245,10 +282,56 @@ function TodayCard({
           language: learningLang,
           interface_language: interfaceLang,
           tz: getTimeZone(),
+          force,
         }),
       })
+
+  return (
+    <div className="space-y-3 rounded-2xl border border-border bg-card p-4">
+      {sentence}
+      <p className="text-[13px] text-muted-foreground">{t.backT.tapHint}</p>
+      <ForwardForm
+        initial={item.forward_text ?? ''}
+        submit={submit}
+        onSaved={(saved) => { setEditing(false); onSaved(saved) }}
+        onCancel={id ? () => setEditing(false) : undefined}
+      />
+    </div>
+  )
+}
+
+/** The translation into the learner's own language, with the meaning check before it is saved */
+function ForwardForm({
+  initial,
+  submit,
+  onSaved,
+  onCancel,
+}: {
+  initial: string
+  submit: (text: string, force: boolean) => Promise<Response>
+  onSaved: (saved: { id: string; forward_text: string }) => void
+  onCancel?: () => void
+}) {
+  const { t } = useT()
+  const [text, setText] = useState(initial)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [issue, setIssue] = useState<ForwardIssue | null>(null)
+  const input = useRef<HTMLTextAreaElement>(null)
+
+  const save = async (force = false) => {
+    if (!text.trim()) return
+    setSaving(true)
+    setError('')
+    try {
+      const res = await submit(text, force)
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(errorText(t.backT.errors, data.code))
+      if (data.check) {
+        setIssue(data.check as ForwardIssue)
+        return
+      }
+      setIssue(null)
       onSaved({ id: data.id, forward_text: data.forward_text })
     } catch (err) {
       setError(err instanceof Error ? err.message : t.backT.errors.generic)
@@ -257,39 +340,12 @@ function TodayCard({
     }
   }
 
-  // Saved: a compact line until tomorrow
-  if (item.forward_text) {
-    return (
-      <div className="flex items-start gap-3 rounded-2xl border border-border bg-card px-4 py-3.5">
-        <Moon className="mt-0.5 h-5 w-5 flex-shrink-0 text-muted-foreground" />
-        <div className="min-w-0 space-y-0.5">
-          <p className="text-[15px] font-semibold leading-snug">{item.sentence.sentence_text}</p>
-          <p className="text-sm text-foreground/80">{item.forward_text}</p>
-          <p className="text-xs text-muted-foreground">{t.backT.savedTomorrow}</p>
-        </div>
-      </div>
-    )
-  }
-
   return (
-    <div className="space-y-3 rounded-2xl border border-border bg-card p-4">
-      <div className="flex items-start gap-2">
-        <div className="min-w-0 flex-1">
-          <TapGlossSentence
-            chunks={item.sentence.chunks}
-            lang={learningLocale}
-            glossLang={glossLocale}
-            onSpeak={(part) => speak(part, learningLang)}
-            listenLabel={t.common.listen}
-          />
-        </div>
-        <ListenButton label={t.common.listen} onClick={() => speak(item.sentence.sentence_text, learningLang)} />
-      </div>
-      <p className="text-[13px] text-muted-foreground">{t.backT.tapHint}</p>
-
+    <>
       <textarea
+        ref={input}
         value={text}
-        onChange={e => setText(e.target.value)}
+        onChange={e => { setText(e.target.value); setIssue(null) }}
         placeholder={t.backT.forwardPlaceholder}
         aria-label={t.backT.yourTranslation}
         rows={2}
@@ -297,11 +353,36 @@ function TodayCard({
         className="w-full resize-none rounded-xl border border-border bg-background px-3.5 py-3 text-base leading-relaxed placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30"
       />
       {error && <p className="text-sm text-destructive">{error}</p>}
-      <Button onClick={save} disabled={!text.trim() || saving} className="h-12 w-full text-base font-semibold">
-        {saving && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
-        {t.backT.save}
-      </Button>
-    </div>
+      {issue ? (
+        <div className="space-y-3 rounded-xl bg-amber-500/12 p-3.5">
+          <div className="space-y-1">
+            <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">
+              {issue.fragment ? t.backT.meaningCheck.titleAt(issue.fragment) : t.backT.meaningCheck.title}
+            </p>
+            <p className="text-sm leading-relaxed text-foreground/85">{issue.note}</p>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <Button className="h-11 font-semibold" onClick={() => { setIssue(null); input.current?.focus() }}>
+              {t.backT.meaningCheck.fix}
+            </Button>
+            <Button variant="outline" className="h-11" disabled={saving} onClick={() => save(true)}>
+              {saving && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+              {t.backT.meaningCheck.keep}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className={cn('grid gap-2', onCancel && 'grid-cols-[1fr_2fr]')}>
+          {onCancel && (
+            <Button variant="outline" className="h-12 text-base" disabled={saving} onClick={onCancel}>{t.common.cancel}</Button>
+          )}
+          <Button onClick={() => save()} disabled={!text.trim() || saving} className="h-12 w-full text-base font-semibold">
+            {saving && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+            {saving ? t.backT.meaningCheck.checking : onCancel ? t.backT.saveEdit : t.backT.save}
+          </Button>
+        </div>
+      )}
+    </>
   )
 }
 

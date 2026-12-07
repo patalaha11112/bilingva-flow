@@ -283,9 +283,13 @@ export const en: Messages = {
     compareHint: "First compare it yourself: find where your version differs from the original. Then open the review.",
     showDiff: "Show the differences and the review",
     rewrite: { start: "Lock it in: write it correctly from memory", title: "Write it from memory", hint: "The original is hidden. Recall how it goes and write it without mistakes:", placeholder: "The correct version…", check: "Check", right: "Correct! Now the right version is in your memory.", wrong: "Highlighted: what still differs from the original.", again: "Try again", peek: "Peek at the original", back: "Done" },
+    edit: "Edit translation",
+    saveEdit: "Save changes",
+    meaningCheck: { title: "The meaning seems to have drifted a little", titleAt: (fragment: string) => `Check “${fragment}”`, fix: "Fix it", keep: "Save as it is", checking: "Checking the meaning…" },
     errors: {
       limit_reached: "You've reached today's limit of new sentences",
       too_early: 'Translating back opens tomorrow',
+      locked: "The translation can no longer be changed: translating back is open",
       already_done: 'This sentence is already checked',
       ai_failed: "Couldn't check it. Please try again",
       generic: 'Something went wrong. Please try again',

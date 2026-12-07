@@ -23,6 +23,14 @@ export interface BackTFeedback {
   tips: string[]
 }
 
+/** Step 1: the learner's translation seems to have lost the meaning here (not saved yet) */
+export interface ForwardIssue {
+  /** Words of the original sentence to look at again */
+  fragment: string
+  /** What to look at, without the answer, in the interface language */
+  note: string
+}
+
 /** Step 2 is open: the user sees only their own translation, never the original */
 export interface BackTDue {
   id: string

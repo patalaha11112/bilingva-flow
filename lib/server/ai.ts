@@ -30,6 +30,9 @@ export const AI_MODELS = {
   // Level test: the sentence bank is built once per language pair, then each test is graded
   placementItems: process.env.GEMINI_MODEL_PLACEMENT_ITEMS || 'gemini-4-hydrogen',
   placement: process.env.GEMINI_MODEL_PLACEMENT || 'gemini-4-hydrogen',
+  // Step 1 of the bidirectional translation: a simple yes/no on the meaning, so it
+  // does not spend the main model's daily requests
+  forwardCheck: process.env.GEMINI_MODEL_FORWARD_CHECK || 'gemini-2.5-flash',
 } as const
 
 const TIMEOUT_MS = 60_000

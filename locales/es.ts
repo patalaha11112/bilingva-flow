@@ -283,9 +283,13 @@ export const es: Messages = {
     compareHint: "Primero compara tú: busca dónde tu versión es distinta del original. Luego abre el análisis.",
     showDiff: "Mostrar diferencias y análisis",
     rewrite: { start: "Afianzar: escribirlo bien de memoria", title: "Escríbelo de memoria", hint: "El original está oculto. Recuerda cómo es y escríbelo sin errores:", placeholder: "La versión correcta…", check: "Comprobar", right: "¡Correcto! Ahora tienes la versión correcta en la memoria.", wrong: "Resaltado: lo que aún es distinto del original.", again: "Intentar de nuevo", peek: "Ver el original", back: "Listo" },
+    edit: "Editar traducción",
+    saveEdit: "Guardar cambios",
+    meaningCheck: { title: "Parece que el sentido ha cambiado un poco", titleAt: (fragment: string) => `Revisa «${fragment}»`, fix: "Corregir", keep: "Guardar así", checking: "Comprobando el sentido…" },
     errors: {
       limit_reached: 'Has alcanzado el límite de oraciones nuevas de hoy',
       too_early: 'La traducción de vuelta se abre mañana',
+      locked: "Ya no se puede cambiar: la traducción de vuelta está abierta",
       already_done: 'Esta oración ya está comprobada',
       ai_failed: 'No se pudo comprobar. Inténtalo de nuevo',
       generic: 'Algo salió mal. Inténtalo de nuevo',

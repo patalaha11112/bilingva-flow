@@ -65,6 +65,15 @@ export const BackTForwardBody = z.object({
   language: learningLang,
   interface_language: interfaceLang,
   tz: timeZone,
+  /** "Save as it is" after the meaning check flagged it */
+  force: z.boolean().optional(),
+})
+
+/** Changing a saved step-1 translation (until step 2 opens) */
+export const BackTForwardEditBody = z.object({
+  text: z.string().trim().min(1).max(1000),
+  tz: timeZone,
+  force: z.boolean().optional(),
 })
 
 export const BackTBackBody = z.object({

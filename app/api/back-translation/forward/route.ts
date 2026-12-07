@@ -6,6 +6,7 @@ import { localDate } from '@/lib/server/activity'
 import { isAppAdmin } from '@/lib/server/access'
 import { updateBackTRing } from '@/lib/server/back-translation'
 import { BACK_T_MAX_PER_DAY } from '@/lib/daily-goals'
+import { checkForwardMeaning } from '@/lib/server/forward-check'
 
 /** Step 1: save the user's translation of a sentence into their interface language */
 export async function POST(request: NextRequest) {
@@ -16,7 +17,7 @@ export async function POST(request: NextRequest) {
 
     const parsed = await parseBody(request, BackTForwardBody)
     if (parsed.error) return parsed.error
-    const { sentence_id, text, language, interface_language, tz } = parsed.data
+    const { sentence_id, text, language, interface_language, tz, force } = parsed.data
     const today = localDate(tz)
 
     // Only sentences the user has met, written for this interface language
@@ -39,6 +40,12 @@ export async function POST(request: NextRequest) {
       if ((count ?? 0) >= BACK_T_MAX_PER_DAY) {
         return NextResponse.json({ error: 'Daily limit reached', code: 'limit_reached' }, { status: 429 })
       }
+    }
+
+    // The meaning first: a wrong translation here would spoil tomorrow's step 2
+    if (!force) {
+      const issue = await checkForwardMeaning(supabase, { userId: user.id, sentenceId: sentence_id, language, interfaceLanguage: interface_language, text })
+      if (issue) return NextResponse.json({ check: issue })
     }
 
     // Users can only read back_translations; the server writes them
