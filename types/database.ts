@@ -36,6 +36,8 @@ export interface UserProfile {
   birth_year?: number | null
   /** 1–12; optional even with a year */
   birth_month?: number | null
+  /** When gender/birth were asked (level test or the one-time home window); migration 20261207170000 */
+  persona_asked_at?: string | null
   created_at: string
   updated_at: string
 }

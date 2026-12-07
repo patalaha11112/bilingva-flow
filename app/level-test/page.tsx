@@ -11,6 +11,7 @@ import { LevelTestRunner, testApiError, type GradeBody } from '@/components/leve
 import type { LearningLang, Level } from '@/types/database'
 import type { PlacementResult, PlacementTest } from '@/types/placement'
 import type { TranslationVerdict } from '@/core/placement-ladder'
+import { personaFrom } from '@/components/persona-fields'
 
 export default function LevelTestPage() {
   return (
@@ -93,6 +94,11 @@ function LevelTest() {
       // The test may have filled in "about me"
       onGraded={() => refetch({ silent: true })}
       goal={{ initial: profile?.learning_goal ?? '', save: (text) => { updateProfile({ learning_goal: text || null }) } }}
+      // Before migration 20261207150000 there is nowhere to save it
+      persona={profile && 'gender' in profile ? {
+        initial: personaFrom(profile),
+        save: (value) => { updateProfile({ ...value, ...('persona_asked_at' in profile ? { persona_asked_at: new Date().toISOString() } : {}) }) },
+      } : undefined}
       actions={(result) => {
         const sameLevel = !fromWelcome && result.level === currentLevel && activeLanguage?.learning_language === language
         return (

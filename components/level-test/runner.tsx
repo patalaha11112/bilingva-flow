@@ -13,6 +13,7 @@ import type { Messages } from '@/locales'
 import type { LearningLang } from '@/types/database'
 import type { PlacementResult, PlacementTest } from '@/types/placement'
 import { GoalIdeas } from '@/components/learning-goal'
+import { PersonaFields, personaFrom, type Persona } from '@/components/persona-fields'
 
 // ============================================
 // The level test itself: understand → translate → write → result. Shared by
@@ -64,6 +65,8 @@ type RunnerProps = {
   showAboutMe?: boolean
   /** "My goal" asked next to the essay (the app only): its saved text and how to save it */
   goal?: { initial: string; save: (text: string) => void }
+  /** Gender and birth year/month asked next to the essay (the app only) */
+  persona?: { initial: Persona; save: (value: Persona) => void }
   /** What to offer under the result */
   actions: (result: PlacementResult) => React.ReactNode
   layout?: Layout
@@ -77,7 +80,7 @@ export function LevelTestRunner({ layout = 'app', ...props }: RunnerProps) {
   )
 }
 
-function Runner({ t, language, load, initialTest, check, grade, onExit, onGraded, showAboutMe = true, goal, actions }: Omit<RunnerProps, 'layout'>) {
+function Runner({ t, language, load, initialTest, check, grade, onExit, onGraded, showAboutMe = true, goal, persona, actions }: Omit<RunnerProps, 'layout'>) {
   const ui = t.levelTest
   const [phase, setPhase] = useState<Phase>(initialTest ? 'understand' : 'intro')
   const [errorText, setErrorText] = useState('')
@@ -93,6 +96,7 @@ function Runner({ t, language, load, initialTest, check, grade, onExit, onGraded
   // Step 3
   const [essay, setEssay] = useState('')
   const [goalText, setGoalText] = useState(goal?.initial ?? '')
+  const [personaValue, setPersonaValue] = useState<Persona>(persona?.initial ?? personaFrom(null))
   const [result, setResult] = useState<PlacementResult | null>(null)
 
   const exit = onExit
@@ -178,6 +182,7 @@ function Runner({ t, language, load, initialTest, check, grade, onExit, onGraded
   const submit = async (withEssay: boolean) => {
     if (!test) return
     if (goal && goalText.trim() !== goal.initial.trim()) goal.save(goalText.trim())
+    persona?.save(personaValue)
     setPhase('analyzing')
     try {
       const graded = await grade({
@@ -392,6 +397,15 @@ function Runner({ t, language, load, initialTest, check, grade, onExit, onGraded
           <span>{ui.essayGoal}</span>
           <span className="tabular-nums">{ui.words(words)}</span>
         </div>
+        {persona && (
+          <section className="space-y-3 border-t border-border pt-5">
+            <div className="space-y-1">
+              <p className="text-base font-semibold">{t.settings.persona.askTitle}</p>
+              <p className="text-sm leading-snug text-muted-foreground">{t.settings.persona.askHint}</p>
+            </div>
+            <PersonaFields value={personaValue} onChange={(update) => setPersonaValue((v) => ({ ...v, ...update }))} />
+          </section>
+        )}
         {goal && (
           <section className="space-y-3 border-t border-border pt-5">
             <div className="space-y-1">

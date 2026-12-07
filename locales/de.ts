@@ -162,7 +162,7 @@ export const de: Messages = {
     levelTestHint: 'Etwa 10 Minuten: Verstehen, Übersetzen und ein paar Zeilen über dich',
     aboutMe: 'Über mich',
     aboutMeHint: 'Danach werden die Aufsatzthemen ausgewählt. Der Text entsteht nach dem Einstufungstest; du kannst ihn bearbeiten und ergänzen.',
-    persona: { gender: "Geschlecht", male: "Männlich", female: "Weiblich", notSaid: "Keine Angabe", birth: "Geburtsjahr und -monat", year: "Jahr", month: "Monat", hint: "Damit Sätze und Feedback die richtigen Formen verwenden („estoy cansada“) und die Themen zum Alter passen. Freiwillig." },
+    persona: { gender: "Geschlecht", male: "Männlich", female: "Weiblich", notSaid: "Keine Angabe", birth: "Geburtsjahr und -monat", year: "Jahr", month: "Monat", hint: "Damit Sätze und Feedback die richtigen Formen verwenden („estoy cansada“) und die Themen zum Alter passen. Freiwillig.", askTitle: "Ein bisschen über dich", askHint: "Freiwillig: damit Sätze und Feedback die richtigen Formen verwenden und die Themen zu deinem Alter passen.", save: "Speichern", skip: "Überspringen" },
     aboutMePlaceholder: 'Zum Beispiel: Ich heiße Anna, wohne in Valencia, arbeite als Designerin und liebe die Berge…',
     save: 'Speichern',
     saved: 'Gespeichert',

@@ -162,7 +162,7 @@ export const en: Messages = {
     levelTestHint: 'About 10 minutes: understanding, translation and a few lines about you',
     aboutMe: 'About me',
     aboutMeHint: 'Essay topics are chosen with this text. It is filled in after the level test; you can edit and extend it.',
-    persona: { gender: "Gender", male: "Male", female: "Female", notSaid: "Prefer not to say", birth: "Year and month of birth", year: "Year", month: "Month", hint: "So that sentences and feedback use the right forms (\"estoy cansada\") and topics suit your age. Optional." },
+    persona: { gender: "Gender", male: "Male", female: "Female", notSaid: "Prefer not to say", birth: "Year and month of birth", year: "Year", month: "Month", hint: "So that sentences and feedback use the right forms (\"estoy cansada\") and topics suit your age. Optional.", askTitle: "A little about you", askHint: "Optional: so that sentences and feedback use the right forms and topics suit your age.", save: "Save", skip: "Skip" },
     aboutMePlaceholder: 'For example: my name is Anna, I live in Valencia, I work as a designer, I love the mountains…',
     save: 'Save',
     saved: 'Saved',
