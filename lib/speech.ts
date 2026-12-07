@@ -1,4 +1,5 @@
 import { getLearningLanguage, type LearningLang } from '@/lib/languages'
+import { reportClientError } from '@/lib/report-error'
 
 interface SpeakOptions {
   rate?: number
@@ -9,8 +10,8 @@ interface SpeakOptions {
 // ============================================
 // Browser speech synthesis. Devices carry many voices of very different
 // quality (Apple ships novelty and robotic ones first), so the best voice for
-// the language is chosen by name, and the voice list — which Chrome loads
-// asynchronously — is awaited on the first use.
+// the language is chosen by name; until the voice list has loaded, the
+// language alone picks the system voice.
 // ============================================
 
 /** Robotic or novelty voices (macOS / iOS) — used only if nothing else exists */
@@ -46,45 +47,78 @@ function bestVoice(locale: string): SpeechSynthesisVoice | null {
   return best
 }
 
-/** Resolves once the voice list is available (Chrome fills it asynchronously) */
-function voicesReady(): Promise<void> {
-  if (window.speechSynthesis.getVoices().length > 0) return Promise.resolve()
-  return new Promise((resolve) => {
-    const done = () => { window.speechSynthesis.removeEventListener('voiceschanged', done); resolve() }
-    window.speechSynthesis.addEventListener('voiceschanged', done)
-    setTimeout(done, 500)
-  })
-}
-
 if (typeof window !== 'undefined' && window.speechSynthesis) {
   // Start loading voices early and forget choices if the list changes
   window.speechSynthesis.getVoices()
   window.speechSynthesis.addEventListener?.('voiceschanged', () => chosen.clear())
 }
 
+// Phones are strict about speech:
+// - iPhone speaks only when speak() runs right inside the tap — no waiting
+//   for the voice list first (it is often empty on the first tap; then the
+//   language alone picks the system voice);
+// - Chrome drops an utterance that is garbage-collected before it ends, and
+//   on Android can stay "paused" after the page was in the background;
+// - cancel() immediately followed by speak() swallows the new one on some
+//   phones, so it is called only when something is actually playing.
+let current: SpeechSynthesisUtterance | null = null
+let watchdog: ReturnType<typeof setTimeout> | null = null
+
 /** Speaks text with the best voice for the given learning language, if the browser supports it */
 export function speak(text: string, language: LearningLang, { rate = 0.9, onStart, onEnd }: SpeakOptions = {}) {
-  if (typeof window === 'undefined' || !window.speechSynthesis) return
-  window.speechSynthesis.cancel()
-
+  if (typeof window === 'undefined' || !window.speechSynthesis) {
+    reportClientError('js', 'Speech synthesis is not supported', { ua: navigator.userAgent.slice(0, 160) })
+    return
+  }
+  const synth = window.speechSynthesis
   const locale = getLearningLanguage(language).ttsLocale
-  const say = () => {
+  if (watchdog) clearTimeout(watchdog)
+  if (synth.speaking || synth.pending) synth.cancel()
+  synth.resume()
+
+  const say = (withVoice: boolean) => {
     const utter = new SpeechSynthesisUtterance(text)
+    current = utter
     utter.lang = locale
     utter.rate = rate
-    const voice = bestVoice(locale)
+    const voice = withVoice ? bestVoice(locale) : null
     if (voice) utter.voice = voice
-    utter.onstart = () => onStart?.()
-    utter.onend = () => onEnd?.()
-    utter.onerror = () => onEnd?.()
-    window.speechSynthesis.speak(utter)
+    let started = false
+    utter.onstart = () => { started = true; onStart?.() }
+    utter.onend = () => { if (current === utter) current = null; onEnd?.() }
+    utter.onerror = (e) => {
+      if (current === utter) current = null
+      onEnd?.()
+      if (e.error !== 'interrupted' && e.error !== 'canceled') {
+        reportClientError('js', `Speech failed: ${e.error}`, details(locale, voice))
+      }
+    }
+    synth.speak(utter)
+    // Silence: the chosen voice may be unusable here (a network voice
+    // offline, a voice not installed) — try once more with the language only
+    watchdog = setTimeout(() => {
+      watchdog = null
+      if (started || current !== utter) return
+      synth.cancel()
+      if (voice) say(false)
+      else reportClientError('js', 'Speech did not start', details(locale, null))
+    }, 2500)
   }
+  say(true)
+}
 
-  if (window.speechSynthesis.getVoices().length > 0) say()
-  else voicesReady().then(say)
+function details(locale: string, voice: SpeechSynthesisVoice | null) {
+  return {
+    locale,
+    voice: voice ? `${voice.name} (${voice.lang}${voice.localService ? '' : ', network'})` : null,
+    voices: window.speechSynthesis.getVoices().length,
+    ua: navigator.userAgent.slice(0, 160),
+  }
 }
 
 export function stopSpeaking() {
+  if (watchdog) { clearTimeout(watchdog); watchdog = null }
+  current = null
   if (typeof window !== 'undefined' && window.speechSynthesis) {
     window.speechSynthesis.cancel()
   }
