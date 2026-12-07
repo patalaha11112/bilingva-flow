@@ -30,6 +30,8 @@ export default function BackTPage() {
 
   const key = cacheKey(user?.id, 'back-t', learningLang, interfaceLang)
   const [state, setState] = useState<BackTState | null>(() => cacheGet<BackTState>(key) ?? null)
+  // Checked in this visit: they open with "compare it yourself" first
+  const [fresh, setFresh] = useState<Set<string>>(() => new Set())
   const [count, setCount] = useState<number | null>(null)
   const [loadError, setLoadError] = useState(false)
 
@@ -83,6 +85,7 @@ export default function BackTPage() {
   }
 
   const onBackDone = (result: BackTDone) => {
+    setFresh(f => new Set(f).add(result.id))
     setState(s => s && {
       ...s,
       due: s.due.filter(d => d.id !== result.id),
@@ -132,7 +135,7 @@ export default function BackTPage() {
         {state.done.length > 0 && (
           <section className="space-y-3">
             <SectionTitle count={state.done.length}>{t.backT.doneTitle}</SectionTitle>
-            {state.done.map((item, i) => <ResultCard key={item.id} item={item} openAtStart={i === 0} />)}
+            {state.done.map((item, i) => <ResultCard key={item.id} item={item} openAtStart={i === 0} fresh={fresh.has(item.id)} />)}
           </section>
         )}
 
@@ -363,15 +366,19 @@ function DueCard({ item, onDone }: { item: BackTDue; onDone: (result: BackTDone)
 // Result card
 // ─────────────────────────────────────────────
 
-function ResultCard({ item, openAtStart = false }: { item: BackTDone; openAtStart?: boolean }) {
+function ResultCard({ item, openAtStart = false, fresh = false }: { item: BackTDone; openAtStart?: boolean; fresh?: boolean }) {
   const { t, lang } = useT()
   const { learningLang } = useUser()
   const { feedback } = item
   const hasReview = !!feedback.praise || feedback.corrections.length > 0 || feedback.tips.length > 0
+  // Just checked and not exact: first the learner looks for the differences, then the highlights and the review
+  const [comparing, setComparing] = useState(fresh && feedback.verdict !== 'exact')
   const [open, setOpen] = useState(openAtStart && feedback.corrections.length > 0)
+  // "Write it right from memory": the original and the review are hidden meanwhile
+  const [practising, setPractising] = useState(false)
 
   // Where the attempt and the original differ: words of the attempt, chunks of the original
-  const showDiff = feedback.verdict !== 'exact'
+  const showDiff = feedback.verdict !== 'exact' && !comparing
   const mine = tokenize(item.back_text)
   const chunkTokens = item.sentence.chunks.map(c => tokenize(c.text))
   const match = matchWords(mine, chunkTokens.flat())
@@ -386,6 +393,17 @@ function ResultCard({ item, openAtStart = false }: { item: BackTDone; openAtStar
 
   return (
     <article className="space-y-3 rounded-2xl border border-border bg-card p-4">
+      {practising ? (
+        <RewriteFromMemory
+          original={item.sentence.sentence_text}
+          cue={item.forward_text}
+          onEnd={() => setPractising(false)}
+        />
+      ) : (
+      <>
+      {comparing ? (
+        <p className="rounded-xl bg-primary/[0.07] px-3.5 py-3 text-[15px] leading-relaxed">{t.backT.compareHint}</p>
+      ) : (
       <div className="flex items-center justify-between gap-3">
         <span className={cn('flex items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-semibold', tone)}>
           {feedback.verdict === 'exact' && <Check className="h-3.5 w-3.5" strokeWidth={2.8} />}
@@ -393,6 +411,7 @@ function ResultCard({ item, openAtStart = false }: { item: BackTDone; openAtStar
         </span>
         <span className="text-[15px] font-bold text-primary">{feedback.score}<span className="font-medium text-muted-foreground">/10</span></span>
       </div>
+      )}
 
       <div className="space-y-2.5">
         <div className="space-y-1">
@@ -432,7 +451,11 @@ function ResultCard({ item, openAtStart = false }: { item: BackTDone; openAtStar
         <p className="text-[13px] text-muted-foreground">{t.backT.yourTranslation}: «{item.forward_text}»</p>
       </div>
 
-      {hasReview && (
+      {comparing ? (
+        <Button className="h-12 w-full text-base font-semibold" onClick={() => { setComparing(false); setOpen(true) }}>
+          {t.backT.showDiff}
+        </Button>
+      ) : hasReview && (
         <>
           <button
             onClick={() => setOpen(o => !o)}
@@ -475,7 +498,82 @@ function ResultCard({ item, openAtStart = false }: { item: BackTDone; openAtStar
           )}
         </>
       )}
+
+      {!comparing && feedback.verdict !== 'exact' && (
+        <Button variant="outline" className="h-11 w-full text-[15px] font-semibold" onClick={() => setPractising(true)}>
+          {t.backT.rewrite.start}
+        </Button>
+      )}
+      </>
+      )}
     </article>
+  )
+}
+
+/** After the review: the learner writes the original from memory (cue: their own translation) until it matches */
+function RewriteFromMemory({ original, cue, onEnd }: { original: string; cue: string; onEnd: () => void }) {
+  const { t } = useT()
+  const { learningLang } = useUser()
+  const ui = t.backT.rewrite
+  const [text, setText] = useState('')
+  const [result, setResult] = useState<null | { right: boolean; marks: boolean[] }>(null)
+
+  const check = () => {
+    const mine = tokenize(text)
+    const match = matchWords(mine, tokenize(original))
+    setResult({ right: match.a.every(Boolean) && match.b.every(Boolean), marks: match.a })
+  }
+
+  if (result?.right) {
+    return (
+      <div className="space-y-3">
+        <p className="flex items-center gap-2 text-[15px] font-semibold text-green-700 dark:text-green-400">
+          <Check className="h-5 w-5" strokeWidth={2.8} /> {ui.right}
+        </p>
+        <p className="text-base">{original}</p>
+        <Button variant="outline" className="h-11 w-full text-[15px] font-semibold" onClick={onEnd}>{ui.back}</Button>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-3">
+      <div className="space-y-1">
+        <Label>{ui.title}</Label>
+        <p className="text-[15px] leading-snug text-muted-foreground">{ui.hint}</p>
+        <p className="text-lg font-semibold leading-snug">{cue}</p>
+      </div>
+      {result && !result.right ? (
+        <>
+          <p className="text-base">
+            {tokenize(text).map((w, i) => (
+              <span key={i}>
+                {i > 0 && ' '}
+                <span className={cn(!result.marks[i] && 'rounded bg-red-600/15 px-0.5 -mx-0.5')}>{w.text}</span>
+              </span>
+            ))}
+          </p>
+          <p className="text-sm text-muted-foreground">{ui.wrong}</p>
+          <Button className="h-12 w-full text-base font-semibold" onClick={() => setResult(null)}>{ui.again}</Button>
+        </>
+      ) : (
+        <>
+          <textarea
+            value={text}
+            onChange={e => setText(e.target.value)}
+            placeholder={ui.placeholder}
+            aria-label={ui.placeholder}
+            lang={getLearningLanguage(learningLang).ttsLocale}
+            rows={2}
+            maxLength={1000}
+            autoFocus
+            className="w-full resize-none rounded-xl border border-border bg-background px-3.5 py-3 text-base leading-relaxed placeholder:text-muted-foreground/60 focus:outline-none focus:ring-2 focus:ring-primary/30"
+          />
+          <Button className="h-12 w-full text-base font-semibold" disabled={!text.trim()} onClick={check}>{ui.check}</Button>
+        </>
+      )}
+      <Button variant="ghost" className="h-11 w-full text-[15px]" onClick={onEnd}>{ui.peek}</Button>
+    </div>
   )
 }
 

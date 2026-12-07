@@ -280,6 +280,9 @@ export const es: Messages = {
     diffHint: 'Resaltado donde tu versión difiere del original',
     review: 'Análisis',
     hideReview: 'Ocultar análisis',
+    compareHint: "Primero compara tú: busca dónde tu versión es distinta del original. Luego abre el análisis.",
+    showDiff: "Mostrar diferencias y análisis",
+    rewrite: { start: "Afianzar: escribirlo bien de memoria", title: "Escríbelo de memoria", hint: "El original está oculto. Recuerda cómo es y escríbelo sin errores:", placeholder: "La versión correcta…", check: "Comprobar", right: "¡Correcto! Ahora tienes la versión correcta en la memoria.", wrong: "Resaltado: lo que aún es distinto del original.", again: "Intentar de nuevo", peek: "Ver el original", back: "Listo" },
     errors: {
       limit_reached: 'Has alcanzado el límite de oraciones nuevas de hoy',
       too_early: 'La traducción de vuelta se abre mañana',
