@@ -280,7 +280,7 @@ export const de: Messages = {
     diffHint: 'Markiert, wo deine Version vom Original abweicht',
     review: 'Auswertung',
     hideReview: 'Auswertung ausblenden',
-    rewrite: { start: "Festigen: richtig aus dem Gedächtnis schreiben", title: "Schreib es aus dem Gedächtnis", hint: "Das Original ist versteckt. Erinnere dich, wie es lautet, und schreib es fehlerfrei:", placeholder: "Die richtige Version…", check: "Prüfen", right: "Richtig! Jetzt hast du die richtige Version im Kopf.", wrong: "Markiert: was sich noch vom Original unterscheidet.", again: "Noch einmal", peek: "Original ansehen", back: "Fertig" },
+    rewrite: { start: "Festigen: richtig aus dem Gedächtnis schreiben", title: "Schreib es aus dem Gedächtnis", hint: "Das Original ist versteckt. Erinnere dich, wie es lautet, und schreib es fehlerfrei:", placeholder: "Die richtige Version…", check: "Prüfen", right: "Richtig! Jetzt hast du die richtige Version im Kopf.", wrong: "Markiert: was sich noch vom Original unterscheidet.", again: "Noch einmal", peek: "Original ansehen", back: "Fertig", fixedBadge: "Aus dem Gedächtnis korrigiert", firstTry: "Erster Versuch", fixedLabel: "Richtig" },
     edit: "Übersetzung ändern",
     saveEdit: "Änderungen speichern",
     meaningCheck: { title: "Der Sinn scheint sich etwas verschoben zu haben", titleAt: (fragment: string) => `Prüf „${fragment}“`, fix: "Korrigieren", keep: "So speichern", checking: "Prüfe den Sinn…" },

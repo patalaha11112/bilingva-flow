@@ -452,20 +452,23 @@ function ResultCard({ item, openAtStart = false }: { item: BackTDone; openAtStar
   const [open, setOpen] = useState(openAtStart && feedback.corrections.length > 0)
   // "Write it right from memory": the original and the review are hidden meanwhile
   const [practising, setPractising] = useState(false)
+  // Written right from memory: the card shows the fixed sentence, not the first attempt's mistakes
+  const [fixed, setFixed] = useState(() => fixedIds().includes(item.id))
 
   // Where the attempt and the original differ: words of the attempt, chunks of the original
-  const showDiff = feedback.verdict !== 'exact'
+  const showDiff = feedback.verdict !== 'exact' && !fixed
   const mine = tokenize(item.back_text)
   const chunkTokens = item.sentence.chunks.map(c => tokenize(c.text))
   const match = matchWords(mine, chunkTokens.flat())
   let k = 0
   const chunkDiffers = chunkTokens.map(tokens => tokens.map(() => !match.b[k++]).some(Boolean))
 
-  const tone = {
+  const tones = {
     exact: 'bg-green-600/12 text-green-800 dark:text-green-300',
     close: 'bg-primary/12 text-primary',
     different: 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
-  }[feedback.verdict]
+  }
+  const tone = tones[feedback.verdict]
 
   return (
     <article className="space-y-3 rounded-2xl border border-border bg-card p-4">
@@ -473,19 +476,29 @@ function ResultCard({ item, openAtStart = false }: { item: BackTDone; openAtStar
         <RewriteFromMemory
           original={item.sentence.sentence_text}
           cue={item.forward_text}
-          onEnd={() => setPractising(false)}
+          onEnd={(right) => {
+            setPractising(false)
+            if (right) {
+              rememberFixed(item.id)
+              setFixed(true)
+              setOpen(false)
+            }
+          }}
         />
       ) : (
       <>
       <div className="flex items-center justify-between gap-3">
-        <span className={cn('flex items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-semibold', tone)}>
-          {feedback.verdict === 'exact' && <Check className="h-3.5 w-3.5" strokeWidth={2.8} />}
-          {t.backT.verdict[feedback.verdict]}
+        <span className={cn('flex items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-semibold', fixed ? tones.exact : tone)}>
+          {(feedback.verdict === 'exact' || fixed) && <Check className="h-3.5 w-3.5" strokeWidth={2.8} />}
+          {fixed ? t.backT.rewrite.fixedBadge : t.backT.verdict[feedback.verdict]}
         </span>
         <span className="text-[15px] font-bold text-primary">{feedback.score}<span className="font-medium text-muted-foreground">/10</span></span>
       </div>
 
       <div className="space-y-2.5">
+        {fixed ? (
+          <p className="text-[13px] text-muted-foreground">{t.backT.rewrite.firstTry}: «{item.back_text}»</p>
+        ) : (
         <div className="space-y-1">
           <Label>{t.backT.yourVersion}</Label>
           <p className="text-base">
@@ -499,8 +512,9 @@ function ResultCard({ item, openAtStart = false }: { item: BackTDone; openAtStar
               : item.back_text}
           </p>
         </div>
+        )}
         <div className="space-y-1">
-          <Label>{t.backT.original}</Label>
+          <Label>{fixed ? t.backT.rewrite.fixedLabel : t.backT.original}</Label>
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
               <GlossSentence
@@ -567,7 +581,7 @@ function ResultCard({ item, openAtStart = false }: { item: BackTDone; openAtStar
         </>
       )}
 
-      {feedback.verdict !== 'exact' && (
+      {feedback.verdict !== 'exact' && !fixed && (
         <Button variant="outline" className="h-11 w-full text-[15px] font-semibold" onClick={() => setPractising(true)}>
           {t.backT.rewrite.start}
         </Button>
@@ -578,8 +592,17 @@ function ResultCard({ item, openAtStart = false }: { item: BackTDone; openAtStar
   )
 }
 
+// Sentences written right from memory, kept on this device (newest last)
+const FIXED_KEY = 'backt-fixed'
+function fixedIds(): string[] {
+  try { return JSON.parse(localStorage.getItem(FIXED_KEY) ?? '[]') as string[] } catch { return [] }
+}
+function rememberFixed(id: string) {
+  try { localStorage.setItem(FIXED_KEY, JSON.stringify([...fixedIds().filter(x => x !== id), id].slice(-200))) } catch { /* private mode */ }
+}
+
 /** After the review: the learner writes the original from memory (cue: their own translation) until it matches */
-function RewriteFromMemory({ original, cue, onEnd }: { original: string; cue: string; onEnd: () => void }) {
+function RewriteFromMemory({ original, cue, onEnd }: { original: string; cue: string; onEnd: (right: boolean) => void }) {
   const { t } = useT()
   const { learningLang } = useUser()
   const ui = t.backT.rewrite
@@ -599,7 +622,7 @@ function RewriteFromMemory({ original, cue, onEnd }: { original: string; cue: st
           <Check className="h-5 w-5" strokeWidth={2.8} /> {ui.right}
         </p>
         <p className="text-base">{original}</p>
-        <Button variant="outline" className="h-11 w-full text-[15px] font-semibold" onClick={onEnd}>{ui.back}</Button>
+        <Button variant="outline" className="h-11 w-full text-[15px] font-semibold" onClick={() => onEnd(true)}>{ui.back}</Button>
       </div>
     )
   }
@@ -640,7 +663,7 @@ function RewriteFromMemory({ original, cue, onEnd }: { original: string; cue: st
           <Button className="h-12 w-full text-base font-semibold" disabled={!text.trim()} onClick={check}>{ui.check}</Button>
         </>
       )}
-      <Button variant="ghost" className="h-11 w-full text-[15px]" onClick={onEnd}>{ui.peek}</Button>
+      <Button variant="ghost" className="h-11 w-full text-[15px]" onClick={() => onEnd(false)}>{ui.peek}</Button>
     </div>
   )
 }

@@ -280,7 +280,7 @@ export const es: Messages = {
     diffHint: 'Resaltado donde tu versión difiere del original',
     review: 'Análisis',
     hideReview: 'Ocultar análisis',
-    rewrite: { start: "Afianzar: escribirlo bien de memoria", title: "Escríbelo de memoria", hint: "El original está oculto. Recuerda cómo es y escríbelo sin errores:", placeholder: "La versión correcta…", check: "Comprobar", right: "¡Correcto! Ahora tienes la versión correcta en la memoria.", wrong: "Resaltado: lo que aún es distinto del original.", again: "Intentar de nuevo", peek: "Ver el original", back: "Listo" },
+    rewrite: { start: "Afianzar: escribirlo bien de memoria", title: "Escríbelo de memoria", hint: "El original está oculto. Recuerda cómo es y escríbelo sin errores:", placeholder: "La versión correcta…", check: "Comprobar", right: "¡Correcto! Ahora tienes la versión correcta en la memoria.", wrong: "Resaltado: lo que aún es distinto del original.", again: "Intentar de nuevo", peek: "Ver el original", back: "Listo", fixedBadge: "Corregido de memoria", firstTry: "Primer intento", fixedLabel: "Correcto" },
     edit: "Editar traducción",
     saveEdit: "Guardar cambios",
     meaningCheck: { title: "Parece que el sentido ha cambiado un poco", titleAt: (fragment: string) => `Revisa «${fragment}»`, fix: "Corregir", keep: "Guardar así", checking: "Comprobando el sentido…" },

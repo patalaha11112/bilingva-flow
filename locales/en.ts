@@ -280,7 +280,7 @@ export const en: Messages = {
     diffHint: 'Highlighted where your version differs from the original',
     review: 'Review',
     hideReview: 'Hide review',
-    rewrite: { start: "Lock it in: write it correctly from memory", title: "Write it from memory", hint: "The original is hidden. Recall how it goes and write it without mistakes:", placeholder: "The correct version…", check: "Check", right: "Correct! Now the right version is in your memory.", wrong: "Highlighted: what still differs from the original.", again: "Try again", peek: "Peek at the original", back: "Done" },
+    rewrite: { start: "Lock it in: write it correctly from memory", title: "Write it from memory", hint: "The original is hidden. Recall how it goes and write it without mistakes:", placeholder: "The correct version…", check: "Check", right: "Correct! Now the right version is in your memory.", wrong: "Highlighted: what still differs from the original.", again: "Try again", peek: "Peek at the original", back: "Done", fixedBadge: "Fixed from memory", firstTry: "First try", fixedLabel: "Correct" },
     edit: "Edit translation",
     saveEdit: "Save changes",
     meaningCheck: { title: "The meaning seems to have drifted a little", titleAt: (fragment: string) => `Check “${fragment}”`, fix: "Fix it", keep: "Save as it is", checking: "Checking the meaning…" },
