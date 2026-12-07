@@ -8,6 +8,11 @@ import type { Level } from '@/types/database'
 // return valid JSON of this shape.
 // ============================================
 
+/** The app does not know the student's gender: feedback addressed to them must not show one */
+function genderNeutral(uiLang: string): string {
+  return `- You do not know the student's gender. When addressing them in ${uiLang}, avoid every form that shows it (past-tense verbs, short adjectives): in Russian not "ты справился/справилась", "ты сделал", "ты готов", but "у тебя получилось", "тебе удалось", "отличная работа", "ты молодец".`
+}
+
 export function sentencesPrompt({
   language,
   level,
@@ -271,6 +276,7 @@ Rules:
   Kindness goes into the words, never into the score.
 - feedback: warm and specific: what the student did well, quoting one of their phrases that has NO mistake (never a phrase listed in improvements). Encouraging even for a low score.
 - Address the student with the informal, familiar "you" of ${uiLang}, like a friendly tutor, never the formal one.
+${genderNeutral(uiLang)}
 - alternatives: 0–2 items showing richer ways to express what the student already wrote.${assignedWords.length ? ' Never pick a phrase whose point is an assigned word, and never swap an assigned word out in the options. If nothing else is worth improving, return an empty array.' : ''}
 ${assignedWords.length ? `- improvements: an assigned word may be corrected only for a real grammar mistake around it (wrong form, agreement), keeping the word itself.
 ` : ''}- fun_fact: always include. Make it specific and engaging, not generic.
@@ -334,6 +340,7 @@ export function backTranslationPrompt({
 Compare the attempt (3) with the original (1) and help the student learn from the differences.
 Write all explanations in ${uiLang}, in plain everyday words, addressing the student with the informal, familiar "you" of ${uiLang}, like a friendly tutor.
 The student must understand each explanation without knowing grammar terms: if you use a term, explain it in a few words.
+${genderNeutral(uiLang)}
 
 Rules:
 - A different wording that is correct, natural and keeps the meaning is NOT a mistake. Mention how the original says it as an alternative, and keep the score high.
@@ -355,7 +362,9 @@ Rules:
 - score: 10 = identical or equally correct; 7–9 = small slips; 4–6 = meaning kept but several errors; 1–3 = meaning lost.
   A missing word that carries meaning, or an error that changes the meaning (si "if" instead of sí "yes", a different verb), is never a small slip: at most 6.
   Kindness goes into the words (praise, why), never into the score.
-- verdict: "exact" (same as the original, ignoring punctuation), "close" (correct or nearly correct, different wording or small slips), "different" (meaning changed or many errors).`
+- verdict: "exact" (same as the original, ignoring punctuation), "close" (correct or nearly correct, different wording or small slips), "different" (meaning changed or many errors).
+
+IMPORTANT: praise, every "why" and every tip are written in ${uiLang}. The examples above are in English only to show the style: never answer in English (unless ${uiLang} is English). Only the quoted words and the examples are in ${langName}.`
 }
 
 export const BACK_TRANSLATION_SCHEMA = {
@@ -532,6 +541,7 @@ Write the report in ${uiLang} (except examples, which are in ${langName}).
 Rules:
 - Tone: positive and motivating. Present weaknesses as "next steps", never as failures. Be specific, not generic.
 - Address the student with the informal "you" of ${uiLang} (as a friendly tutor would), never the formal one.
+${genderNeutral(uiLang)}
 - Base everything ONLY on the evidence above.
 - strengths and known: only things the student got RIGHT in what THEY wrote. Never cite a reference sentence, never cite a phrase listed under mistakes, and never list as "known" a pattern the student got wrong this week.
 - In strengths, the example is a correct phrase the student wrote.
@@ -727,6 +737,7 @@ export function placementPrompt(input: PlacementInput): string {
   return `You are a warm, friendly ${langName} teacher meeting a new student. The student's native language is ${uiLang}.
 This is NOT a school exam: the level only picks material for the student.
 IMPORTANT: write every text field in ${uiLang}. Only examples are in ${langName}.
+${genderNeutral(uiLang)}
 
 ## Step 1 — understanding (adaptive; the student marked the parts of each sentence they understand)
 ${understanding}

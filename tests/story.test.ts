@@ -35,3 +35,12 @@ describe('one story per set', () => {
     expect(prompt).toContain('SAME words')
   })
 })
+
+describe('feedback addressed to the student', () => {
+  it('back-translation ends with the interface language and avoids gender', async () => {
+    const { backTranslationPrompt } = await import('@/lib/server/prompts')
+    const p = backTranslationPrompt({ language: 'es', interfaceLanguage: 'ru', level: 'B1', original: 'a', forward: 'b', attempt: 'c' })
+    expect(p).toContain("You do not know the student's gender")
+    expect(p.trim().split('\n').at(-1)).toContain('never answer in English')
+  })
+})
