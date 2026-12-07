@@ -385,7 +385,6 @@ function TrainView({
       {/* The sentence */}
       <section className="space-y-2 px-1 pt-3 pb-4">
         <h1 className="text-[27px] font-bold leading-tight tracking-tight">{sentence.sentence_text}</h1>
-        <p className="text-[17px] text-muted-foreground">{sentence.translation}</p>
         <button
           onClick={() => speak(sentence.sentence_text, sentence.language)}
           className="mt-1 flex h-10 items-center gap-2 rounded-full border border-border bg-card pl-2.5 pr-3.5 text-sm font-medium transition-colors hover:bg-accent"
@@ -408,7 +407,9 @@ function TrainView({
         </Button>
       ) : (
         <section className="space-y-2">
-          <p className="px-1 pb-0.5 text-sm text-muted-foreground">{ui.hint}</p>
+          {/* The translation opens together with the parts: first try to read the sentence alone */}
+          <p className="rounded-2xl bg-muted/60 px-4 py-3 text-[17px] leading-snug">{sentence.translation}</p>
+          <p className="px-1 pb-0.5 pt-1 text-sm text-muted-foreground">{ui.hint}</p>
           {parts.map(part => (
             <PartCard
               key={part.id}

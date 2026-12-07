@@ -183,7 +183,7 @@ export const de: Messages = {
     train: 'Üben',
     trainAgain: 'Noch einmal üben',
     addMore: 'Satz hinzufügen',
-    showBreakdown: 'Teile zeigen',
+    showBreakdown: 'Übersetzung und Analyse',
     hint: 'Markiere die Teile, die du ohne Übersetzung verstehst.',
     allUnderstood: 'Ich verstehe alles',
     lowLevelEncouragement: 'Als Anfänger ist es normal, nicht alles zu verstehen – jedes Häkchen zählt',

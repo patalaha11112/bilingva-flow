@@ -183,7 +183,7 @@ export const uk: Messages = {
     train: 'Тренуватися',
     trainAgain: 'Потренуватися ще раз',
     addMore: 'Додати речення',
-    showBreakdown: 'Показати розбір по частинах',
+    showBreakdown: 'Переклад і розбір',
     hint: 'Познач частини, які розумієш без перекладу.',
     allUnderstood: 'Розумію все',
     lowLevelEncouragement: 'На початковому рівні нормально розуміти не все — кожна позначка йде в залік',

@@ -183,7 +183,7 @@ export const es: Messages = {
     train: 'Entrenar',
     trainAgain: 'Practicar otra vez',
     addMore: 'Añadir una oración',
-    showBreakdown: 'Ver las partes',
+    showBreakdown: 'Traducción y análisis',
     hint: 'Marca las partes que entiendes sin traducción.',
     allUnderstood: 'Lo entiendo todo',
     lowLevelEncouragement: 'En nivel inicial es normal no entenderlo todo: cada marca cuenta',
