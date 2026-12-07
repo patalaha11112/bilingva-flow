@@ -15,14 +15,14 @@ export const de: Messages = {
   nav: {
     label: 'Bereiche',
     home: 'Start',
-    sentences: 'Sätze',
+    sentences: 'Verstehen',
     backT: 'Übersetzung',
     essay: 'Aufsatz',
   },
 
   dayFlow: {
-    done: { sentences: 'Sätze für heute erledigt', backT: 'Doppelte Übersetzung für heute erledigt', essay: 'Aufsatz für heute erledigt' },
-    goTo: { sentences: 'Weiter: Sätze', backT: 'Weiter: Methode der doppelten Übersetzung', essay: 'Weiter: Aufsatz' },
+    done: { sentences: 'Verstehen für heute erledigt', backT: 'Doppelte Übersetzung für heute erledigt', essay: 'Aufsatz für heute erledigt' },
+    goTo: { sentences: 'Weiter: Verstehen', backT: 'Weiter: Methode der doppelten Übersetzung', essay: 'Weiter: Aufsatz' },
     allDoneTitle: 'Tag geschafft',
     allDoneText: 'Alle 3 Aufgaben erledigt. Morgen ersetzen neue Sätze die verstandenen.',
   },
@@ -73,7 +73,7 @@ export const de: Messages = {
     streak: { one: '{n} Tag in Folge', other: '{n} Tage in Folge' },
     pastWeeks: 'Frühere',
     legend: {
-      sentences: 'Sätze',
+      sentences: 'Verstehen',
       backT: 'Doppelte Übersetzung',
       essay: 'Aufsatz',
     },
@@ -84,7 +84,7 @@ export const de: Messages = {
     plan: {
       title: 'Heute',
       progress: (done: number, total: number) => `${done} von ${total}`,
-      sentences: 'Sätze',
+      sentences: 'Verstehen',
       sentencesHint: (n: number, goal: number) => `${Math.min(n, goal)} von ${goal} durchgenommen`,
       backT: 'Methode der doppelten Übersetzung',
       backTHint: 'Hin- und zurückübersetzen',
@@ -109,7 +109,7 @@ export const de: Messages = {
   activity: {
     archiveTitle: 'Aktivitätsarchiv',
     noData: 'Noch keine Daten',
-    sentences: 'Sätze',
+    sentences: 'Verstehen',
     backT: 'Doppelte Übersetzung',
     essay: 'Aufsatz',
   },
@@ -173,7 +173,7 @@ export const de: Messages = {
   },
 
   sentences: {
-    title: 'Sätze',
+    title: 'Verstehen',
     setLabel: (level: string) => `Set für heute · ${level}`,
     skipSet: 'Set überspringen',
     skipConfirmTitle: 'Dieses Set überspringen?',
@@ -267,8 +267,8 @@ export const de: Messages = {
     tapHint: 'Tippe auf das Unterstrichene für die Übersetzung',
     addMore: 'Noch ein Satz',
     maxReached: (n: number) => `Bis zu ${n} neue Sätze pro Tag`,
-    noMoreSentences: 'Alle deine Sätze sind schon im Einsatz. Lerne neue im Bereich Sätze.',
-    goToSentences: 'Zu den Sätzen',
+    noMoreSentences: 'Alle deine Sätze sind schon im Einsatz. Lerne neue im Bereich Verstehen.',
+    goToSentences: 'Zu Verstehen',
     allDone: 'Morgen übersetzt du diese Sätze zurück.',
     verdict: {
       exact: 'Genau wie das Original!',

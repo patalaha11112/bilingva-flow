@@ -15,14 +15,14 @@ export const es: Messages = {
   nav: {
     label: 'Secciones',
     home: 'Inicio',
-    sentences: 'Oraciones',
+    sentences: 'Comprensión',
     backT: 'Traducción',
     essay: 'Ensayo',
   },
 
   dayFlow: {
-    done: { sentences: 'Oraciones listas por hoy', backT: 'Doble traducción lista por hoy', essay: 'Ensayo listo por hoy' },
-    goTo: { sentences: 'Siguiente: oraciones', backT: 'Siguiente: método de doble traducción', essay: 'Siguiente: ensayo' },
+    done: { sentences: 'Comprensión lista por hoy', backT: 'Doble traducción lista por hoy', essay: 'Ensayo listo por hoy' },
+    goTo: { sentences: 'Siguiente: comprensión', backT: 'Siguiente: método de doble traducción', essay: 'Siguiente: ensayo' },
     allDoneTitle: 'Día completado',
     allDoneText: 'Las 3 tareas hechas. Mañana, frases nuevas en lugar de las que ya entiendes.',
   },
@@ -73,7 +73,7 @@ export const es: Messages = {
     streak: { one: '{n} día seguido', other: '{n} días seguidos' },
     pastWeeks: 'Anteriores',
     legend: {
-      sentences: 'Oraciones',
+      sentences: 'Comprensión',
       backT: 'Doble traducción',
       essay: 'Ensayo',
     },
@@ -84,7 +84,7 @@ export const es: Messages = {
     plan: {
       title: 'Hoy',
       progress: (done: number, total: number) => `${done} de ${total}`,
-      sentences: 'Oraciones',
+      sentences: 'Comprensión',
       sentencesHint: (n: number, goal: number) => `${Math.min(n, goal)} de ${goal} estudiadas`,
       backT: 'Método de doble traducción',
       backTHint: 'Traducir a tu idioma y de vuelta',
@@ -109,7 +109,7 @@ export const es: Messages = {
   activity: {
     archiveTitle: 'Archivo de actividad',
     noData: 'Sin datos aún',
-    sentences: 'Oraciones',
+    sentences: 'Comprensión',
     backT: 'Doble traducción',
     essay: 'Ensayo',
   },
@@ -173,7 +173,7 @@ export const es: Messages = {
   },
 
   sentences: {
-    title: 'Oraciones',
+    title: 'Comprensión',
     setLabel: (level: string) => `Conjunto de hoy · ${level}`,
     skipSet: 'Saltar conjunto',
     skipConfirmTitle: '¿Saltar este conjunto?',
@@ -267,8 +267,8 @@ export const es: Messages = {
     tapHint: 'Toca lo subrayado para ver la traducción',
     addMore: 'Una oración más',
     maxReached: (n: number) => `Hasta ${n} oraciones nuevas al día`,
-    noMoreSentences: 'Todas tus oraciones ya están en uso. Aprende nuevas en la pestaña Oraciones.',
-    goToSentences: 'Ir a Oraciones',
+    noMoreSentences: 'Todas tus oraciones ya están en uso. Aprende nuevas en la pestaña Comprensión.',
+    goToSentences: 'Ir a Comprensión',
     allDone: 'Mañana las traducirás de vuelta.',
     verdict: {
       exact: '¡Igual que el original!',

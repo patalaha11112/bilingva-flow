@@ -15,14 +15,14 @@ export const en: Messages = {
   nav: {
     label: 'Sections',
     home: 'Home',
-    sentences: 'Sentences',
+    sentences: 'Comprehension',
     backT: 'Translation',
     essay: 'Essay',
   },
 
   dayFlow: {
-    done: { sentences: 'Sentences done for today', backT: 'Bidirectional translation done for today', essay: 'Essay done for today' },
-    goTo: { sentences: 'Next: sentences', backT: 'Next: bidirectional translation', essay: 'Next: essay' },
+    done: { sentences: 'Comprehension done for today', backT: 'Bidirectional translation done for today', essay: 'Essay done for today' },
+    goTo: { sentences: 'Next: comprehension', backT: 'Next: bidirectional translation', essay: 'Next: essay' },
     allDoneTitle: 'Day complete',
     allDoneText: 'All 3 tasks done. Tomorrow new sentences replace the ones you understood.',
   },
@@ -73,7 +73,7 @@ export const en: Messages = {
     streak: { one: '{n} day in a row', other: '{n} days in a row' },
     pastWeeks: 'Past weeks',
     legend: {
-      sentences: 'Sentences',
+      sentences: 'Comprehension',
       backT: 'Bidirectional translation',
       essay: 'Essay',
     },
@@ -84,7 +84,7 @@ export const en: Messages = {
     plan: {
       title: 'Today',
       progress: (done: number, total: number) => `${done} of ${total}`,
-      sentences: 'Sentences',
+      sentences: 'Comprehension',
       sentencesHint: (n: number, goal: number) => `${Math.min(n, goal)} of ${goal} studied`,
       backT: 'Bidirectional Translation Method',
       backTHint: 'Translate there and back',
@@ -109,7 +109,7 @@ export const en: Messages = {
   activity: {
     archiveTitle: 'Activity archive',
     noData: 'No data yet',
-    sentences: 'Sentences',
+    sentences: 'Comprehension',
     backT: 'Bidirectional translation',
     essay: 'Essay',
   },
@@ -173,7 +173,7 @@ export const en: Messages = {
   },
 
   sentences: {
-    title: 'Sentences',
+    title: 'Comprehension',
     setLabel: (level: string) => `Today's set · ${level}`,
     skipSet: 'Skip set',
     skipConfirmTitle: 'Skip this set?',
@@ -267,8 +267,8 @@ export const en: Messages = {
     tapHint: 'Tap the underlined parts to see a translation',
     addMore: 'One more sentence',
     maxReached: (n: number) => `Up to ${n} new sentences a day`,
-    noMoreSentences: 'All your sentences are already in use. Learn new ones in the Sentences tab.',
-    goToSentences: 'Go to Sentences',
+    noMoreSentences: 'All your sentences are already in use. Learn new ones in the Comprehension tab.',
+    goToSentences: 'Go to Comprehension',
     allDone: 'Tomorrow you’ll translate these back.',
     verdict: {
       exact: 'Exactly like the original!',

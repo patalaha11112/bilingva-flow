@@ -26,14 +26,14 @@ export const ru = {
   nav: {
     label: 'Разделы',
     home: 'Главная',
-    sentences: 'Предложения',
+    sentences: 'Понимание',
     backT: 'Перевод',
     essay: 'Эссе',
   },
 
   dayFlow: {
-    done: { sentences: 'Предложения на сегодня готовы', backT: 'Двойной перевод на сегодня готов', essay: 'Эссе на сегодня готово' },
-    goTo: { sentences: 'Дальше: предложения', backT: 'Дальше: метод двойного перевода', essay: 'Дальше: эссе' },
+    done: { sentences: 'Понимание на сегодня готово', backT: 'Двойной перевод на сегодня готов', essay: 'Эссе на сегодня готово' },
+    goTo: { sentences: 'Дальше: понимание', backT: 'Дальше: метод двойного перевода', essay: 'Дальше: эссе' },
     allDoneTitle: 'День выполнен',
     allDoneText: 'Все 3 задания сделаны. Завтра понятые предложения сменятся новыми.',
   },
@@ -84,7 +84,7 @@ export const ru = {
     streak: { one: '{n} день подряд', few: '{n} дня подряд', many: '{n} дней подряд', other: '{n} дня подряд' } as PluralForms,
     pastWeeks: 'Прошлые',
     legend: {
-      sentences: 'Предложения',
+      sentences: 'Понимание',
       backT: 'Двойной перевод',
       essay: 'Эссе',
     },
@@ -95,7 +95,7 @@ export const ru = {
     plan: {
       title: 'Сегодня',
       progress: (done: number, total: number) => `${done} из ${total}`,
-      sentences: 'Предложения',
+      sentences: 'Понимание',
       sentencesHint: (n: number, goal: number) => `Разобрано ${Math.min(n, goal)} из ${goal}`,
       backT: 'Метод двойного перевода',
       backTHint: 'Перевод на свой язык и обратно',
@@ -120,7 +120,7 @@ export const ru = {
   activity: {
     archiveTitle: 'Архив активности',
     noData: 'Пока нет данных',
-    sentences: 'Предложения',
+    sentences: 'Понимание',
     backT: 'Двойной перевод',
     essay: 'Эссе',
   },
@@ -184,7 +184,7 @@ export const ru = {
   },
 
   sentences: {
-    title: 'Предложения',
+    title: 'Понимание',
     setLabel: (level: string) => `Набор на сегодня · ${level}`,
     skipSet: 'Пропустить набор',
     skipConfirmTitle: 'Пропустить набор?',
@@ -278,8 +278,8 @@ export const ru = {
     tapHint: 'Нажми на подчёркнутое — увидишь перевод',
     addMore: 'Ещё предложение',
     maxReached: (n: number) => `Не больше ${n} новых предложений в день`,
-    noMoreSentences: 'Все твои предложения уже в работе. Пройди новые во вкладке «Предложения».',
-    goToSentences: 'К предложениям',
+    noMoreSentences: 'Все твои предложения уже в работе. Пройди новые во вкладке «Понимание».',
+    goToSentences: 'Открыть «Понимание»',
     allDone: 'Завтра — обратный перевод этих предложений.',
     verdict: {
       exact: 'Точно как в оригинале!',

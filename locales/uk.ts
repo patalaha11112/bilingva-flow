@@ -15,14 +15,14 @@ export const uk: Messages = {
   nav: {
     label: 'Розділи',
     home: 'Головна',
-    sentences: 'Речення',
+    sentences: 'Розуміння',
     backT: 'Переклад',
     essay: 'Есе',
   },
 
   dayFlow: {
-    done: { sentences: 'Речення на сьогодні готові', backT: 'Подвійний переклад на сьогодні готовий', essay: 'Есе на сьогодні готове' },
-    goTo: { sentences: 'Далі: речення', backT: 'Далі: метод подвійного перекладу', essay: 'Далі: есе' },
+    done: { sentences: 'Розуміння на сьогодні готове', backT: 'Подвійний переклад на сьогодні готовий', essay: 'Есе на сьогодні готове' },
+    goTo: { sentences: 'Далі: розуміння', backT: 'Далі: метод подвійного перекладу', essay: 'Далі: есе' },
     allDoneTitle: 'День виконано',
     allDoneText: 'Усі 3 завдання зроблено. Завтра зрозумілі речення зміняться новими.',
   },
@@ -73,7 +73,7 @@ export const uk: Messages = {
     streak: { one: '{n} день поспіль', few: '{n} дні поспіль', many: '{n} днів поспіль', other: '{n} дня поспіль' },
     pastWeeks: 'Минулі',
     legend: {
-      sentences: 'Речення',
+      sentences: 'Розуміння',
       backT: 'Подвійний переклад',
       essay: 'Есе',
     },
@@ -84,7 +84,7 @@ export const uk: Messages = {
     plan: {
       title: 'Сьогодні',
       progress: (done: number, total: number) => `${done} з ${total}`,
-      sentences: 'Речення',
+      sentences: 'Розуміння',
       sentencesHint: (n: number, goal: number) => `Розібрано ${Math.min(n, goal)} з ${goal}`,
       backT: 'Метод подвійного перекладу',
       backTHint: 'Переклад своєю мовою і назад',
@@ -109,7 +109,7 @@ export const uk: Messages = {
   activity: {
     archiveTitle: 'Архів активності',
     noData: 'Поки немає даних',
-    sentences: 'Речення',
+    sentences: 'Розуміння',
     backT: 'Подвійний переклад',
     essay: 'Есе',
   },
@@ -173,7 +173,7 @@ export const uk: Messages = {
   },
 
   sentences: {
-    title: 'Речення',
+    title: 'Розуміння',
     setLabel: (level: string) => `Набір на сьогодні · ${level}`,
     skipSet: 'Пропустити набір',
     skipConfirmTitle: 'Пропустити набір?',
@@ -267,8 +267,8 @@ export const uk: Messages = {
     tapHint: 'Натисни на підкреслене — побачиш переклад',
     addMore: 'Ще речення',
     maxReached: (n: number) => `Не більше ${n} нових речень на день`,
-    noMoreSentences: 'Усі твої речення вже в роботі. Пройди нові у вкладці «Речення».',
-    goToSentences: 'До речень',
+    noMoreSentences: 'Усі твої речення вже в роботі. Пройди нові у вкладці «Розуміння».',
+    goToSentences: 'Відкрити «Розуміння»',
     allDone: 'Завтра — зворотний переклад цих речень.',
     verdict: {
       exact: 'Точно як в оригіналі!',
