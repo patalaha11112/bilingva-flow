@@ -158,6 +158,40 @@ export async function updateSetCompletion(supabase: SupabaseClient, userId: stri
   }
 }
 
+/** A story already in the set, for new sentences to continue */
+export type ContinueStory = { topic: string; sentences: { text: string; translation: string }[] }
+
+/** The latest story among these sentences (its topic and its sentences, in order); none when no sentence has a topic */
+export function storyToContinue(sentences: Pick<SentenceWithParts, 'sentence_text' | 'translation' | 'custom_topic'>[]): ContinueStory | undefined {
+  const last = [...sentences].reverse().find((s) => s.custom_topic)
+  if (!last?.custom_topic) return undefined
+  return {
+    topic: last.custom_topic,
+    sentences: sentences
+      .filter((s) => s.custom_topic === last.custom_topic)
+      .slice(-8)
+      .map((s) => ({ text: sanitizePromptText(s.sentence_text, 300), translation: sanitizePromptText(s.translation, 300) })),
+  }
+}
+
+/**
+ * Shared-pool sentences for one set: from one topic, in the order they were
+ * written (a generated story's sentences are saved one after another), so a
+ * fallback set is not five unrelated scenes.
+ */
+export function pickOneTopic<T extends { id: string; topic_id: string | null; custom_topic: string | null }>(pool: T[], count: number): T[] {
+  const groups = new Map<string, T[]>()
+  for (const s of pool) {
+    const key = s.topic_id ?? s.custom_topic ?? ''
+    groups.set(key, [...(groups.get(key) ?? []), s])
+  }
+  const ordered = [...groups.values()].sort((a, b) => b.length - a.length)
+  const result = ordered.find((g) => g.length >= count)?.slice(0, count) ?? []
+  if (result.length) return result
+  // No topic has enough: the biggest topics, one after another
+  return ordered.flat().slice(0, count)
+}
+
 /** New sentences for a set: written for this learner, else unseen ones from the shared pool, topped up with freshly generated shared ones */
 export async function getNewSentences(
   supabase: SupabaseClient,
@@ -169,6 +203,8 @@ export async function getNewSentences(
     count: number
     topicId?: string
     customTopic?: string
+    /** Top-up of a set that already holds a story: the new sentences continue it */
+    continueStory?: ContinueStory
   }
 ) {
   const { userId, language, level, interfaceLanguage, topicId, customTopic } = opts
@@ -198,9 +234,12 @@ export async function getNewSentences(
   if (customTopic) query = query.eq('custom_topic', customTopic)
   // Other learners' personal sentences are not part of the pool
   if (await hasOwnerColumn()) query = query.is('owner_id', null)
-  const { data: pool } = await query
+  const { data: pool } = await query.order('created_at', { ascending: true })
 
-  const result = [...personal, ...(pool ?? []).filter((s) => !seen.has(s.id)).slice(0, count)]
+  const unseen = ((pool ?? []) as SentenceWithParts[]).filter((s) => !seen.has(s.id))
+  // A chosen topic is one topic already; otherwise keep the fallback to one topic
+  const fromPool = topicId || customTopic ? unseen.slice(0, count) : pickOneTopic(unseen, count)
+  const result = [...personal, ...fromPool]
   const toGenerate = opts.count - result.length
   if (toGenerate <= 0) return result
 
@@ -318,14 +357,16 @@ function storyMode(profile: LearnerProfile, dayNumber: number): PersonalStory['m
  */
 async function getPersonalSentences(
   supabase: SupabaseClient,
-  opts: { userId: string; language: LearningLang; level: Level; interfaceLanguage: InterfaceLang; count: number }
+  opts: { userId: string; language: LearningLang; level: Level; interfaceLanguage: InterfaceLang; count: number; continueStory?: ContinueStory }
 ) {
-  const { userId, language, level, interfaceLanguage, count } = opts
+  const { userId, language, level, interfaceLanguage, count, continueStory } = opts
   const profile = await getLearnerProfile(supabase, userId, language, level)
 
   const dayNumber = Math.floor(Date.now() / 86_400_000)
-  const story: PersonalStory = count < SET_SIZE && profile.recentTopics[0]
-    ? { profile, mode: 'continue', topic: profile.recentTopics[0] }
+  // A top-up continues the story already in the set (with its sentences, not just its name);
+  // with no story there, the new sentences make a short story of their own
+  const story: PersonalStory = count < SET_SIZE && continueStory?.sentences.length
+    ? { profile, mode: 'continue', topic: continueStory.topic, previous: continueStory.sentences }
     : { profile, mode: storyMode(profile, dayNumber) }
 
   try {

@@ -12,6 +12,8 @@ import {
   linkSentences,
   loadSetSentences,
   sentencesLinkedLastDay,
+  storyToContinue,
+  type ContinueStory,
   type SentenceSet,
 } from '@/lib/server/sentences'
 import { SET_MAX, SET_SIZE } from '@/lib/daily-goals'
@@ -44,10 +46,10 @@ export async function POST(request: NextRequest) {
     const limitReached = () =>
       NextResponse.json({ error: 'Daily limit reached', code: 'limit_reached' }, { status: 429 })
 
-    const newSentences = (count: number) =>
+    const newSentences = (count: number, continueStory?: ContinueStory) =>
       getNewSentences(supabase, {
         userId: user.id, language, level, interfaceLanguage: interface_language, count,
-        topicId: topic_id, customTopic,
+        topicId: topic_id, customTopic, continueStory,
       })
 
     const today = localDate(tz)
@@ -62,11 +64,15 @@ export async function POST(request: NextRequest) {
         userId: user.id, language, interfaceLanguage: interface_language, level, tz, previousSetId: set?.id,
       })
       if (!next) return false
+      // The sentences that stay, in order: the new ones continue their story
+      const staying = carry.length > 0 && set
+        ? (await loadSetSentences(supabase, user.id, set.id)).filter((s) => carry.includes(s.id))
+        : []
       if (carry.length > 0) {
         await supabase.from('user_sentences').update({ set_id: next.id, is_active: true })
           .eq('user_id', user.id).in('sentence_id', carry)
       }
-      const fresh = await newSentences(missing)
+      const fresh = await newSentences(missing, storyToContinue(staying))
       await linkSentences(supabase, user.id, language, next.id, fresh.map((s) => s.id))
       set = next
       generated = fresh.length > 0
@@ -80,7 +86,7 @@ export async function POST(request: NextRequest) {
       const current = await loadSetSentences(supabase, user.id, set.id)
       const count = Math.min(admin ? Math.min(add_count, 20) : 1, remaining, maxSize - current.length)
       if (count <= 0) return limitReached()
-      const fresh = await newSentences(count)
+      const fresh = await newSentences(count, storyToContinue(current))
       await linkSentences(supabase, user.id, language, set.id, fresh.map((s) => s.id))
       generated = fresh.length > 0
       // A new sentence makes a set completed today unfinished again
