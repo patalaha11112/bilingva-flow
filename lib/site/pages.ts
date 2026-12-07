@@ -105,7 +105,7 @@ export const SITE_PAGES: Record<PageKey, SiteSection[]> = {
     {
       id: 'mock',
       fields: [
-        f('mock.label', 'mock', 'Round trip · translate back'),
+        f('mock.label', 'mock', 'Bidirectional translation · translate back'),
         f('mock.yoursLabel', 'mock', 'Your translation, yesterday'),
         f('mock.yours', 'mock', 'I have been living in Valencia for two years.'),
         f('mock.attemptLabel', 'mock', 'Your version today'),
@@ -130,7 +130,7 @@ export const SITE_PAGES: Record<PageKey, SiteSection[]> = {
       id: 'method',
       fields: [
         f('method.eyebrow', 'eyebrow', 'The method'),
-        f('method.title', 'title', 'Why the round trip works'),
+        f('method.title', 'title', 'Why bidirectional translation works'),
         f('method.text', 'text', 'Back-translation is an old tutor’s exercise: translate a text into your language, then rebuild the original from your own translation. We made it a daily habit and added a patient AI teacher.', { long: true }),
         ...items('method', [
           ['You build, not just recognise', 'Recognising a word is easy. Rebuilding a whole sentence from memory is what makes grammar and vocabulary stick.'],
@@ -201,7 +201,7 @@ export const SITE_PAGES: Record<PageKey, SiteSection[]> = {
         f('free.name', 'title', 'Free'),
         f('free.price', 'price', '€0'),
         f('free.text', 'text', 'Try the method and build a daily habit.', { long: true }),
-        f('free.features', 'list', 'Daily set of sentences for your level\nRound trip practice\nShort essay with AI review\nLevel test', { long: true }),
+        f('free.features', 'list', 'Daily set of sentences for your level\nBidirectional translation practice\nShort essay with AI review\nLevel test', { long: true }),
         f('free.button', 'button', 'Start free'),
       ],
     },
@@ -211,7 +211,7 @@ export const SITE_PAGES: Record<PageKey, SiteSection[]> = {
         f('standard.name', 'title', 'Standard'),
         f('standard.price', 'price', '€5'),
         f('standard.text', 'text', 'For a steady daily routine.', { long: true }),
-        f('standard.features', 'list', 'Everything in Free\nMore sentences and round trips every day\nDetailed essay reviews\nWeekly progress report', { long: true }),
+        f('standard.features', 'list', 'Everything in Free\nMore sentences and bidirectional translations every day\nDetailed essay reviews\nWeekly progress report', { long: true }),
         f('standard.button', 'button', 'Choose Standard'),
       ],
     },
@@ -397,7 +397,7 @@ export const SITE_PAGES: Record<PageKey, SiteSection[]> = {
     {
       id: 'postCta',
       fields: [
-        f('postCta.title', 'title', 'Try the round trip yourself'),
+        f('postCta.title', 'title', 'Try bidirectional translation yourself'),
         f('postCta.text', 'text', 'Your first set of sentences is ready in about a minute.', { long: true }),
         f('postCta.button', 'button', 'Try it free'),
       ],
