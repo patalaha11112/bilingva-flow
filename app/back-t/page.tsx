@@ -30,8 +30,6 @@ export default function BackTPage() {
 
   const key = cacheKey(user?.id, 'back-t', learningLang, interfaceLang)
   const [state, setState] = useState<BackTState | null>(() => cacheGet<BackTState>(key) ?? null)
-  // Checked in this visit: they open with "compare it yourself" first
-  const [fresh, setFresh] = useState<Set<string>>(() => new Set())
   const [count, setCount] = useState<number | null>(null)
   const [loadError, setLoadError] = useState(false)
 
@@ -85,7 +83,6 @@ export default function BackTPage() {
   }
 
   const onBackDone = (result: BackTDone) => {
-    setFresh(f => new Set(f).add(result.id))
     setState(s => s && {
       ...s,
       due: s.due.filter(d => d.id !== result.id),
@@ -135,7 +132,7 @@ export default function BackTPage() {
         {state.done.length > 0 && (
           <section className="space-y-3">
             <SectionTitle count={state.done.length}>{t.backT.doneTitle}</SectionTitle>
-            {state.done.map((item, i) => <ResultCard key={item.id} item={item} openAtStart={i === 0} fresh={fresh.has(item.id)} />)}
+            {state.done.map((item, i) => <ResultCard key={item.id} item={item} openAtStart={i === 0} />)}
           </section>
         )}
 
@@ -447,19 +444,17 @@ function DueCard({ item, onDone }: { item: BackTDue; onDone: (result: BackTDone)
 // Result card
 // ─────────────────────────────────────────────
 
-function ResultCard({ item, openAtStart = false, fresh = false }: { item: BackTDone; openAtStart?: boolean; fresh?: boolean }) {
+function ResultCard({ item, openAtStart = false }: { item: BackTDone; openAtStart?: boolean }) {
   const { t, lang } = useT()
   const { learningLang } = useUser()
   const { feedback } = item
   const hasReview = !!feedback.praise || feedback.corrections.length > 0 || feedback.tips.length > 0
-  // Just checked and not exact: first the learner looks for the differences, then the highlights and the review
-  const [comparing, setComparing] = useState(fresh && feedback.verdict !== 'exact')
   const [open, setOpen] = useState(openAtStart && feedback.corrections.length > 0)
   // "Write it right from memory": the original and the review are hidden meanwhile
   const [practising, setPractising] = useState(false)
 
   // Where the attempt and the original differ: words of the attempt, chunks of the original
-  const showDiff = feedback.verdict !== 'exact' && !comparing
+  const showDiff = feedback.verdict !== 'exact'
   const mine = tokenize(item.back_text)
   const chunkTokens = item.sentence.chunks.map(c => tokenize(c.text))
   const match = matchWords(mine, chunkTokens.flat())
@@ -482,9 +477,6 @@ function ResultCard({ item, openAtStart = false, fresh = false }: { item: BackTD
         />
       ) : (
       <>
-      {comparing ? (
-        <p className="rounded-xl bg-primary/[0.07] px-3.5 py-3 text-[15px] leading-relaxed">{t.backT.compareHint}</p>
-      ) : (
       <div className="flex items-center justify-between gap-3">
         <span className={cn('flex items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-semibold', tone)}>
           {feedback.verdict === 'exact' && <Check className="h-3.5 w-3.5" strokeWidth={2.8} />}
@@ -492,7 +484,6 @@ function ResultCard({ item, openAtStart = false, fresh = false }: { item: BackTD
         </span>
         <span className="text-[15px] font-bold text-primary">{feedback.score}<span className="font-medium text-muted-foreground">/10</span></span>
       </div>
-      )}
 
       <div className="space-y-2.5">
         <div className="space-y-1">
@@ -532,11 +523,7 @@ function ResultCard({ item, openAtStart = false, fresh = false }: { item: BackTD
         <p className="text-[13px] text-muted-foreground">{t.backT.yourTranslation}: «{item.forward_text}»</p>
       </div>
 
-      {comparing ? (
-        <Button className="h-12 w-full text-base font-semibold" onClick={() => { setComparing(false); setOpen(true) }}>
-          {t.backT.showDiff}
-        </Button>
-      ) : hasReview && (
+      {hasReview && (
         <>
           <button
             onClick={() => setOpen(o => !o)}
@@ -580,7 +567,7 @@ function ResultCard({ item, openAtStart = false, fresh = false }: { item: BackTD
         </>
       )}
 
-      {!comparing && feedback.verdict !== 'exact' && (
+      {feedback.verdict !== 'exact' && (
         <Button variant="outline" className="h-11 w-full text-[15px] font-semibold" onClick={() => setPractising(true)}>
           {t.backT.rewrite.start}
         </Button>

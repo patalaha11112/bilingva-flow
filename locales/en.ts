@@ -280,8 +280,6 @@ export const en: Messages = {
     diffHint: 'Highlighted where your version differs from the original',
     review: 'Review',
     hideReview: 'Hide review',
-    compareHint: "First compare it yourself: find where your version differs from the original. Then open the review.",
-    showDiff: "Show the differences and the review",
     rewrite: { start: "Lock it in: write it correctly from memory", title: "Write it from memory", hint: "The original is hidden. Recall how it goes and write it without mistakes:", placeholder: "The correct version…", check: "Check", right: "Correct! Now the right version is in your memory.", wrong: "Highlighted: what still differs from the original.", again: "Try again", peek: "Peek at the original", back: "Done" },
     edit: "Edit translation",
     saveEdit: "Save changes",
