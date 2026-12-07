@@ -2,7 +2,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { AI_MODELS, generateJson } from '@/lib/server/ai'
 import { ESSAY_SCHEMA, essayPrompt } from '@/lib/server/prompts'
 import { sanitizePromptText } from '@/lib/server/access'
-import type { InterfaceLang, LearningLang, Level } from '@/types/database'
+import type { Gender, InterfaceLang, LearningLang, Level } from '@/types/database'
 
 // ============================================
 // The AI review of an essay. The essay is saved first; when the AI is down
@@ -24,6 +24,8 @@ export type PendingReview = {
   interface_language: InterfaceLang
   /** The assignment's words (already sanitized) */
   assigned: string[]
+  /** From settings, for the forms addressing the learner */
+  gender?: Gender | null
 }
 
 export async function reviewEssay(input: {
@@ -40,6 +42,7 @@ export async function reviewEssay(input: {
       topic: sanitizePromptText(input.topic, 200),
       content: input.content,
       assignedWords: input.assigned,
+      gender: input.gender,
     }),
     ESSAY_SCHEMA
   )

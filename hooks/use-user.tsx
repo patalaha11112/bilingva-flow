@@ -38,7 +38,7 @@ interface UserContextValue {
   today: TodayProgress
   isLoading: boolean
   error: string | null
-  updateProfile: (updates: Partial<Pick<UserProfile, 'interface_language' | 'app_color' | 'about_me' | 'learning_goal' | 'week_goal_asked'>>) => Promise<boolean>
+  updateProfile: (updates: Partial<Pick<UserProfile, 'interface_language' | 'app_color' | 'about_me' | 'learning_goal' | 'week_goal_asked' | 'gender' | 'birth_year' | 'birth_month'>>) => Promise<boolean>
   updateLevel: (language: LearningLang, level: Level) => Promise<void>
   /** false when the database refused (e.g. a language missing from the learning_lang enum) */
   setActiveLanguage: (language: LearningLang) => Promise<boolean>
@@ -229,7 +229,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
   }, [interfaceLang])
 
   const updateProfile = async (
-    updates: Partial<Pick<UserProfile, 'interface_language' | 'app_color' | 'about_me' | 'learning_goal' | 'week_goal_asked'>>
+    updates: Partial<Pick<UserProfile, 'interface_language' | 'app_color' | 'about_me' | 'learning_goal' | 'week_goal_asked' | 'gender' | 'birth_year' | 'birth_month'>>
   ) => {
     if (!user) return false
 

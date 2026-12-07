@@ -23,7 +23,7 @@ describe('one story per set', () => {
   })
   it('the continue prompt shows the story so far and asks to keep part translations in step', () => {
     const profile: LearnerProfile = {
-      sublevel: null, aboutMe: null, goal: null, focus: [], known: [], struggles: [], mistakes: [], recentTopics: [],
+      sublevel: null, aboutMe: null, goal: null, focus: [], known: [], struggles: [], mistakes: [], recentTopics: [], gender: null, age: null,
     }
     const prompt = sentencesPrompt({
       language: 'es', level: 'B1', topicName: '', interfaceLanguage: 'ru', count: 2,
@@ -42,5 +42,23 @@ describe('feedback addressed to the student', () => {
     const p = backTranslationPrompt({ language: 'es', interfaceLanguage: 'ru', level: 'B1', original: 'a', forward: 'b', attempt: 'c' })
     expect(p).toContain("You do not know the student's gender")
     expect(p.trim().split('\n').at(-1)).toContain('never answer in English')
+  })
+})
+
+describe('gender and age from settings', () => {
+  it('age counts the birth month, and nonsense is dropped', async () => {
+    const { personaOf } = await import('@/lib/server/persona')
+    const now = new Date(2026, 11, 7)
+    expect(personaOf({ gender: 'female', birth_year: 1990, birth_month: 12 }, now)).toEqual({ gender: 'female', age: 36 })
+    expect(personaOf({ birth_year: 1990, birth_month: 6 }, now).age).toBe(36)
+    expect(personaOf({ birth_year: 1990 }, now).age).toBe(36)
+    expect(personaOf({ gender: 'x', birth_year: 2025 }, now)).toEqual({ gender: null, age: null })
+    expect(personaOf(null)).toEqual({ gender: null, age: null })
+  })
+  it('feedback uses the gender when it is known', async () => {
+    const { backTranslationPrompt } = await import('@/lib/server/prompts')
+    const p = backTranslationPrompt({ language: 'es', interfaceLanguage: 'ru', level: 'B1', original: 'a', forward: 'b', attempt: 'c', gender: 'female' })
+    expect(p).toContain('ты справилась')
+    expect(p).not.toContain("You do not know the student's gender")
   })
 })

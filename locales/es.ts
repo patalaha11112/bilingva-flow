@@ -162,6 +162,7 @@ export const es: Messages = {
     levelTestHint: 'Unos 10 minutos: comprensión, traducción y unas líneas sobre ti',
     aboutMe: 'Sobre mí',
     aboutMeHint: 'Con este texto elegimos los temas de las redacciones. Se rellena tras la prueba de nivel; puedes editarlo y ampliarlo.',
+    persona: { gender: "Género", male: "Masculino", female: "Femenino", notSaid: "Prefiero no decirlo", birth: "Año y mes de nacimiento", year: "Año", month: "Mes", hint: "Para que las frases y las correcciones usen la forma correcta («estoy cansada») y los temas encajen con tu edad. Es opcional." },
     aboutMePlaceholder: 'Por ejemplo: me llamo Ana, vivo en Valencia, soy diseñadora, me encanta la montaña…',
     save: 'Guardar',
     saved: 'Guardado',

@@ -208,6 +208,7 @@ export default function SettingsPage() {
 
         {/* ABOUT ME */}
         <GroupTitle>{t.settings.aboutMe}</GroupTitle>
+        <PersonaCard />
         <AutoSaveText
           key={profile?.id}
           initial={profile?.about_me ?? ''}
@@ -341,6 +342,64 @@ export default function SettingsPage() {
 // ─────────────────────────────────────────────
 // Rows
 // ─────────────────────────────────────────────
+
+// ─────────────────────────────────────────────
+// Gender and birth year/month: optional, saved on change
+// ─────────────────────────────────────────────
+
+function PersonaCard() {
+  const { profile, updateProfile } = useUser()
+  const { t, locale } = useT()
+  const ui = t.settings.persona
+  const [failed, setFailed] = useState(false)
+  // Before migration 20261207150000 the columns are missing: nothing to save into
+  if (!profile || !('gender' in profile)) return null
+
+  const save = async (updates: Parameters<typeof updateProfile>[0]) => setFailed(!(await updateProfile(updates)))
+  const thisYear = new Date().getFullYear()
+  const years = Array.from({ length: thisYear - 5 - 1930 + 1 }, (_, i) => thisYear - 5 - i)
+  const monthName = (m: number) => new Intl.DateTimeFormat(locale, { month: 'long' }).format(new Date(2000, m - 1, 1))
+  const selectClass = 'h-11 rounded-xl border border-border bg-background px-3 text-[15px] outline-none focus:ring-2 focus:ring-primary/30'
+
+  return (
+    <section className="mb-3 space-y-4 rounded-2xl border border-border bg-card p-4">
+      <div className="space-y-2">
+        <p className="text-sm font-semibold">{ui.gender}</p>
+        <div className="flex gap-2">
+          <OptionChip selected={profile.gender === 'female'} onClick={() => save({ gender: 'female' })}>{ui.female}</OptionChip>
+          <OptionChip selected={profile.gender === 'male'} onClick={() => save({ gender: 'male' })}>{ui.male}</OptionChip>
+          <OptionChip selected={!profile.gender} onClick={() => save({ gender: null })}>{ui.notSaid}</OptionChip>
+        </div>
+      </div>
+      <div className="space-y-2">
+        <p className="text-sm font-semibold">{ui.birth}</p>
+        <div className="grid grid-cols-2 gap-2">
+          <select
+            aria-label={ui.year}
+            value={profile.birth_year ?? ''}
+            onChange={(e) => save({ birth_year: e.target.value ? Number(e.target.value) : null, ...(e.target.value ? {} : { birth_month: null }) })}
+            className={selectClass}
+          >
+            <option value="">{ui.year}</option>
+            {years.map((y) => <option key={y} value={y}>{y}</option>)}
+          </select>
+          <select
+            aria-label={ui.month}
+            value={profile.birth_month ?? ''}
+            disabled={!profile.birth_year}
+            onChange={(e) => save({ birth_month: e.target.value ? Number(e.target.value) : null })}
+            className={cn(selectClass, 'disabled:opacity-50')}
+          >
+            <option value="">{ui.month}</option>
+            {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => <option key={m} value={m}>{monthName(m)}</option>)}
+          </select>
+        </div>
+      </div>
+      <p className="text-[13px] leading-relaxed text-muted-foreground">{ui.hint}</p>
+      {failed && <p className="text-xs text-destructive">{t.common.saveFailed}</p>}
+    </section>
+  )
+}
 
 function GroupTitle({ children }: { children: React.ReactNode }) {
   return <h2 className="mx-2 mt-5 mb-1.5 text-[13px] font-semibold text-muted-foreground first:mt-2">{children}</h2>

@@ -19,14 +19,25 @@ export interface InterfaceLanguageInfo {
   locale: string
   /** How the language is named in AI prompts */
   promptName: string
+  /** Where "you" shows gender: examples for the AI (masculine, feminine, and wording that shows none) */
+  genderForms?: { male: string; female: string; avoid: string; instead: string }
 }
 
 export const INTERFACE_LANGUAGES = {
-  ru: { nativeName: 'Русский', flag: '🇷🇺', locale: 'ru-RU', promptName: 'Russian' },
+  ru: {
+    nativeName: 'Русский', flag: '🇷🇺', locale: 'ru-RU', promptName: 'Russian',
+    genderForms: { male: '"ты справился", "ты готов"', female: '"ты справилась", "ты готова"', avoid: '"ты справился/справилась", "ты сделал", "ты готов"', instead: '"у тебя получилось", "тебе удалось", "отличная работа", "ты молодец"' },
+  },
   en: { nativeName: 'English', flag: '🇺🇸', locale: 'en-US', promptName: 'English' },
-  es: { nativeName: 'Español', flag: '🇪🇸', locale: 'es-ES', promptName: 'Spanish' },
+  es: {
+    nativeName: 'Español', flag: '🇪🇸', locale: 'es-ES', promptName: 'Spanish',
+    genderForms: { male: '"estás listo", "bienvenido"', female: '"estás lista", "bienvenida"', avoid: '"estás listo/lista", "estás cansado"', instead: '"¡buen trabajo!", "lo has hecho muy bien", "te ha salido genial"' },
+  },
   de: { nativeName: 'Deutsch', flag: '🇩🇪', locale: 'de-DE', promptName: 'German' },
-  uk: { nativeName: 'Українська', flag: '🇺🇦', locale: 'uk-UA', promptName: 'Ukrainian' },
+  uk: {
+    nativeName: 'Українська', flag: '🇺🇦', locale: 'uk-UA', promptName: 'Ukrainian',
+    genderForms: { male: '"ти впорався", "ти готовий"', female: '"ти впоралася", "ти готова"', avoid: '"ти впорався/впоралася", "ти зробив", "ти готовий"', instead: '"у тебе вийшло", "тобі вдалося", "чудова робота", "ти молодець"' },
+  },
 } as const satisfies Record<string, InterfaceLanguageInfo>
 
 export type InterfaceLang = keyof typeof INTERFACE_LANGUAGES

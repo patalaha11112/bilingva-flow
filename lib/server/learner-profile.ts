@@ -1,7 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { getFocusHints } from '@/lib/server/reports'
 import { sanitizePromptText } from '@/lib/server/access'
-import type { LearningLang, Level } from '@/types/database'
+import { personaOf } from '@/lib/server/persona'
+import type { Gender, LearningLang, Level } from '@/types/database'
 
 // ============================================
 // What the sentence prompt knows about one learner, so a new set is written
@@ -25,7 +26,11 @@ export type LearnerProfile = {
   mistakes: { wrong: string; right: string }[]
   /** Story topics of the learner's latest personal sentences, newest first */
   recentTopics: string[]
+  /** From settings; null when not said */
+  gender: Gender | null
+  age: number | null
 }
+
 
 const MISTAKE_DAYS = 7
 const KNOWN_MAX = 20
@@ -97,5 +102,6 @@ export async function getLearnerProfile(
     struggles: unique(struggles).filter((s) => !known.includes(s)).slice(0, STRUGGLES_MAX),
     mistakes: [...new Map(mistakes.map((m) => [m.right.toLowerCase(), m])).values()].slice(0, MISTAKES_MAX),
     recentTopics: unique((own.data ?? []).map((r) => r.custom_topic as string)).slice(0, 6),
+    ...personaOf(profile.data),
   }
 }

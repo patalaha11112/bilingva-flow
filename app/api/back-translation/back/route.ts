@@ -9,6 +9,7 @@ import { BACK_TRANSLATION_SCHEMA, backTranslationPrompt } from '@/lib/server/pro
 import { loadSentences, updateBackTRing } from '@/lib/server/back-translation'
 import type { BackTDone, BackTFeedback } from '@/types/back-translation'
 import type { InterfaceLang, LearningLang } from '@/types/database'
+import { getGender } from '@/lib/server/persona'
 
 export const maxDuration = 120
 
@@ -48,6 +49,7 @@ export async function POST(request: NextRequest) {
         original: sentence.sentence_text,
         forward: sanitizePromptText(row.forward_text, 1000),
         attempt: sanitizePromptText(text, 1000),
+        gender: await getGender(supabase, user.id),
       }),
       BACK_TRANSLATION_SCHEMA
     )

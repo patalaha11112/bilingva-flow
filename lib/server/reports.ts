@@ -9,6 +9,7 @@ import { getCurrentFocus } from '@/lib/focus'
 import { reportsDue, type ReportKind } from '@/lib/schedule'
 import type { InterfaceLang, LearningLang, Level } from '@/types/database'
 import type { ReportContent, WeeklyReport, WeeklyStats } from '@/types/weekly-report'
+import { getGender } from '@/lib/server/persona'
 
 // ============================================
 // Weekly reports (Monday–Sunday, user's time zone): an interim one midweek,
@@ -211,6 +212,7 @@ async function buildReport(
       const content = await generateJson<ReportContent>(
         AI_MODELS.weeklyReport,
         weeklyReportPrompt({
+          gender: await getGender(supabase, userId),
           language,
           interfaceLanguage,
           levelSet: level,

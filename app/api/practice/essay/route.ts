@@ -7,6 +7,7 @@ import { EssayBody, parseBody } from '@/lib/server/validation'
 import { localDate, markActivity } from '@/lib/server/activity'
 import { getCurrentSet } from '@/lib/server/sentences'
 import { ESSAY_MIN_WORDS } from '@/lib/daily-goals'
+import { getGender } from '@/lib/server/persona'
 
 function countWords(text: string): number {
   return text.trim().split(/\s+/).filter(Boolean).length
@@ -55,7 +56,7 @@ export async function POST(request: NextRequest) {
       .map((w) => sanitizePromptText(w.text, 40))
       .filter(Boolean)
 
-    const pending: PendingReview = { level, interface_language, assigned: assignedWords }
+    const pending: PendingReview = { level, interface_language, assigned: assignedWords, gender: await getGender(supabase, user.id) }
 
     // Saved before the review: the learner's text is never lost to an AI failure
     const { data: essay, error: essayError } = await supabaseAdmin

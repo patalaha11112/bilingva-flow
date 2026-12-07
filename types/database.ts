@@ -19,6 +19,8 @@ export type AIModel = 'claude' | 'gpt' | 'gemini'
 // DATABASE ROW TYPES
 // ============================================
 
+export type Gender = 'male' | 'female'
+
 export interface UserProfile {
   id: string
   interface_language: InterfaceLang
@@ -29,6 +31,11 @@ export interface UserProfile {
   learning_goal?: string | null
   /** Monday (local date) of the week the "what shall we work on this week?" question was last asked; missing before migration 20261207120000 */
   week_goal_asked?: string | null
+  /** Set in settings (migration 20261207150000); null: not said */
+  gender?: Gender | null
+  birth_year?: number | null
+  /** 1–12; optional even with a year */
+  birth_month?: number | null
   created_at: string
   updated_at: string
 }
