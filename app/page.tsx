@@ -17,6 +17,7 @@ import { WeeklyReportCard } from '@/components/weekly-report'
 import { FocusCard } from '@/components/focus-card'
 import { useSupportUnread } from '@/hooks/use-support-unread'
 import { CampaignPopup } from '@/components/campaign-popup'
+import { WeekGoalPrompt, useWeekGoalDue } from '@/components/week-goal-prompt'
 
 export default function Home() {
   const router = useRouter()
@@ -26,6 +27,10 @@ export default function Home() {
   const supportUnread = useSupportUnread()
   const streak = useStreak()
   const [tip, setTip] = useState<string | null>(null)
+  // The week's goal question: decided once per visit (answering it changes the profile)
+  const weekGoalDue = useWeekGoalDue()
+  const [weekGoal, setWeekGoal] = useState<'show' | 'done' | 'none' | null>(null)
+  if (weekGoal === null && weekGoalDue !== null) setWeekGoal(weekGoalDue ? 'show' : 'none')
 
   useEffect(() => {
     if (!isLoading && !user) {
@@ -61,8 +66,11 @@ export default function Home() {
 
   return (
     <div className="mx-auto max-w-lg space-y-3 px-4 pb-6">
-      {/* The admins' offer, when one is due (at most one a day) */}
-      <CampaignPopup />
+      {/* First visit of the week: "what shall we work on?" (after last week's report) */}
+      {weekGoal === 'show' && <WeekGoalPrompt onDone={() => setWeekGoal('done')} />}
+
+      {/* The admins' offer, when one is due (at most one a day); not on top of the week's question */}
+      {weekGoal === 'none' && <CampaignPopup />}
 
       {/* Top bar: language and level are one control */}
       <header className="flex items-center justify-between pt-3.5 pb-1">

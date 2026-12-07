@@ -27,6 +27,8 @@ export interface UserProfile {
   about_me: string | null
   /** "My goal": what the learner is preparing for now (their own words) */
   learning_goal?: string | null
+  /** Monday (local date) of the week the "what shall we work on this week?" question was last asked; missing before migration 20261207120000 */
+  week_goal_asked?: string | null
   created_at: string
   updated_at: string
 }

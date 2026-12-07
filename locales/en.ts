@@ -123,6 +123,11 @@ export const en: Messages = {
     popular: ["Pass the citizenship or residence permit exam", "Pass a language exam (IELTS, TOEFL, DELE, Goethe)", "Get my driving licence", "Pass a job interview", "Talk to a doctor"],
     more: "More ideas",
     less: "Show less",
+    weekTitle: "What shall we work on this week?",
+    weekHint: "Any topics you want to practise? Adjust your goal and we will pick this week's stories and essays around it.",
+    weekEmpty: "No goal yet. Pick an idea below or write it in your own words.",
+    weekSave: "Save",
+    weekKeep: "Keep it as is",
     groups: [
       { title: "Exams and studies", items: ["Prepare for IELTS", "Prepare for TOEFL", "Prepare for DELE or SIELE", "Prepare for Goethe or telc", "Pass the driving theory test", "Get into a university or college"] },
       { title: "Health", items: ["Go to the dentist", "Describe my symptoms to a doctor", "Talk to a paediatrician about my child", "Buy medicine at a pharmacy", "Call an ambulance and explain what happened"] },

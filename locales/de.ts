@@ -123,6 +123,11 @@ export const de: Messages = {
     popular: ["Den Einbürgerungs- oder Aufenthaltstest bestehen", "Eine Sprachprüfung bestehen (IELTS, TOEFL, DELE, Goethe)", "Den Führerschein machen", "Ein Vorstellungsgespräch bestehen", "Mit dem Arzt sprechen"],
     more: "Mehr Ideen",
     less: "Weniger anzeigen",
+    weekTitle: "Woran arbeiten wir diese Woche?",
+    weekHint: "Gibt es Themen, die du üben möchtest? Passe dein Ziel an – danach wählen wir die Geschichten und Aufsätze der Woche.",
+    weekEmpty: "Noch kein Ziel. Wähle unten eine Idee oder schreib es in eigenen Worten.",
+    weekSave: "Speichern",
+    weekKeep: "So lassen",
     groups: [
       { title: "Prüfungen und Studium", items: ["Mich auf IELTS vorbereiten", "Mich auf TOEFL vorbereiten", "Mich auf DELE oder SIELE vorbereiten", "Mich auf Goethe oder telc vorbereiten", "Die Theorieprüfung für den Führerschein bestehen", "An einer Uni oder Fachschule angenommen werden"] },
       { title: "Gesundheit", items: ["Zum Zahnarzt gehen", "Dem Arzt meine Beschwerden beschreiben", "Mit dem Kinderarzt über mein Kind sprechen", "Medikamente in der Apotheke kaufen", "Den Notruf wählen und erklären, was passiert ist"] },

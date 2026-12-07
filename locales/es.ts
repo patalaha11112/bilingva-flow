@@ -123,6 +123,11 @@ export const es: Messages = {
     popular: ["Aprobar el examen de nacionalidad o de residencia", "Aprobar un examen de idioma (IELTS, TOEFL, DELE, Goethe)", "Sacarme el carnet de conducir", "Superar una entrevista de trabajo", "Hablar con el médico"],
     more: "Más ideas",
     less: "Ver menos",
+    weekTitle: "¿En qué trabajamos esta semana?",
+    weekHint: "¿Hay temas que quieras practicar? Ajusta tu objetivo y elegiremos las historias y redacciones de la semana en torno a él.",
+    weekEmpty: "Aún no tienes objetivo. Elige una idea abajo o escríbelo con tus palabras.",
+    weekSave: "Guardar",
+    weekKeep: "Dejarlo así",
     groups: [
       { title: "Exámenes y estudios", items: ["Preparar el IELTS", "Preparar el TOEFL", "Preparar el DELE o el SIELE", "Preparar el Goethe o el telc", "Aprobar el teórico de conducir", "Entrar en la universidad o en un ciclo"] },
       { title: "Salud", items: ["Ir al dentista", "Describir mis síntomas al médico", "Hablar con el pediatra sobre mi hijo", "Comprar medicinas en la farmacia", "Llamar a urgencias y explicar qué ha pasado"] },

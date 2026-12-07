@@ -28,7 +28,6 @@ function mondayOf(d: Date): string {
 
 export function ReportPopup() {
   const { user, today, learningLang, interfaceLang, level } = useUser()
-  const { t, locale } = useT()
   const router = useRouter()
   const [report, setReport] = useState<WeeklyReport | null>(null)
   const tried = useRef<string | null>(null)
@@ -55,34 +54,57 @@ export function ReportPopup() {
         const kind = latest.interim ? 'interim' : 'full'
         // Wednesday: the interim one; Sunday: only the full one
         if (weekday === SUNDAY && kind !== 'full') return
-        if (latest.popup_seen === kind) return
+        if (reportPopupSeen(latest)) return
         setReport(latest)
       })
       .catch(() => {})
   }, [user, dayComplete, learningLang, interfaceLang, level])
 
+  if (!report?.report) return null
+  return (
+    <ReportDialog
+      report={report}
+      onClose={(open) => {
+        setReport(null)
+        if (open) router.push('/report')
+      }}
+    />
+  )
+}
+
+/** Reports whose popup was closed in this session (the cached /api/report answer still says otherwise) */
+const seenHere = new Set<string>()
+
+export function reportPopupSeen(report: WeeklyReport): boolean {
+  const kind = report.interim ? 'interim' : 'full'
+  return report.popup_seen === kind || seenHere.has(`${report.id}:${kind}`)
+}
+
+/** The "your weekly summary is ready" dialog; closing it marks the report's popup as seen */
+export function ReportDialog({ report, onClose }: { report: WeeklyReport; onClose: (openFull: boolean) => void }) {
+  const { t, locale } = useT()
+
+  function close(open = false) {
+    const kind = report.interim ? 'interim' : 'full'
+    seenHere.add(`${report.id}:${kind}`)
+    fetch('/api/report/seen', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: report.id, kind }),
+    }).catch(() => {})
+    onClose(open)
+  }
+
   useEffect(() => {
-    if (!report) return
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   })
 
-  if (!report?.report) return null
+  if (!report.report) return null
   const ui = t.report
   const interim = report.interim
   const s = report.stats
-
-  function close(open = false) {
-    if (!report) return
-    fetch('/api/report/seen', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: report.id, kind: report.interim ? 'interim' : 'full' }),
-    }).catch(() => {})
-    setReport(null)
-    if (open) router.push('/report')
-  }
 
   const stats: [number, string][] = [
     [s.days_active, ui.statLabels.days_active],
