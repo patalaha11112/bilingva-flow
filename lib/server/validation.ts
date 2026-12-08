@@ -164,3 +164,16 @@ export async function parseBody<T>(request: Request, schema: z.ZodType<T, z.ZodT
 export function parseQuery<T>(params: URLSearchParams, schema: z.ZodType<T, z.ZodTypeDef, unknown>): Parsed<T> {
   return result(schema.safeParse(Object.fromEntries(params)))
 }
+
+/** "My goal" plan: the learning language it is for */
+export const GoalPlanQuery = z.object({
+  language: learningLang,
+  /** "1": build one now when there is none for the current goal (an AI call) */
+  build: z.literal('1').optional(),
+})
+
+/** The learner's edit of the plan: steps removed, own ones added (titles; the server keeps the rest) */
+export const GoalPlanEditBody = z.object({
+  language: learningLang,
+  steps: z.array(z.object({ title: z.string().trim().min(1).max(120), own: z.boolean().optional() })).max(16),
+})

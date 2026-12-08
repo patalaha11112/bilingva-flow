@@ -9,6 +9,7 @@ import { localDate } from '@/lib/server/activity'
 import { getFocusHints } from '@/lib/server/reports'
 import type { GeneratedSentence, InterfaceLang, LearningLang, Level, SentenceWithParts } from '@/types/database'
 import { SET_SIZE } from '@/lib/daily-goals'
+import { advancePlan, getGoalPlan, stepByTitle, stepOf } from '@/lib/server/goal-plan'
 
 // ============================================
 // Sentence sets: the sentences the user works through on the daily path.
@@ -363,11 +364,16 @@ async function getPersonalSentences(
   const profile = await getLearnerProfile(supabase, userId, language, level)
 
   const dayNumber = Math.floor(Date.now() / 86_400_000)
+  const continuing = count < SET_SIZE && !!continueStory?.sentences.length
+  const mode = continuing ? 'continue' : storyMode(profile, dayNumber)
+  // Goal days go through the goal's plan, one real situation a day
+  const plan = profile.goal && (mode === 'goal' || continuing) ? await getGoalPlan(supabase, userId, language) : null
+  const today = mode === 'goal' && plan ? stepOf(plan) : null
   // A top-up continues the story already in the set (with its sentences, not just its name);
   // with no story there, the new sentences make a short story of their own
-  const story: PersonalStory = count < SET_SIZE && continueStory?.sentences.length
-    ? { profile, mode: 'continue', topic: continueStory.topic, previous: continueStory.sentences }
-    : { profile, mode: storyMode(profile, dayNumber) }
+  const story: PersonalStory = continuing
+    ? { profile, mode: 'continue', topic: continueStory!.topic, previous: continueStory!.sentences, step: stepByTitle(plan, continueStory!.topic) ?? undefined }
+    : { profile, mode, step: today?.step }
 
   try {
     const parsed = await generateJson<{ topic: string; sentences: GeneratedSentence[] }>(
@@ -379,10 +385,13 @@ async function getPersonalSentences(
       .filter((s) => s.sentence_text && s.translation && Array.isArray(s.parts) && s.parts.length > 0)
       .slice(0, count)
     if (!sentences.length) return []
-    const topic = story.mode === 'continue' ? story.topic! : sanitizePromptText(parsed.topic || 'everyday life', 80)
-    return await saveSentences(sentences, {
+    // A plan step keeps its own title as the topic: later top-ups and the essay find the situation by it
+    const topic = story.mode === 'continue' ? story.topic! : today ? today.step.title : sanitizePromptText(parsed.topic || 'everyday life', 80)
+    const saved = await saveSentences(sentences, {
       language, level, interfaceLanguage, topic_id: null, custom_topic: topic, owner_id: userId,
     })
+    if (saved.length && plan && today) await advancePlan(userId, plan, today.index)
+    return saved
   } catch (err) {
     console.error('[sentences] personal set failed, using the shared pool:', err instanceof Error ? err.message : err)
     return []

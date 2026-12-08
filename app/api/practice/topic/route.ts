@@ -10,6 +10,7 @@ import { ESSAY_TOPIC_SCHEMA, bonusEssayTopicPrompt, essayTopicPrompt } from '@/l
 import { getLearnerProfile } from '@/lib/server/learner-profile'
 import { retryPendingReview } from '@/lib/server/essay-review'
 import { getFocusHints } from '@/lib/server/reports'
+import { storedGoalPlan, stepByTitle } from '@/lib/server/goal-plan'
 import { LIMITS, sanitizePromptText } from '@/lib/server/access'
 import type { InterfaceLang, LearningLang, Level } from '@/types/database'
 
@@ -107,6 +108,9 @@ export async function GET(request: NextRequest) {
       // First essay of this set: build the assignment once and keep it on the set
       const sentences = await loadSetSentences(supabase, user.id, set.id)
       if (sentences.length > 0) {
+        // A set written for a situation of the goal's plan gets a role-play of it
+        const plan = await storedGoalPlan(supabase, user.id, language)
+        const situation = stepByTitle(plan, sentences.find((s) => s.custom_topic)?.custom_topic) ?? undefined
         try {
           const result = await generateJson<{ topic: string; words: Word[] }>(
             AI_MODELS.essayTopic,
@@ -117,6 +121,7 @@ export async function GET(request: NextRequest) {
               sentences: sentences.map((s) => ({ text: s.sentence_text, translation: s.translation })),
               focus: await getFocusHints(supabase, user.id, language),
               ...(await profileForPrompt(supabase, user.id)),
+              situation,
             }),
             ESSAY_TOPIC_SCHEMA
           )

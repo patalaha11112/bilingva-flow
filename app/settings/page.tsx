@@ -8,6 +8,7 @@ import { inviteLink, shareInvite } from '@/lib/invite'
 import { useSupportUnread } from '@/hooks/use-support-unread'
 import { PageHeader } from '@/components/page-header'
 import { GoalIdeas } from '@/components/learning-goal'
+import { GoalPlanCard } from '@/components/goal-plan-card'
 import { PersonaFields, personaFrom } from '@/components/persona-fields'
 import { useUser } from '@/hooks/use-user'
 import { useT } from '@/hooks/use-t'
@@ -233,6 +234,7 @@ export default function SettingsPage() {
           rows={4}
           extra={(text, setText) => <GoalIdeas t={t} value={text} onChange={setText} />}
         />
+        {profile?.learning_goal?.trim() && <GoalPlanCard goal={profile.learning_goal} language={learningLang} />}
 
         {/* APP */}
         <GroupTitle>{t.settings.groupApp}</GroupTitle>

@@ -33,6 +33,8 @@ export const AI_MODELS = {
   // Step 1 of the bidirectional translation: a simple yes/no on the meaning, so it
   // does not spend the main model's daily requests
   forwardCheck: process.env.GEMINI_MODEL_FORWARD_CHECK || 'gemini-2.5-flash',
+  // Once per goal: the real situations on the way to it, in order
+  goalPlan: process.env.GEMINI_MODEL_GOAL_PLAN || 'gemini-4-hydrogen',
 } as const
 
 const TIMEOUT_MS = 60_000

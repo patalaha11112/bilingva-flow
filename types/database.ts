@@ -38,6 +38,8 @@ export interface UserProfile {
   birth_month?: number | null
   /** When gender/birth were asked (level test or the one-time home window); migration 20261207170000 */
   persona_asked_at?: string | null
+  /** The goal's preparation plan (types/goal-plan.ts); written by the server */
+  goal_plan?: unknown
   created_at: string
   updated_at: string
 }
