@@ -103,6 +103,7 @@ export default function EssayPage() {
     setSubmitError('')
     setPhase('analyzing')
 
+    let sent = false
     try {
       const res = await fetch('/api/practice/essay', {
         method: 'POST',
@@ -118,6 +119,7 @@ export default function EssayPage() {
         }),
       })
 
+      sent = true
       if (!res.ok) {
         const err = await res.json().catch(() => ({})) as { code?: string }
         const errors = t.practice.errors as Record<string, string>
@@ -157,8 +159,37 @@ export default function EssayPage() {
       const c = cacheGet<TopicData>(key)
       if (c) cacheSet(key, { ...c, essay_done_today: true, today_essays: essays })
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : t.practice.errors.generic)
+      // The connection dropped while the AI was reading (iPhone: "Load failed").
+      // The essay is saved before the review, so look before offering to send it again
+      if (!sent && await foundSaved(content)) return
+      setSubmitError(err instanceof Error && sent ? err.message : t.practice.errors.generic)
       setPhase('writing')
+    }
+  }
+
+  /** After a dropped request: the essay is already on the server (with its review, or one still to come) */
+  const foundSaved = async (text: string): Promise<boolean> => {
+    try {
+      const res = await fetch(
+        `/api/practice/topic?language=${learningLang}&interface_lang=${lang}&tz=${encodeURIComponent(getTimeZone())}`
+      )
+      if (!res.ok) return false
+      const data = await res.json() as TopicData
+      const mine = data.today_essays?.find((e) => e.content.trim() === text.trim())
+      if (!mine) return false
+      cacheSet(key, data)
+      setTodayEssays(data.today_essays ?? [])
+      setContent('')
+      refetchUser({ silent: true })
+      if (mine.pending) {
+        setPhase('done_today')
+      } else {
+        setFeedbackData(mine.review)
+        setPhase('feedback')
+      }
+      return true
+    } catch {
+      return false
     }
   }
 
